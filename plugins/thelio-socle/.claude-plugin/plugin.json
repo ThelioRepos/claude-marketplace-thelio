@@ -1,8 +1,14 @@
 {
   "name": "thelio-socle",
-  "version": "0.2.0",
-  "description": "Socle Thélio : garde PreToolUse (commandes destructives, secrets, production, lecture seule client), liste de refus et skill normes-thelio.",
-  "author": { "name": "Thélio" },
+  "version": "0.3.0",
+  "description": "Socle Thélio : garde PreToolUse (commandes destructives, secrets, production, lecture seule client), liste de refus, skill normes-thelio et boutique d'installation.",
+  "author": {
+    "name": "Thélio"
+  },
   "license": "UNLICENSED",
-  "keywords": ["garde-fous", "securite", "socle"]
+  "keywords": [
+    "garde-fous",
+    "securite",
+    "socle"
+  ]
 }

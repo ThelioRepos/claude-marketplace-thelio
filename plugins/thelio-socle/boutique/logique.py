@@ -1,0 +1,377 @@
+"""Logique de la boutique Thélio : catalogue, plan d'installation, fusion des réglages.
+
+Fonctions pures autant que possible, testées dans tests/test_installateur.py.
+Le serveur (serveur.py) ne fait qu'appeler ces fonctions.
+Python stdlib, compatible 3.10.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+from typing import Callable, Optional
+
+MARKETPLACE = "thelio"
+PORTEES = ("user", "project", "local")
+SOCLE = "thelio-socle"
+
+TYPES = {
+    "socle": "garde-fous",
+    "selection": "outils",
+    "pack-mcp": "connecteurs",
+    "r-et-d": "r-et-d",
+}
+LIBELLES_CATEGORIES = {
+    "socle": "Socle", "selection": "Sélection", "pack-cloud": "Cloud",
+    "pack-plateforme": "Plateformes", "pack-transformation": "Transformation",
+    "pack-bi": "BI", "pack-gouvernance": "Gouvernance", "pack-ia": "IA",
+    "pack-sources": "Sources", "pack-mcp": "Connecteurs MCP", "r-et-d": "R&D",
+}
+RE_ECRIT = re.compile(r"peut écrire|qui peut écrire|peut créer|créer et supprimer|MCP Azure", re.I)
+RE_NOM = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+RE_CLE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
+INTERDITS = set('"&|<>^%!\r\n`')  # sûrs pour un claude.cmd sous Windows
+RE_URL = re.compile(r"^https://[A-Za-z0-9.\-]+(/[A-Za-z0-9._~%\-/]*)?$")
+RE_GITHUB = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$")
+
+# Options du socle présentées comme des articles de la boutique
+OPTIONS = [
+    {"id": "liste-refus", "nom": "Liste de refus", "type": "garde-fous", "recommande": True,
+     "description": "32 motifs bloqués par Claude Code avant tout hook (git reset --hard, push sur main, "
+                    "push --force, rm -rf /, terraform apply, lecture de .env et de clés). Échoue fermé."},
+    {"id": "mode-client", "nom": "Mode lecture seule client", "type": "garde-fous", "recommande": False,
+     "description": "La garde refuse toute écriture SQL ou DDL et tout outil MCP d'écriture. "
+                    "À cocher pour un dossier de mission chez un client."},
+    {"id": "anonymisation-demander", "nom": "Anonymisation : demander confirmation", "type": "garde-fous",
+     "recommande": False,
+     "description": "Par défaut l'anonymisation alerte sans bloquer. Cochée, Claude Code demande "
+                    "confirmation avant d'envoyer un nom de client ou un identifiant vers le web ou un MCP."},
+]
+
+
+# ---------------------------------------------------------------- catalogue
+
+def _source_connue(src: dict) -> str:
+    if src.get("source") == "directory":
+        return src.get("path", "")
+    if src.get("source") in ("git", "url"):
+        return src.get("url", "")
+    if src.get("source") == "github":
+        return src.get("repo", "")
+    return ""
+
+
+def trouver_racine(ici: str, explicite: Optional[str], home: str) -> tuple[str, str]:
+    """Rend (dossier de la marketplace, source à déclarer). Chaînes vides si introuvable.
+
+    Ordre : --racine, THELIO_MARKETPLACE_DIR, dépôt qui contient ce fichier,
+    puis la marketplace « thelio » enregistrée dans Claude Code.
+    """
+    def est_racine(d):
+        return bool(d) and os.path.isfile(os.path.join(d, ".claude-plugin", "marketplace.json"))
+
+    config = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(home, ".claude")
+    connue = ""
+    try:
+        with open(os.path.join(config, "plugins", "known_marketplaces.json"), encoding="utf-8") as f:
+            entree = json.load(f).get(MARKETPLACE, {})
+        connue = _source_connue(entree.get("source", {}))
+        lieu = entree.get("installLocation", "")
+    except (OSError, ValueError, AttributeError):
+        lieu = ""
+    candidats = [explicite, os.environ.get("THELIO_MARKETPLACE_DIR"),
+                 os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(ici)))), lieu]
+    for c in candidats:
+        if est_racine(c):
+            racine = os.path.abspath(c)
+            return racine, connue or racine
+    return "", connue
+
+
+def _lire_json(chemin: str) -> dict:
+    with open(chemin, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _editeur(description: str, local: bool) -> str:
+    tete = description.split(".", 1)[0].strip()
+    if not local and 0 < len(tete) <= 20 and " " not in tete.strip():
+        return tete
+    return "Thélio" if local else ""
+
+
+def composants(dossier: str) -> dict:
+    """Ce que contient un plugin local : skills, commandes, agents, hooks, serveurs MCP."""
+    res = {"skills": [], "commandes": [], "agents": [], "hooks": [], "mcp": []}
+    sk = os.path.join(dossier, "skills")
+    if os.path.isdir(sk):
+        res["skills"] = sorted(d for d in os.listdir(sk) if os.path.isfile(os.path.join(sk, d, "SKILL.md")))
+    for cle, sous in (("commandes", "commands"), ("agents", "agents")):
+        d = os.path.join(dossier, sous)
+        if os.path.isdir(d):
+            res[cle] = sorted(f[:-3] for f in os.listdir(d) if f.endswith(".md"))
+    hj = os.path.join(dossier, "hooks", "hooks.json")
+    if os.path.isfile(hj):
+        res["hooks"] = sorted(_lire_json(hj).get("hooks", {}).keys())
+    pj = os.path.join(dossier, ".claude-plugin", "plugin.json")
+    if os.path.isfile(pj):
+        res["mcp"] = sorted(_lire_json(pj).get("mcpServers", {}).keys())
+    mj = os.path.join(dossier, ".mcp.json")
+    if os.path.isfile(mj):
+        res["mcp"] = sorted(set(res["mcp"]) | set(_lire_json(mj).get("mcpServers", {}).keys()))
+    return res
+
+
+def charger_catalogue(racine: str) -> list[dict]:
+    m = _lire_json(os.path.join(racine, ".claude-plugin", "marketplace.json"))
+    articles = []
+    for p in m["plugins"]:
+        src = p["source"]
+        local = isinstance(src, str)
+        cat = p.get("category", "")
+        desc = p.get("description", "")
+        a = {
+            "id": p["name"], "nom": p["name"], "version": p.get("version", ""),
+            "categorie": cat, "categorie_libelle": LIBELLES_CATEGORIES.get(cat, cat),
+            "type": TYPES.get(cat, "skills"), "description": desc,
+            "actif_defaut": bool(p.get("defaultEnabled", True)),
+            "impose": p["name"] == SOCLE, "local": local,
+            "editeur": _editeur(desc, local),
+            "ecrit": bool(RE_ECRIT.search(desc)),
+            "source": src if local else re.sub(r"^https://github.com/|\.git$", "", src.get("url", ""))
+            + (" / " + src["path"] if src.get("path") else ""),
+            "sha": None if local else src.get("sha", ""),
+            "composants": None, "config": [],
+        }
+        if a["editeur"] and desc.startswith(a["editeur"] + ". "):
+            a["description"] = desc[len(a["editeur"]) + 2:]
+        if p["name"] == "security-guidance":
+            a["type"] = "garde-fous"
+        if local:
+            dossier = os.path.normpath(os.path.join(racine, src))
+            a["composants"] = composants(dossier)
+            pj = os.path.join(dossier, ".claude-plugin", "plugin.json")
+            if os.path.isfile(pj):
+                for cle, c in _lire_json(pj).get("userConfig", {}).items():
+                    a["config"].append({"cle": cle, "titre": c.get("title", cle),
+                                        "description": c.get("description", ""),
+                                        "sensible": bool(c.get("sensitive"))})
+        articles.append(a)
+    return articles
+
+
+# --------------------------------------------------------------- réglages
+
+def fichier_reglages(portee: str, dossier: Optional[str], home: str) -> str:
+    if portee == "user":
+        return os.path.join(home, ".claude", "settings.json")
+    nom = "settings.json" if portee == "project" else "settings.local.json"
+    return os.path.join(dossier or "", ".claude", nom)
+
+
+def fusionner(existant: dict, ajout: dict) -> dict:
+    """Fusion profonde sans perte : dictionnaires fusionnés, listes réunies sans doublon."""
+    res = json.loads(json.dumps(existant))
+    for cle, val in ajout.items():
+        if isinstance(val, dict) and isinstance(res.get(cle), dict):
+            res[cle] = fusionner(res[cle], val)
+        elif isinstance(val, list) and isinstance(res.get(cle), list):
+            res[cle] = res[cle] + [v for v in val if v not in res[cle]]
+        else:
+            res[cle] = json.loads(json.dumps(val))
+    return res
+
+
+def lire_reglages(chemin: str) -> dict:
+    if not os.path.exists(chemin):
+        return {}
+    with open(chemin, encoding="utf-8") as f:
+        texte = f.read().strip()
+    return json.loads(texte) if texte else {}
+
+
+def ecrire_fusion(chemin: str, ajout: dict) -> str:
+    """Fusionne ajout dans le fichier JSON, après une copie .bak. Rend un message."""
+    try:
+        actuel = lire_reglages(chemin)
+    except ValueError:
+        raise ValueError(f"{chemin} n'est pas un JSON valide : rien n'est modifié")
+    nouveau = fusionner(actuel, ajout)
+    if nouveau == actuel:
+        return "déjà à jour"
+    os.makedirs(os.path.dirname(os.path.abspath(chemin)), exist_ok=True)
+    sauvegarde = ""
+    if os.path.exists(chemin):
+        shutil.copy2(chemin, chemin + ".bak")
+        sauvegarde = ", copie .bak"
+    with open(chemin, "w", encoding="utf-8") as f:
+        json.dump(nouveau, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    return "écrit" + sauvegarde
+
+
+# ------------------------------------------------------------- validation
+
+def _sur(texte: str) -> bool:
+    return not (set(texte) & INTERDITS)
+
+
+def valider(choix: dict, catalogue: list[dict]) -> list[str]:
+    err = []
+    noms = {a["id"]: a for a in catalogue}
+    portee = choix.get("portee")
+    if portee not in PORTEES:
+        err.append("portée inconnue")
+    dossier = choix.get("dossier") or ""
+    if portee in ("project", "local"):
+        if not dossier or not os.path.isabs(dossier) or not os.path.isdir(dossier):
+            err.append("dossier introuvable : donner un chemin absolu existant")
+        elif not _sur(dossier):
+            err.append("le chemin du dossier contient un caractère non pris en charge")
+    for n in choix.get("plugins", []):
+        if not RE_NOM.match(n) or n not in noms:
+            err.append(f"plugin inconnu : {n}")
+    for o in choix.get("options", []):
+        if o not in {x["id"] for x in OPTIONS}:
+            err.append(f"option inconnue : {o}")
+    src = choix.get("source") or ""
+    if not src:
+        err.append("source de la marketplace manquante")
+    elif src.startswith("https://"):
+        if not RE_URL.match(src):
+            err.append("URL de marketplace non prise en charge")
+    elif RE_GITHUB.match(src) and not os.path.isabs(src):
+        pass
+    elif not (os.path.isabs(src) and os.path.isdir(src) and _sur(src)):
+        err.append("source de la marketplace : dossier introuvable")
+    for nom, valeurs in (choix.get("config") or {}).items():
+        a = noms.get(nom)
+        cles = {c["cle"]: c for c in (a or {}).get("config", [])}
+        for cle, v in valeurs.items():
+            if cle not in cles or not RE_CLE.match(cle):
+                err.append(f"{nom} : option inconnue {cle}")
+            elif cles[cle]["sensible"]:
+                err.append(f"{nom} : {cle} est un secret, à saisir dans Claude Code")
+            elif not _sur(str(v)) or len(str(v)) > 300:
+                err.append(f"{nom} : valeur refusée pour {cle}")
+    return err
+
+
+# ------------------------------------------------------------------- plan
+
+# première version de Claude Code qui offre « plugin configure --values-stdin »
+VERSION_CONFIGURE = (2, 1, 285)
+
+
+def version_tuple(texte: str) -> tuple[int, int, int]:
+    """Premier motif chiffres.chiffres.chiffres du texte, (0, 0, 0) sinon."""
+    m = re.search(r"(\d+)\.(\d+)\.(\d+)", texte or "")
+    return tuple(int(x) for x in m.groups()) if m else (0, 0, 0)
+
+
+def plan(choix: dict, catalogue: list[dict], racine: str, home: str,
+         version: tuple[int, int, int] = VERSION_CONFIGURE) -> list[dict]:
+    """Liste ordonnée d'actions. Aucune n'est exécutée ici."""
+    portee = choix["portee"]
+    dossier = choix.get("dossier") if portee != "user" else None
+    cwd = dossier or home
+    options = set(choix.get("options", []))
+    plugins = [SOCLE] + [n for n in choix.get("plugins", []) if n != SOCLE]
+    actions = [{
+        "type": "commande", "libelle": "Ajouter la marketplace thelio",
+        # sans --json : l'option n'existe qu'à partir de Claude Code 2.1.287
+        "args": ["plugin", "marketplace", "add", choix["source"], "--scope", portee], "cwd": cwd,
+    }]
+    par_nom = {a["id"]: a for a in catalogue}
+    for n in plugins:
+        pid = f"{n}@{MARKETPLACE}"
+        valeurs = {k: str(v).strip() for k, v in (choix.get("config") or {}).get(n, {}).items() if str(v).strip()}
+        installer = ["plugin", "install", pid, "--scope", portee, "--json"]
+        if valeurs and version < VERSION_CONFIGURE:
+            # Claude Code trop ancien pour « plugin configure » : config passée à l'installation
+            for k in sorted(valeurs):
+                installer += ["--config", f"{k}={valeurs[k]}"]
+        actions.append({"type": "commande", "libelle": f"Installer {n}", "cwd": cwd, "args": installer})
+        if not par_nom[n]["actif_defaut"]:
+            # désactivé par défaut dans le catalogue, mais choisi explicitement ; avant configure,
+            # qui ne voit que les plugins chargés
+            actions.append({"type": "commande", "libelle": f"Activer {n}", "cwd": cwd, "tolere": "already_in_goal_state",
+                            "args": ["plugin", "enable", pid, "--scope", portee, "--json"]})
+        if valeurs and version >= VERSION_CONFIGURE:
+            # valeurs passées sur l'entrée standard, jamais sur la ligne de commande
+            actions.append({"type": "commande", "libelle": f"Configurer {n}", "cwd": cwd,
+                            "args": ["plugin", "configure", pid, "--values-stdin", "--json"],
+                            "entree": json.dumps(valeurs, ensure_ascii=False),
+                            "aide": "À finir dans Claude Code : ouvre le dossier, accepte la confiance, puis /plugin et Configure."})
+    cible = fichier_reglages(portee, dossier, home)
+    ajout: dict = {}
+    if "liste-refus" in options:
+        chemin = os.path.join(racine, "plugins", SOCLE, "config", "liste-refus.json")
+        ajout["permissions"] = {"deny": _lire_json(chemin)["permissions"]["deny"]}
+    env = {}
+    if "anonymisation-demander" in options:
+        env["THELIO_ANONYMISATION"] = "demander"
+    if "mode-client" in options and portee == "user":
+        env["THELIO_MODE"] = "client"
+    if env:
+        ajout["env"] = env
+    if ajout:
+        actions.append({"type": "fusion", "libelle": "Écrire les garde-fous dans les réglages",
+                        "fichier": cible, "ajout": ajout})
+    if "mode-client" in options and portee != "user":
+        actions.append({"type": "fusion", "libelle": "Activer le mode lecture seule client",
+                        "fichier": os.path.join(dossier, ".claude", "thelio.json"), "ajout": {"mode": "client"}})
+    return actions
+
+
+# -------------------------------------------------------------- exécution
+
+def lire_resultat(sortie: str) -> Optional[dict]:
+    try:
+        obj = json.loads(sortie)
+        if isinstance(obj, dict):
+            return obj
+    except ValueError:
+        pass
+    for ligne in reversed([l for l in sortie.strip().splitlines() if l.strip()]):
+        try:
+            obj = json.loads(ligne)
+            return obj if isinstance(obj, dict) else None
+        except ValueError:
+            continue
+    return None
+
+
+def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
+             rapport: Callable[[int, dict], None] = lambda i, r: None) -> list[dict]:
+    """Exécute le plan dans l'ordre. S'arrête si la marketplace ne s'ajoute pas."""
+    resultats = []
+    for i, a in enumerate(actions):
+        r = {"libelle": a["libelle"], "ok": False, "message": ""}
+        try:
+            if a["type"] == "commande":
+                code, out, err = lancer(a["args"], a["cwd"], a.get("entree"))
+                res = lire_resultat(out)
+                r["ok"] = code == 0 and (res is None or res.get("outcome") != "failed")
+                if res and a.get("tolere") and res.get("failureCode") == a["tolere"]:
+                    r["ok"] = True
+                if res is not None:
+                    r["message"] = res.get("message") or ("fait" if r["ok"] else json.dumps(res, ensure_ascii=False)[:300])
+                else:
+                    r["message"] = (out.strip().splitlines() or [""])[-1] or err.strip()[-300:]
+                if not r["ok"] and a.get("aide"):
+                    r["message"] += " " + a["aide"]
+            else:
+                r["message"] = ecrire_fusion(a["fichier"], a["ajout"]) + " : " + a["fichier"]
+                r["ok"] = True
+        except Exception as exc:  # noqa: BLE001  on rapporte, on ne masque pas
+            r["message"] = str(exc)
+        resultats.append(r)
+        rapport(i, r)
+        if i == 0 and a["type"] == "commande" and not r["ok"]:
+            for b in actions[1:]:
+                resultats.append({"libelle": b["libelle"], "ok": False, "message": "non lancé"})
+            break
+    return resultats

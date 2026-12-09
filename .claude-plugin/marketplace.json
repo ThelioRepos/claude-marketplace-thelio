@@ -10,8 +10,8 @@
     {
       "name": "thelio-socle",
       "source": "./plugins/thelio-socle",
-      "version": "0.2.0",
-      "description": "Garde-fous Thélio : garde PreToolUse, anonymisation en alerte, liste de refus, normes.",
+      "version": "0.3.0",
+      "description": "Garde-fous Thélio : garde PreToolUse, anonymisation en alerte, liste de refus, normes, boutique d'installation.",
       "category": "socle"
     },
     {

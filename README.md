@@ -15,6 +15,7 @@ L'IA propose, l'automatisation vérifie, l'humain approuve.
 | `rnd/` | R&D : plugins expérimentaux, jamais activés par défaut |
 | `gouvernance/` | Exemple de réglages gérés (non appliqué) et sa documentation |
 | `outils/verifier.py` | Vérifications de gouvernance pour la CI de MR |
+| `outils/installateur.py` | Lance la boutique du socle depuis le dépôt (développement) |
 | `tests/` | Tests stdlib et golden sets (chaque refus avec son jumeau autorisé) |
 
 ## Installer (poste de consultant)
@@ -23,6 +24,18 @@ L'IA propose, l'automatisation vérifie, l'humain approuve.
 claude plugin marketplace add <url du dépôt thelio>
 claude plugin install thelio-socle@thelio
 ```
+
+Au démarrage suivant de Claude Code, la boutique Thélio s'ouvre une fois dans le
+navigateur : parcourir les garde-fous, skills, connecteurs et outils, ouvrir leur fiche,
+remplir le panier, choisir la portée (poste, dépôt, dossier), voir les droits laissés à
+Claude, vérifier le plan, puis installer. Ensuite, `/thelio-socle:boutique` la rouvre.
+Depuis le dépôt : `python outils/installateur.py`.
+
+Serveur local sur 127.0.0.1 avec un jeton à usage unique. Rien n'est écrit avant le clic
+sur « Installer » ; chaque fichier de réglages existant est copié en `.bak`. Les secrets
+des connecteurs ne passent jamais par la boutique : ils se saisissent dans Claude Code
+(`claude plugin configure <plugin>@thelio`).
+
 
 ## Vérifier avant une MR
 

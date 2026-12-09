@@ -11,6 +11,11 @@ Garde-fous Thélio pour Claude Code, imposés à tous les consultants. Deux couc
 
 Python stdlib uniquement (3.10 ou plus), appelé avec `python`.
 
+```
+claude plugin marketplace add <url du dépôt thelio>
+claude plugin install thelio-socle@thelio
+```
+
 ## Ce que la garde refuse
 
 Chaque refus dit quoi faire à la place, et chaque règle est testée avec son jumeau
@@ -72,3 +77,16 @@ modèle pour sa revue, et ses hooks s'appuient sur `bash` (Git Bash sous Windows
   `allowManagedModsOnly` dans les réglages gérés ferme cette porte.
 - La correspondance de la liste de refus est faite par Claude Code ; nos tests l'approchent
   par préfixe et ne remplacent pas un essai réel.
+
+## Boutique d'installation
+
+`boutique/serveur.py` sert une page locale (127.0.0.1, jeton à usage unique, arrêt après
+30 minutes d'inactivité) pour choisir et installer les éléments de la marketplace.
+
+- S'ouvre une seule fois, au premier démarrage de Claude Code après l'installation du socle
+  (hook `SessionStart`, repère dans `CLAUDE_PLUGIN_DATA`). `THELIO_BOUTIQUE=non` la coupe.
+- Se rouvre avec `/thelio-socle:boutique`.
+- Rien n'est écrit avant le clic sur « Installer ». Chaque fichier de réglages existant est
+  copié en `.bak`. Les secrets des connecteurs se saisissent dans Claude Code, jamais ici.
+- Limite : en portée dépôt ou dossier, la configuration d'un connecteur ne s'applique que si
+  le dossier a déjà été déclaré de confiance dans Claude Code.
