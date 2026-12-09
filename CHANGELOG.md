@@ -1,0 +1,15 @@
+# Changelog
+
+Une ligne par changement de comportement, la plus récente en haut.
+
+## Non publié
+
+- thelio-socle 0.2.0 : skill normes-thelio (référentiel dbt_template, écarts signalés).
+- packs : 21 entrées éditeurs épinglées par SHA et 8 plugins `mcp-*` fins (versions npm figées, désactivés par défaut, Power BI Modeling en `--readonly`) ; voir docs/packs.md.
+- sélection : 8 entrées épinglées par SHA (security-guidance, commit-commands, code-review, pr-review-toolkit, feature-dev, document-skills, context7, superpowers) ; context7, superpowers et les revues de PR désactivés par défaut.
+- gouvernance : exemple de réglages gérés documenté (non appliqué), `outils/verifier.py` (cohérence, SHA figés, dépôt propre, version incrémentée et CHANGELOG par MR), marketplace Codex pour le socle.
+- thelio-socle 0.1.0 : liste de refus de référence (32 règles) et installateur (simulation par défaut, `--appliquer`, `--bloc-gere`).
+- thelio-socle 0.1.0 : hook d'anonymisation en mode alerte (noms de clients depuis un fichier local, email, IBAN, NIR, SIRET, téléphone, clés d'API).
+- thelio-socle 0.1.0 : garde PreToolUse (règles G1 à G4, F1, S1 à S5, T1, P1, K1, K2), golden set de 27 refus avec leur jumeau autorisé.
+- activite-live 0.7.1 : ajout du champ `author` (validation stricte) ; tiret demi-cadratin remplacé par « - » dans les compteurs vides.
+- marketplace : renommée `thelio` ; `activite-live` rangé en R&D (`rnd/`), non activé par défaut.

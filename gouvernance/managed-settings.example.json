@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "strictKnownMarketplaces": [
+    {
+      "source": "git",
+      "url": "https://dev.azure.com/thelio/PROJET-A-DEFINIR/_git/marketplace-claude"
+    },
+    {
+      "source": "github",
+      "repo": "anthropics/claude-plugins-official"
+    },
+    {
+      "source": "github",
+      "repo": "anthropics/skills"
+    },
+    {
+      "source": "github",
+      "repo": "google/skills"
+    },
+    {
+      "source": "github",
+      "repo": "microsoft/skills-for-fabric"
+    },
+    {
+      "source": "github",
+      "repo": "dbt-labs/dbt-agent-skills"
+    },
+    {
+      "source": "github",
+      "repo": "dagster-io/skills"
+    },
+    {
+      "source": "github",
+      "repo": "hashicorp/agent-skills"
+    },
+    {
+      "source": "github",
+      "repo": "langchain-ai/langchain-skills"
+    },
+    {
+      "source": "github",
+      "repo": "langchain-ai/langsmith-skills"
+    }
+  ],
+  "extraKnownMarketplaces": {
+    "thelio": {
+      "source": {
+        "source": "git",
+        "url": "https://dev.azure.com/thelio/PROJET-A-DEFINIR/_git/marketplace-claude"
+      },
+      "autoUpdate": true
+    },
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "thelio-socle@thelio": true,
+    "security-guidance@thelio": true
+  },
+  "pluginConfigs": {
+    "cc-plugin-sec-default@builtin": {
+      "options": {
+        "allowManagedModsOnly": true
+      }
+    }
+  },
+  "disableSideloadFlags": true,
+  "permissions": {
+    "deny": [
+      "Bash(git reset --hard)",
+      "Bash(git reset --hard *)",
+      "Bash(git push origin main)",
+      "Bash(git push origin main *)",
+      "Bash(git push origin master)",
+      "Bash(git push origin master *)",
+      "Bash(git push origin dev)",
+      "Bash(git push origin dev *)",
+      "Bash(git push origin develop)",
+      "Bash(git push origin develop *)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git clean -fd)",
+      "Bash(git clean -fdx)",
+      "Bash(rm -rf /)",
+      "Bash(rm -rf ~)",
+      "Bash(rm -rf /*)",
+      "Bash(rm -rf .)",
+      "Bash(rm -rf ..)",
+      "Bash(rm -rf ~/*)",
+      "Bash(terraform apply)",
+      "Bash(terraform apply *)",
+      "Bash(terraform destroy)",
+      "Bash(terraform destroy *)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.production)",
+      "Read(**/*.pem)",
+      "Read(**/*.pfx)",
+      "Read(**/id_rsa)",
+      "Read(**/id_ed25519)",
+      "Read(**/.aws/credentials)"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "mcp-collibra",
+  "version": "2026.12.9",
+  "description": "Collibra MCP hébergé (OAuth). Peut écrire dans le catalogue : utiliser un compte en lecture seule.",
+  "author": {
+    "name": "Thélio"
+  },
+  "userConfig": {
+    "instance": {
+      "type": "string",
+      "title": "Instance Collibra",
+      "description": "URL de l'instance, avec https://"
+    }
+  },
+  "mcpServers": {
+    "collibra": {
+      "type": "http",
+      "url": "${user_config.instance}/rest/mcp"
+    }
+  }
+}

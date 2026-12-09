@@ -1,0 +1,31 @@
+{
+  "name": "mcp-azure-devops",
+  "version": "2.11.1",
+  "description": "Azure DevOps MCP, version locale (connexion avec un compte Microsoft).",
+  "author": {
+    "name": "Thélio"
+  },
+  "userConfig": {
+    "organisation": {
+      "type": "string",
+      "title": "Organisation Azure DevOps",
+      "description": "Nom de l'organisation (dev.azure.com/<organisation>)"
+    }
+  },
+  "mcpServers": {
+    "azure-devops": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@azure-devops/mcp@2.11.1",
+        "${user_config.organisation}",
+        "-d",
+        "core",
+        "work",
+        "work-items",
+        "repositories"
+      ]
+    }
+  }
+}

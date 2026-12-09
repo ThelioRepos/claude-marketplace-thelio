@@ -1,0 +1,2 @@
+# Noms fictifs, pour les tests uniquement. Jamais de vrai nom de client dans le depot.
+Société Fictive Alpha

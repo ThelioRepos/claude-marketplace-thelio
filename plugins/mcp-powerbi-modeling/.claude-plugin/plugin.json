@@ -1,0 +1,20 @@
+{
+  "name": "mcp-powerbi-modeling",
+  "version": "1.0.1",
+  "description": "Power BI Modeling MCP (Microsoft), lancé en lecture seule (--readonly). Nécessite Node.js et l'acceptation du CLUF Microsoft.",
+  "author": {
+    "name": "Thélio"
+  },
+  "mcpServers": {
+    "powerbi-modeling": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@microsoft/powerbi-modeling-mcp@1.0.1",
+        "--start",
+        "--readonly"
+      ]
+    }
+  }
+}

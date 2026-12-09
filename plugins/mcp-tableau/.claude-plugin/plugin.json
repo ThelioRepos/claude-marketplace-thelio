@@ -1,0 +1,47 @@
+{
+  "name": "mcp-tableau",
+  "version": "8.0.1",
+  "description": "Tableau MCP (Tableau Cloud ou Server), via un PAT Tableau. Nécessite Node.js 22.7.5 ou plus.",
+  "author": {
+    "name": "Thélio"
+  },
+  "userConfig": {
+    "serveur": {
+      "type": "string",
+      "title": "Serveur Tableau",
+      "description": "URL du serveur ou du site Tableau Cloud"
+    },
+    "site": {
+      "type": "string",
+      "title": "Site",
+      "description": "Nom du site Tableau"
+    },
+    "pat_nom": {
+      "type": "string",
+      "title": "Nom du PAT",
+      "description": "Nom du jeton d'accès personnel"
+    },
+    "pat_valeur": {
+      "type": "string",
+      "title": "Valeur du PAT",
+      "description": "Jeton d'accès personnel Tableau",
+      "sensitive": true
+    }
+  },
+  "mcpServers": {
+    "tableau": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@tableau/mcp-server@8.0.1"
+      ],
+      "env": {
+        "SERVER": "${user_config.serveur}",
+        "SITE_NAME": "${user_config.site}",
+        "PAT_NAME": "${user_config.pat_nom}",
+        "PAT_VALUE": "${user_config.pat_valeur}"
+      }
+    }
+  }
+}

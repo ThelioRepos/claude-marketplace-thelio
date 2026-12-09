@@ -1,0 +1,21 @@
+{
+  "name": "mcp-qlik",
+  "version": "2026.12.9",
+  "description": "Qlik MCP hébergé par Qlik Cloud (OAuth). Un administrateur du tenant doit l'autoriser.",
+  "author": {
+    "name": "Thélio"
+  },
+  "userConfig": {
+    "tenant": {
+      "type": "string",
+      "title": "Tenant Qlik Cloud",
+      "description": "Adresse du tenant, sans https://"
+    }
+  },
+  "mcpServers": {
+    "qlik": {
+      "type": "http",
+      "url": "https://${user_config.tenant}/api/ai/mcp"
+    }
+  }
+}

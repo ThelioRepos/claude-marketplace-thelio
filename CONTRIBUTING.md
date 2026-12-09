@@ -1,0 +1,21 @@
+# Contribuer à la marketplace Thélio
+
+1. Une branche par changement, une MR vers `main`. Aucun push direct sur `main` ou `dev`.
+2. Toute MR qui touche un plugin incrémente sa version, dans son `plugin.json` et dans
+   `marketplace.json` (les deux doivent être identiques).
+3. Une ligne de `CHANGELOG.md` par changement de comportement.
+4. Un plugin externe est référencé, jamais recopié : source `url` ou `git-subdir` avec un
+   `sha` de commit figé. Changer de version = changer le SHA, dans une MR. La version de
+   l'entrée reprend celle de l'éditeur ; sans version éditeur, la date (`2026.12.9`) ; si le
+   SHA change sans nouvelle version éditeur, suffixe `-thelio.N`.
+5. Python stdlib uniquement pour les scripts et les hooks, lancé avec `python`.
+6. Chaque refus de la garde est testé avec son jumeau autorisé. Chaque incident devient
+   un cas du golden set (`tests/golden/`), avec `"origine": "incident:<date> <résumé>"`.
+7. Aucun secret, aucun nom de client, aucune donnée métier dans le dépôt. Les noms de
+   clients pour l'anonymisation restent dans un fichier local (`~/.thelio/clients.txt`).
+8. Dire ce qui n'est pas appliqué : un comportement tenu seulement par un prompt ou une
+   skill n'est jamais présenté comme une garantie.
+9. La CI (à venir sur Azure DevOps) lance : les tests, `outils/verifier.py --base main`
+   et `claude plugin validate --strict .`. Un humain approuve la MR ; aucun agent ne
+   fusionne son propre travail.
+10. Pas de tiret cadratin ni demi-cadratin dans les fichiers (règle Thélio, vérifiée).

@@ -1,0 +1,12 @@
+{
+  "name": "thelio",
+  "interface": { "displayName": "Thélio" },
+  "plugins": [
+    {
+      "name": "thelio-socle",
+      "source": { "source": "local", "path": "./plugins/thelio-socle" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

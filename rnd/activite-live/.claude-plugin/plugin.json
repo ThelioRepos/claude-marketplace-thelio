@@ -1,0 +1,7 @@
+{
+  "name": "activite-live",
+  "version": "0.7.1",
+  "description": "Pane beside the chat showing live what the session does: task progress, current state and a categorized activity feed (local, observe-only).",
+  "author": { "name": "Thélio" },
+  "types": "./types/index.d.ts"
+}

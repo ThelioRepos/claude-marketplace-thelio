@@ -1,0 +1,460 @@
+{
+  "name": "thelio",
+  "owner": {
+    "name": "Thélio"
+  },
+  "metadata": {
+    "description": "Marketplace Claude Code de Thélio : socle imposé, sélection d'outils généraux et packs par stack, activables par mission."
+  },
+  "plugins": [
+    {
+      "name": "thelio-socle",
+      "source": "./plugins/thelio-socle",
+      "version": "0.2.0",
+      "description": "Garde-fous Thélio : garde PreToolUse, anonymisation en alerte, liste de refus, normes.",
+      "category": "socle"
+    },
+    {
+      "name": "security-guidance",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/anthropics/claude-plugins-official.git",
+        "path": "plugins/security-guidance",
+        "ref": "main",
+        "sha": "97d48671a0c2549d39b604f82d76fbd4e73e9d6a"
+      },
+      "version": "2.0.23",
+      "description": "Anthropic. Revue de sécurité du code généré (motifs, revue de diff, revue de commit). Recommandé dans le socle ; envoie les diffs à un modèle.",
+      "category": "selection"
+    },
+    {
+      "name": "commit-commands",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/anthropics/claude-plugins-official.git",
+        "path": "plugins/commit-commands",
+        "ref": "main",
+        "sha": "97d48671a0c2549d39b604f82d76fbd4e73e9d6a"
+      },
+      "version": "1.0.1",
+      "description": "Anthropic. Commandes de commit, push et création de PR.",
+      "category": "selection"
+    },
+    {
+      "name": "code-review",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/anthropics/claude-plugins-official.git",
+        "path": "plugins/code-review",
+        "ref": "main",
+        "sha": "97d48671a0c2549d39b604f82d76fbd4e73e9d6a"
+      },
+      "version": "1.0.1",
+      "description": "Anthropic. Revue de PR multi-agents. À activer par mission (environ 2 000 jetons).",
+      "category": "selection",
+      "defaultEnabled": false
+    },
+    {
+      "name": "pr-review-toolkit",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/anthropics/claude-plugins-official.git",
+        "path": "plugins/pr-review-toolkit",
+        "ref": "main",
+        "sha": "97d48671a0c2549d39b604f82d76fbd4e73e9d6a"
+      },
+      "version": "1.0.1",
+      "description": "Anthropic. Agents de revue de PR spécialisés. Alternative à code-review, à activer par mission.",
+      "category": "selection",
+      "defaultEnabled": false
+    },
+    {
+      "name": "feature-dev",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/anthropics/claude-plugins-official.git",
+        "path": "plugins/feature-dev",
+        "ref": "main",
+        "sha": "97d48671a0c2549d39b604f82d76fbd4e73e9d6a"
+      },
+      "version": "1.0.1",
+      "description": "Anthropic. Déroulé de développement de fonctionnalité (exploration, architecture, revue).",
+      "category": "selection"
+    },
+    {
+      "name": "document-skills",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/anthropics/skills.git",
+        "sha": "c82f95bc9d46711013adb11f692bcd915f559ce0"
+      },
+      "version": "2026.12.9",
+      "strict": false,
+      "skills": [
+        "./skills/xlsx",
+        "./skills/docx",
+        "./skills/pptx",
+        "./skills/pdf"
+      ],
+      "description": "Anthropic. Skills Excel, Word, PowerPoint et PDF.",
+      "category": "selection"
+    },
+    {
+      "name": "context7",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/anthropics/claude-plugins-official.git",
+        "path": "external_plugins/context7",
+        "ref": "main",
+        "sha": "97d48671a0c2549d39b604f82d76fbd4e73e9d6a"
+      },
+      "version": "2026.12.9",
+      "description": "Upstash. Documentation à jour via un MCP hébergé (mcp.context7.com) : les requêtes sortent du poste. Désactivé par défaut, interdit chez un client sensible.",
+      "category": "selection",
+      "defaultEnabled": false
+    },
+    {
+      "name": "superpowers",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/obra/superpowers.git",
+        "sha": "22f0b463e7a5e579904dd6211a520321035526f7"
+      },
+      "version": "7.0.2",
+      "description": "obra. Méthode de travail (brainstorming, TDD, débogage systématique). Pour les volontaires seulement.",
+      "category": "selection",
+      "defaultEnabled": false
+    },
+    {
+      "name": "azure",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/microsoft/azure-skills.git",
+        "path": ".github/plugins/azure-skills",
+        "ref": "main",
+        "sha": "196378d7df21574f4ede6c5ad1d7d6dcebc37669"
+      },
+      "version": "1.2.146",
+      "description": "Microsoft. Skills Azure et MCP Azure, qui peut écrire : désactivé par défaut.",
+      "category": "pack-cloud",
+      "defaultEnabled": false
+    },
+    {
+      "name": "google-cloud-developer",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/google/skills.git",
+        "path": "plugins/cloud/google-cloud-developer",
+        "ref": "main",
+        "sha": "fd3f46ec364b4d88430c9dbe44d8f578a7cdb9b1"
+      },
+      "version": "1.1.21",
+      "description": "Google. Guide GCP et MCP Developer Knowledge (clé d'API).",
+      "category": "pack-cloud"
+    },
+    {
+      "name": "data-agent-kit",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/GoogleCloudPlatform/data-agent-kit-plugin.git",
+        "sha": "716f429da2671acbb1faaa3944948ff9e86c5cd4"
+      },
+      "version": "1.3.0",
+      "description": "Google. Data engineering sur GCP (ex data-agent-kit-starter-pack).",
+      "category": "pack-cloud"
+    },
+    {
+      "name": "aws-core",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/aws/agent-toolkit-for-aws.git",
+        "path": "plugins/aws-core",
+        "ref": "main",
+        "sha": "c24053b6a2a9135b99b12d8226da3c1e1fb61c97"
+      },
+      "version": "1.4.0",
+      "description": "AWS. Construire et opérer sur AWS.",
+      "category": "pack-cloud"
+    },
+    {
+      "name": "aws-data-analytics",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/aws/agent-toolkit-for-aws.git",
+        "path": "plugins/aws-data-analytics",
+        "ref": "main",
+        "sha": "c24053b6a2a9135b99b12d8226da3c1e1fb61c97"
+      },
+      "version": "1.8.0",
+      "description": "AWS. Data lake, Glue, Athena, S3 Tables.",
+      "category": "pack-cloud"
+    },
+    {
+      "name": "snowflake-cortex-code",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/Snowflake-Labs/snowflake-ai-kit.git",
+        "path": "plugins/cortex-code",
+        "ref": "main",
+        "sha": "f0604242ee088c9dd31d858611d4e12e563e76b4"
+      },
+      "version": "3.7.2",
+      "description": "Snowflake. Délègue des prompts à Cortex Code : le contexte part chez Snowflake.",
+      "category": "pack-plateforme"
+    },
+    {
+      "name": "databricks",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/databricks/databricks-agent-skills.git",
+        "path": "plugins/databricks/claude",
+        "ref": "main",
+        "sha": "c37fd3004c760a775d3f582d8d020ebdd05862ae"
+      },
+      "version": "0.2.67",
+      "description": "Databricks. Skills officielles (l'AI Dev Kit est déprécié).",
+      "category": "pack-plateforme"
+    },
+    {
+      "name": "fabric-skills",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/microsoft/skills-for-fabric.git",
+        "path": "plugins/fabric-skills",
+        "ref": "main",
+        "sha": "648d30851e7463701f879d700c2783d820deabba"
+      },
+      "version": "0.3.24",
+      "description": "Microsoft. Skills Fabric.",
+      "category": "pack-plateforme"
+    },
+    {
+      "name": "powerbi-authoring",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/microsoft/skills-for-fabric.git",
+        "path": "plugins/powerbi-authoring",
+        "ref": "main",
+        "sha": "648d30851e7463701f879d700c2783d820deabba"
+      },
+      "version": "0.3.24",
+      "description": "Microsoft. Skills de création Power BI.",
+      "category": "pack-plateforme"
+    },
+    {
+      "name": "dbt",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/dbt-labs/dbt-agent-skills.git",
+        "path": "skills/dbt",
+        "ref": "main",
+        "sha": "b8facde20b7a92c40ce3e6b86b71c4b92aa44040"
+      },
+      "version": "1.6.0",
+      "description": "dbt Labs. Skills dbt.",
+      "category": "pack-transformation"
+    },
+    {
+      "name": "astronomer-data-agents",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/astronomer/agents.git",
+        "sha": "ca2d2e72aa216864207a3ad8c502010ff40b1dab"
+      },
+      "version": "0.1.0",
+      "description": "Astronomer. Airflow (compatible OSS) : DAG, débogage, lignage.",
+      "category": "pack-transformation"
+    },
+    {
+      "name": "dagster",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/dagster-io/skills.git",
+        "path": "plugins/dagster",
+        "ref": "release-stable",
+        "sha": "83184781852b52b346daf9a93c787bc237d85a67"
+      },
+      "version": "2026.12.9",
+      "description": "Dagster. Conventions et MCP Dagster+.",
+      "category": "pack-transformation"
+    },
+    {
+      "name": "streaming-skills-plugin",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/confluentinc/agent-skills.git",
+        "sha": "e127e024075414d3dcf06a33f5dfd9306d99ca98"
+      },
+      "version": "1.5.0",
+      "description": "Confluent. Skills Kafka, Flink, Schema Registry.",
+      "category": "pack-transformation"
+    },
+    {
+      "name": "terraform",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/hashicorp/agent-skills.git",
+        "path": "plugins/terraform",
+        "ref": "main",
+        "sha": "5e30fa5c867ba6777c37e4206babfd08049c396f"
+      },
+      "version": "1.0.0",
+      "description": "HashiCorp. Skills Terraform (pas le serveur MCP).",
+      "category": "pack-transformation"
+    },
+    {
+      "name": "looker",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/gemini-cli-extensions/looker.git",
+        "sha": "928d3180b49c4b40f9fbddb9edfb2849eb3f7cf3"
+      },
+      "version": "2026.12.9",
+      "description": "Google. Looker et LookML (MCP Toolbox).",
+      "category": "pack-bi",
+      "defaultEnabled": false
+    },
+    {
+      "name": "datahub-skills",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/datahub-project/datahub-skills.git",
+        "sha": "a27f8e7bb514591a3ccecd7598e4056989c0db9b"
+      },
+      "version": "2026.12.9",
+      "description": "DataHub. Catalogue, lignage, qualité.",
+      "category": "pack-gouvernance"
+    },
+    {
+      "name": "langchain-skills",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/langchain-ai/langchain-skills.git",
+        "sha": "bbbd588d87c4e54d2390057b4241625cac181d2f"
+      },
+      "version": "0.5.1",
+      "description": "LangChain. Skills LangChain et LangGraph.",
+      "category": "pack-ia"
+    },
+    {
+      "name": "langsmith-skills",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/langchain-ai/langsmith-skills.git",
+        "sha": "187067bffc807f081db6a302317e33ada331dabd"
+      },
+      "version": "0.2.0",
+      "description": "LangChain. Skills LangSmith.",
+      "category": "pack-ia"
+    },
+    {
+      "name": "salesforce-development",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/forcedotcom/sf-skills.git",
+        "path": "plugins/builder/salesforce-development",
+        "ref": "main",
+        "sha": "17cd7cfdf33347e1d2ae129e54e6c324b5cc080c"
+      },
+      "version": "2.10.0",
+      "description": "Salesforce. Métadonnées, Apex, déploiement.",
+      "category": "pack-sources"
+    },
+    {
+      "name": "sap-cds-mcp",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/cap-js/mcp-server.git",
+        "sha": "5d827a88700a26c47358375369d8a306083ed52e"
+      },
+      "version": "2026.12.9",
+      "description": "SAP. MCP CAP : modèles CDS et documentation (lecture).",
+      "category": "pack-sources"
+    },
+    {
+      "name": "ui5",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/UI5/plugins-coding-agents.git",
+        "path": "plugins/ui5",
+        "ref": "main",
+        "sha": "43611d15047f3e4d28b1fe5c9ac78fcedbddcb14"
+      },
+      "version": "2026.12.9",
+      "description": "SAP. UI5 : création, validation, linter, documentation.",
+      "category": "pack-sources"
+    },
+    {
+      "name": "mcp-powerbi-modeling",
+      "source": "./plugins/mcp-powerbi-modeling",
+      "version": "1.0.1",
+      "description": "Power BI Modeling MCP (Microsoft), lancé en lecture seule (--readonly). Nécessite Node.js et l'acceptation du CLUF Microsoft.",
+      "category": "pack-mcp",
+      "defaultEnabled": false
+    },
+    {
+      "name": "mcp-tableau",
+      "source": "./plugins/mcp-tableau",
+      "version": "8.0.1",
+      "description": "Tableau MCP (Tableau Cloud ou Server), via un PAT Tableau. Nécessite Node.js 22.7.5 ou plus.",
+      "category": "pack-mcp",
+      "defaultEnabled": false
+    },
+    {
+      "name": "mcp-qlik",
+      "source": "./plugins/mcp-qlik",
+      "version": "2026.12.9",
+      "description": "Qlik MCP hébergé par Qlik Cloud (OAuth). Un administrateur du tenant doit l'autoriser.",
+      "category": "pack-mcp",
+      "defaultEnabled": false
+    },
+    {
+      "name": "mcp-collibra",
+      "source": "./plugins/mcp-collibra",
+      "version": "2026.12.9",
+      "description": "Collibra MCP hébergé (OAuth). Peut écrire dans le catalogue : utiliser un compte en lecture seule.",
+      "category": "pack-mcp",
+      "defaultEnabled": false
+    },
+    {
+      "name": "mcp-openmetadata",
+      "source": "./plugins/mcp-openmetadata",
+      "version": "2026.12.9",
+      "description": "MCP intégré à OpenMetadata (OAuth, JWT de bot ou PAT).",
+      "category": "pack-mcp",
+      "defaultEnabled": false
+    },
+    {
+      "name": "mcp-datahub",
+      "source": "./plugins/mcp-datahub",
+      "version": "0.8.0",
+      "description": "DataHub MCP (mcp-server-datahub), lancé avec uvx.",
+      "category": "pack-mcp",
+      "defaultEnabled": false
+    },
+    {
+      "name": "mcp-azure-devops",
+      "source": "./plugins/mcp-azure-devops",
+      "version": "2.11.1",
+      "description": "Azure DevOps MCP, version locale (connexion avec un compte Microsoft).",
+      "category": "pack-mcp",
+      "defaultEnabled": false
+    },
+    {
+      "name": "mcp-confluent",
+      "source": "./plugins/mcp-confluent",
+      "version": "1.6.1",
+      "description": "Confluent MCP local (Kafka, Flink, Schema Registry). Peut créer et supprimer des topics.",
+      "category": "pack-mcp",
+      "defaultEnabled": false
+    },
+    {
+      "name": "activite-live",
+      "source": "./rnd/activite-live",
+      "version": "0.7.1",
+      "description": "R&D : pane d'activité de la session (mod, local, observation seule). Hors socle, non activé par défaut.",
+      "category": "r-et-d",
+      "defaultEnabled": false
+    }
+  ]
+}

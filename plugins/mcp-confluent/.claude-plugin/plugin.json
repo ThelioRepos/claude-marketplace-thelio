@@ -1,0 +1,27 @@
+{
+  "name": "mcp-confluent",
+  "version": "1.6.1",
+  "description": "Confluent MCP local (Kafka, Flink, Schema Registry). Peut créer et supprimer des topics.",
+  "author": {
+    "name": "Thélio"
+  },
+  "userConfig": {
+    "fichier_config": {
+      "type": "string",
+      "title": "Fichier de configuration",
+      "description": "Chemin du config.yaml (créé avec --init-config), hors dépôt"
+    }
+  },
+  "mcpServers": {
+    "confluent": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@confluentinc/mcp-confluent@1.6.1",
+        "--config",
+        "${user_config.fichier_config}"
+      ]
+    }
+  }
+}

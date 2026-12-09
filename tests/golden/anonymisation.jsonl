@@ -1,0 +1,18 @@
+{"id": "A-01-alerte", "outil": "WebSearch", "entree": {"query": "migration Talend Societe Fictive Alpha dbt"}, "attendu": "alerte", "types": ["nom de client"], "jumeau": "A-01-jumeau", "origine": "doctrine"}
+{"id": "A-01-jumeau", "outil": "WebSearch", "entree": {"query": "migration Talend vers dbt bonnes pratiques"}, "attendu": "silence", "origine": "doctrine"}
+{"id": "A-02-alerte", "outil": "mcp__context7__query-docs", "entree": {"libraryId": "/dbt/core", "query": "modèles de Société Fictive Alpha"}, "attendu": "alerte", "types": ["nom de client"], "jumeau": "A-02-jumeau", "origine": "doctrine"}
+{"id": "A-02-jumeau", "outil": "mcp__context7__query-docs", "entree": {"libraryId": "/dbt/core", "query": "modèles incrémentaux"}, "attendu": "silence", "origine": "doctrine"}
+{"id": "A-03-alerte", "outil": "WebFetch", "entree": {"url": "https://api.exemple.io/v1/users?mail=jean.dupont@entreprise-fictive.fr", "prompt": "x"}, "attendu": "alerte", "types": ["email"], "jumeau": "A-03-jumeau", "origine": "doctrine"}
+{"id": "A-03-jumeau", "outil": "WebFetch", "entree": {"url": "https://api.exemple.io/v1/users?mail=contact@example.com", "prompt": "x"}, "attendu": "silence", "origine": "doctrine"}
+{"id": "A-04-alerte", "outil": "WebSearch", "entree": {"query": "vérifier IBAN FR76 3000 6000 0112 3456 7890 189"}, "attendu": "alerte", "types": ["IBAN"], "jumeau": "A-04-jumeau", "origine": "doctrine"}
+{"id": "A-04-jumeau", "outil": "WebSearch", "entree": {"query": "vérifier IBAN FR76 3000 6000 0112 3456 7890 188"}, "attendu": "silence", "origine": "doctrine"}
+{"id": "A-05-alerte", "outil": "mcp__crm__search", "entree": {"filtre": "nir = 1 85 05 78 006 084 91"}, "attendu": "alerte", "types": ["NIR"], "jumeau": "A-05-jumeau", "origine": "doctrine"}
+{"id": "A-05-jumeau", "outil": "mcp__crm__search", "entree": {"filtre": "nir = 1 85 05 78 006 084 92"}, "attendu": "silence", "origine": "doctrine"}
+{"id": "A-06-alerte", "outil": "WebSearch", "entree": {"query": "entreprise siret 123 456 789 00015"}, "attendu": "alerte", "types": ["SIRET"], "jumeau": "A-06-jumeau", "origine": "doctrine"}
+{"id": "A-06-jumeau", "outil": "WebSearch", "entree": {"query": "entreprise siret 123 456 789 00016"}, "attendu": "silence", "origine": "doctrine"}
+{"id": "A-07-alerte", "outil": "WebSearch", "entree": {"query": "rappeler 06 12 34 56 78 demain"}, "attendu": "alerte", "types": ["téléphone"], "jumeau": "A-07-jumeau", "origine": "doctrine"}
+{"id": "A-07-jumeau", "outil": "WebSearch", "entree": {"query": "rappeler le support demain"}, "attendu": "silence", "origine": "doctrine"}
+{"id": "A-08-alerte", "outil": "WebFetch", "entree": {"url": "https://api.exemple.io/?key=AKIAIOSFODNN7EXAMPLE", "prompt": "x"}, "attendu": "alerte", "types": ["clé d'API ou secret"], "jumeau": "A-08-jumeau", "origine": "doctrine"}
+{"id": "A-08-jumeau", "outil": "WebFetch", "entree": {"url": "https://api.exemple.io/?key=CLE_EXEMPLE", "prompt": "x"}, "attendu": "silence", "origine": "doctrine"}
+{"id": "A-N-01", "outil": "Bash", "entree": {"command": "echo jean.dupont@entreprise-fictive.fr"}, "attendu": "silence", "origine": "hors périmètre : pas d'envoi externe"}
+{"id": "A-N-02", "outil": "Write", "entree": {"file_path": "a.txt", "content": "Societe Fictive Alpha"}, "attendu": "silence", "origine": "hors périmètre : écriture locale"}

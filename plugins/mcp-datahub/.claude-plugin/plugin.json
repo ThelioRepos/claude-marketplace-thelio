@@ -1,0 +1,34 @@
+{
+  "name": "mcp-datahub",
+  "version": "0.8.0",
+  "description": "DataHub MCP (mcp-server-datahub), lancé avec uvx.",
+  "author": {
+    "name": "Thélio"
+  },
+  "userConfig": {
+    "gms_url": {
+      "type": "string",
+      "title": "URL GMS DataHub",
+      "description": "URL du service GMS"
+    },
+    "gms_token": {
+      "type": "string",
+      "title": "Jeton DataHub",
+      "description": "Jeton d'accès DataHub",
+      "sensitive": true
+    }
+  },
+  "mcpServers": {
+    "datahub": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "mcp-server-datahub@0.8.0"
+      ],
+      "env": {
+        "DATAHUB_GMS_URL": "${user_config.gms_url}",
+        "DATAHUB_GMS_TOKEN": "${user_config.gms_token}"
+      }
+    }
+  }
+}

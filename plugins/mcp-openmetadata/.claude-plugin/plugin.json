@@ -1,0 +1,21 @@
+{
+  "name": "mcp-openmetadata",
+  "version": "2026.12.9",
+  "description": "MCP intégré à OpenMetadata (OAuth, JWT de bot ou PAT).",
+  "author": {
+    "name": "Thélio"
+  },
+  "userConfig": {
+    "url_mcp": {
+      "type": "string",
+      "title": "URL du MCP OpenMetadata",
+      "description": "URL complète du point MCP de l'instance (voir Settings > Applications)"
+    }
+  },
+  "mcpServers": {
+    "openmetadata": {
+      "type": "http",
+      "url": "${user_config.url_mcp}"
+    }
+  }
+}
