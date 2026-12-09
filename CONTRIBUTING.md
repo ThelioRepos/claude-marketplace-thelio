@@ -7,6 +7,8 @@
    - `dev` vers `main` par PR pour une release, avec un tag `vAAAA.MM.JJ`. Correctif urgent :
      `hotfix/*` vers `main`, puis report dans `dev`.
    - Aucun push direct sur `main` ou `dev`, jamais de `--force`.
+   - Une branche fusionnée est supprimée (automatique sur GitHub ; en local : `git fetch --prune`
+     puis `git branch -d <branche>`).
    - Titre de PR au format Conventional Commits (`feat(socle): ...`).
 2. Toute MR qui touche un plugin incrémente sa version, dans son `plugin.json` et dans
    `marketplace.json` (les deux doivent être identiques).
