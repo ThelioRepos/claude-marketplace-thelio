@@ -1,0 +1,110 @@
+# Pipeline de validation des PR de la marketplace Thélio.
+# Tout est en lecture seule : aucun secret, aucun droit d'écriture sur le dépôt.
+name: Validation PR
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.13"]
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Tests unitaires et golden set
+        run: python -m unittest discover -s tests -v
+
+  gouvernance:
+    name: Gouvernance (cohérence, secrets, tirets, versions, CHANGELOG)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Vérifications de gouvernance
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python outils/verifier.py --base "origin/${{ github.base_ref }}"
+          else
+            python outils/verifier.py
+          fi
+
+  manifestes:
+    name: Manifestes (claude plugin validate --strict)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Installer Claude Code (sans connexion, validation seule)
+        run: npm install --global @anthropic-ai/claude-code
+      - name: Valider la marketplace et les plugins
+        run: claude plugin validate --strict .
+
+  titre-pr:
+    name: Titre de PR (Conventional Commits)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Vérifier le format du titre
+        env:
+          TITRE: ${{ github.event.pull_request.title }}
+        shell: bash
+        run: |
+          motif='^(feat|fix|docs|chore|refactor|test|ci|perf|build|revert)(\([a-z0-9._-]+\))?!?: .+'
+          if [[ "$TITRE" =~ $motif ]]; then
+            echo "OK : $TITRE"
+          else
+            echo "Le titre doit suivre Conventional Commits, par exemple : feat(socle): ajoute la boutique"
+            exit 1
+          fi
+
+  flux-branches:
+    name: Flux de branches (feat/* vers dev, dev vers main)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Vérifier la branche source
+        env:
+          SOURCE: ${{ github.head_ref }}
+          CIBLE: ${{ github.base_ref }}
+        shell: bash
+        run: |
+          if [ "$CIBLE" = "main" ]; then
+            case "$SOURCE" in dev|hotfix/*) echo "OK : $SOURCE vers main" ;; *) echo "Vers main : seulement dev ou hotfix/*"; exit 1 ;; esac
+          else
+            case "$SOURCE" in feat/*|fix/*|docs/*|chore/*|ci/*|refactor/*|test/*|hotfix/*) echo "OK : $SOURCE vers $CIBLE" ;; *) echo "Branche source : feat/, fix/, docs/, chore/, ci/, refactor/, test/ ou hotfix/"; exit 1 ;; esac
+          fi
