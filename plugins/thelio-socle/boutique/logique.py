@@ -33,8 +33,9 @@ RE_ECRIT = re.compile(r"peut écrire|qui peut écrire|peut créer|créer et supp
 RE_NOM = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 RE_CLE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 INTERDITS = set('"&|<>^%!\r\n`')  # sûrs pour un claude.cmd sous Windows
-RE_URL = re.compile(r"^https://[A-Za-z0-9.\-]+(/[A-Za-z0-9._~%\-/]*)?$")
-RE_GITHUB = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$")
+RE_REF = r"(#[A-Za-z0-9._/-]{1,100})?"  # branche ou tag épinglé (« #dev »)
+RE_URL = re.compile(r"^https://[A-Za-z0-9.\-]+(/[A-Za-z0-9._~%\-/]*)?" + RE_REF + "$")
+RE_GITHUB = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}" + RE_REF + "$")
 
 # Options du socle présentées comme des articles de la boutique
 OPTIONS = [
@@ -54,12 +55,16 @@ OPTIONS = [
 # ---------------------------------------------------------------- catalogue
 
 def _source_connue(src: dict) -> str:
+    """Source telle que Claude Code l'attend, ref comprise : sinon « source doesn't match »."""
     if src.get("source") == "directory":
         return src.get("path", "")
-    if src.get("source") in ("git", "url"):
+    ref = "#" + src["ref"] if src.get("ref") else ""
+    if src.get("source") == "git":
+        return src.get("url", "") + ref
+    if src.get("source") == "url":
         return src.get("url", "")
     if src.get("source") == "github":
-        return src.get("repo", "")
+        return src.get("repo", "") + ref if src.get("repo") else ""
     return ""
 
 
@@ -361,6 +366,8 @@ def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
                     r["message"] = res.get("message") or ("fait" if r["ok"] else json.dumps(res, ensure_ascii=False)[:300])
                 else:
                     r["message"] = (out.strip().splitlines() or [""])[-1] or err.strip()[-300:]
+                    if not r["ok"] and err.strip() and err.strip()[-300:] not in r["message"]:
+                        r["message"] = (r["message"] + " " + err.strip()[-300:]).strip()
                 if not r["ok"] and a.get("aide"):
                     r["message"] += " " + a["aide"]
             else:

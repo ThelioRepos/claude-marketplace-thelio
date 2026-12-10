@@ -76,6 +76,8 @@ class Validation(unittest.TestCase):
     def test_jumeaux_acceptes(self):
         self.assertEqual(L.valider(self.choix(portee="user", dossier=""), self.cat), [])
         self.assertEqual(L.valider(self.choix(source="https://dev.azure.com/thelio/P/_git/marketplace-claude"), self.cat), [])
+        self.assertEqual(L.valider(self.choix(source="ThelioRepos/claude-marketplace-thelio#dev"), self.cat), [])
+        self.assertEqual(L.valider(self.choix(source="https://dev.azure.com/thelio/P/_git/m#main"), self.cat), [])
         self.assertEqual(L.valider(self.choix(config={"mcp-tableau": {"serveur": "https://x.online.tableau.com"}}), self.cat), [])
 
 
@@ -195,6 +197,12 @@ class Execution(unittest.TestCase):
         r = L.executer([{"type": "commande", "libelle": "p", "args": ["b"], "cwd": "."}], lancer)
         self.assertFalse(r[0]["ok"])
 
+    def test_echec_texte_montre_la_sortie_erreur(self):
+        def lancer(args, cwd, entree=None):
+            return 1, "Adding marketplace…\n", "× Failed to add marketplace: source doesn't match\n"
+        r = L.executer([{"type": "commande", "libelle": "m", "args": ["a"], "cwd": "."}], lancer)
+        self.assertIn("source doesn't match", r[0]["message"])
+
 
 class Racine(unittest.TestCase):
     def test_depot_trouve_depuis_le_plugin(self):
@@ -217,6 +225,20 @@ class Racine(unittest.TestCase):
                 os.environ["CLAUDE_CONFIG_DIR"] = ancien
         self.assertEqual(racine, os.path.abspath(RACINE))
         self.assertEqual(source, "https://dev.azure.com/thelio/P/_git/m")
+
+    def test_ref_github_conservee(self):
+        home = tempfile.mkdtemp()
+        os.makedirs(os.path.join(home, ".claude", "plugins"))
+        with open(os.path.join(home, ".claude", "plugins", "known_marketplaces.json"), "w", encoding="utf-8") as f:
+            json.dump({"thelio": {"source": {"source": "github", "repo": "ThelioRepos/claude-marketplace-thelio",
+                                             "ref": "dev"}, "installLocation": RACINE}}, f)
+        ancien = os.environ.pop("CLAUDE_CONFIG_DIR", None)
+        try:
+            source = L.trouver_racine(os.path.join(home, "a", "b", "c"), None, home)[1]
+        finally:
+            if ancien is not None:
+                os.environ["CLAUDE_CONFIG_DIR"] = ancien
+        self.assertEqual(source, "ThelioRepos/claude-marketplace-thelio#dev")
 
     def test_introuvable(self):
         home = tempfile.mkdtemp()
