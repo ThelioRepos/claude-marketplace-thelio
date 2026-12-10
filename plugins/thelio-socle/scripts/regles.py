@@ -447,7 +447,7 @@ def mode_courant(cwd: str, environ: Optional[dict] = None) -> str:
         chemin = os.path.join(cwd, ".claude", "thelio.json")
         try:
             import json
-            with open(chemin, encoding="utf-8") as f:
+            with open(chemin, encoding="utf-8-sig") as f:
                 if str(json.load(f).get("mode", "")).lower() == "client":
                     return "client"
         except (OSError, ValueError, AttributeError):

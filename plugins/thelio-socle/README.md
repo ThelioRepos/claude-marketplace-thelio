@@ -52,7 +52,9 @@ Activé par `THELIO_MODE=client`, ou par un fichier `.claude/thelio.json` du pro
 
 Avant `WebFetch`, `WebSearch` et tout outil MCP, le hook cherche des noms de clients et
 des identifiants (email, IBAN, NIR, SIRET, téléphone, clés d'API). Il affiche une alerte
-sans recopier la valeur. `THELIO_ANONYMISATION=demander` demande une confirmation.
+sans recopier la valeur. Un nom de client demande une confirmation avant l'envoi ; les
+autres identifiants alertent sans bloquer. `THELIO_ANONYMISATION=demander` demande une
+confirmation pour tout, `THELIO_ANONYMISATION=alerte` n'en demande jamais.
 
 Les noms de clients viennent d'un fichier local, hors dépôt : `THELIO_CLIENTS_FICHIER`,
 sinon `~/.thelio/clients.txt` (un nom par ligne). Aucun nom de client dans ce dépôt.
@@ -71,7 +73,7 @@ modèle pour sa revue, et ses hooks s'appuient sur `bash` (Git Bash sous Windows
 - La détection de production repose sur les mots `prod`, `prd`, `production` dans la
   commande : une cible de prod nommée autrement n'est pas reconnue.
 - `git push` sans argument depuis `main` n'est pas reconnu (la branche courante n'est pas lue).
-- L'anonymisation ne fait qu'alerter, ne lit pas les réponses des outils, et ne connaît
+- L'anonymisation ne bloque jamais seule (alerte, ou confirmation pour un nom de client), ne lit pas les réponses des outils, et ne connaît
   que les noms listés dans le fichier local.
 - Un mod installé par l'utilisateur peut contourner les hooks de plugin. Seul
   `allowManagedModsOnly` dans les réglages gérés ferme cette porte.
