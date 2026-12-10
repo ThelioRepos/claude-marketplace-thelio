@@ -4,6 +4,7 @@ Une ligne par changement de comportement, la plus récente en haut.
 
 ## Non publié
 
+- thelio-socle 0.3.1 : référence `dbt-sql.md` de normes-thelio resserrée (7,4 Ko au lieu de 8,2 Ko, sous la limite de 8 Ko), aucune règle retirée (36 [M], 9 [C]).
 - thelio-socle 0.3.0 : boutique d'installation (`boutique/`) : fiches par élément, panier, portée poste, dépôt ou dossier, droits affichés, plan simulé puis installation réelle (marketplace, plugins, activation, configuration non secrète, liste de refus, mode client), copie `.bak` avant écriture. Ouverte une seule fois au premier démarrage (hook SessionStart, échoue ouvert, `THELIO_BOUTIQUE=non` pour la couper), puis avec `/thelio-socle:boutique`.
 - thelio-socle 0.2.0 : skill normes-thelio (référentiel dbt_template, écarts signalés).
 - packs : 21 entrées éditeurs épinglées par SHA et 8 plugins `mcp-*` fins (versions npm figées, désactivés par défaut, Power BI Modeling en `--readonly`) ; voir docs/packs.md.

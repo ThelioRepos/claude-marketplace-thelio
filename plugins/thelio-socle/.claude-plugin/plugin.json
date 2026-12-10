@@ -1,6 +1,6 @@
 {
   "name": "thelio-socle",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Socle Thélio : garde PreToolUse (commandes destructives, secrets, production, lecture seule client), liste de refus, skill normes-thelio et boutique d'installation.",
   "author": {
     "name": "Thélio"
