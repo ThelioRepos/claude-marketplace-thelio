@@ -69,6 +69,15 @@ class Hook(unittest.TestCase):
         self.assertNotIn("jean.dupont", sortie["systemMessage"])
         self.assertIn("À la place", sortie["systemMessage"])
 
+    def test_nom_de_client_demande_par_defaut(self):
+        r = self.lancer(self.appel("Societe Fictive Alpha"))
+        sortie = json.loads(r.stdout.decode("utf-8"))["hookSpecificOutput"]
+        self.assertEqual(sortie["permissionDecision"], "ask")
+
+    def test_mode_alerte_ne_demande_jamais(self):
+        r = self.lancer(self.appel("Societe Fictive Alpha"), THELIO_ANONYMISATION="alerte")
+        self.assertIn("nom de client", json.loads(r.stdout.decode("utf-8"))["systemMessage"])
+
     def test_mode_demander(self):
         r = self.lancer(self.appel("Societe Fictive Alpha"), THELIO_ANONYMISATION="demander")
         sortie = json.loads(r.stdout.decode("utf-8"))["hookSpecificOutput"]
@@ -80,7 +89,7 @@ class Hook(unittest.TestCase):
 
     def test_sortie_ascii_quel_que_soit_l_encodage_console(self):
         # sous Windows, la sortie d'un hook est encodée en cp1252 : seul l'ASCII passe intact
-        r = self.lancer(self.appel("Societe Fictive Alpha"), PYTHONIOENCODING="cp1252")
+        r = self.lancer(self.appel("écrire à jean.dupont@entreprise-fictive.fr"), PYTHONIOENCODING="cp1252")
         self.assertTrue(r.stdout.isascii())
         self.assertIn("Thélio anonymisation", json.loads(r.stdout)["systemMessage"])
 

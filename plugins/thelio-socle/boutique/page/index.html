@@ -213,7 +213,7 @@ const vuePanier=async()=>{
   h=tete('Ce que Claude pourra faire',2)+`<div class="corps">
   <h4>Refusé par la garde</h4><ul>${Object.entries(S.regles).filter(([k])=>o.has('mode-client')||!['S4','S5'].includes(k)).map(([k,m])=>`<li><b>${esc(k)}</b> ${esc(m[0])}</li>`).join('')}</ul>
   <h4>Bloqué avant tout hook</h4><p>${o.has('liste-refus')?esc(S.refus.length)+' motifs de la liste de refus.':'<span class="pill c">non</span> Liste de refus non sélectionnée : seule la garde protège.'}</p>
-  <h4>Anonymisation</h4><p>${o.has('anonymisation-demander')?'Demande confirmation avant un envoi sensible.':'Alerte sans bloquer.'}</p>
+  <h4>Anonymisation</h4><p>${o.has('anonymisation-demander')?'Demande confirmation avant tout envoi sensible.':'Demande confirmation pour un nom de client, alerte sans bloquer pour les autres identifiants.'}</p>
   <h4>Reste permis</h4><ul><li>Lire et modifier les fichiers du dossier</li><li>Lancer les autres commandes, avec la demande de permission habituelle</li><li>Utiliser les ${choix().plugins.length} plugins du panier</li></ul>
   <p class="vig">Pas garanti : un script ou une commande obfusquée peut passer la garde ; un mod personnel peut la contourner sans réglage géré.</p></div>`;
   pied=`<button class="btn l" type="button" data-go="1">Retour</button><button class="btn p" type="button" data-go="3">Vérifier avant d'installer</button>`;

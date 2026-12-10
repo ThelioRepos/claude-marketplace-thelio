@@ -6,8 +6,10 @@ les paramètres de l'appel :
   (THELIO_CLIENTS_FICHIER, sinon ~/.thelio/clients.txt, un nom par ligne) ;
 - des identifiants : email, IBAN, NIR, SIRET, téléphone français, clés d'API.
 
-Par défaut il alerte sans bloquer (message à l'utilisateur). Avec
-THELIO_ANONYMISATION=demander, il demande une confirmation avant l'envoi.
+Un nom de client demande une confirmation avant l'envoi. Les autres
+identifiants alertent sans bloquer (message à l'utilisateur). Avec
+THELIO_ANONYMISATION=demander, tout demande une confirmation ; avec
+THELIO_ANONYMISATION=alerte, rien ne demande (alerte seule).
 Le message ne recopie jamais la valeur trouvée : seulement son type.
 
 Échoue ouvert, comme la garde. Python stdlib, compatible 3.10.
@@ -156,7 +158,7 @@ def sortie_hook(outil: str, types: list[str], mode: str) -> Optional[dict]:
         f"Thélio anonymisation : l'appel {outil} envoie vers l'extérieur ({', '.join(types)}). "
         "À la place : remplacer par des valeurs anonymisées ou des métadonnées."
     )
-    if mode == "demander":
+    if mode == "demander" or (mode == "defaut" and "nom de client" in types):
         return {"hookSpecificOutput": {"hookEventName": "PreToolUse",
                                        "permissionDecision": "ask",
                                        "permissionDecisionReason": msg}}
@@ -168,7 +170,8 @@ def main() -> int:
         evenement = json.loads(sys.stdin.buffer.read().decode("utf-8", errors="replace"))
         outil = str(evenement.get("tool_name", ""))
         types = analyser(outil, evenement.get("tool_input") or {}, charger_clients(fichier_clients()))
-        mode = "demander" if os.environ.get("THELIO_ANONYMISATION", "").lower() == "demander" else "alerte"
+        reglage = os.environ.get("THELIO_ANONYMISATION", "").lower()
+        mode = reglage if reglage in ("demander", "alerte") else "defaut"
         sortie = sortie_hook(outil, types, mode)
     except Exception as exc:  # échoue ouvert, volontairement
         sys.stderr.write(f"thelio-socle anonymisation : erreur interne, appel laissé passer ({type(exc).__name__})\n")

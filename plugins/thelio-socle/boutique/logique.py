@@ -47,8 +47,9 @@ OPTIONS = [
                     "À cocher pour un dossier de mission chez un client."},
     {"id": "anonymisation-demander", "nom": "Anonymisation : demander confirmation", "type": "garde-fous",
      "recommande": False,
-     "description": "Par défaut l'anonymisation alerte sans bloquer. Cochée, Claude Code demande "
-                    "confirmation avant d'envoyer un nom de client ou un identifiant vers le web ou un MCP."},
+     "description": "Par défaut, un nom de client demande confirmation et les autres identifiants "
+                    "alertent sans bloquer. Cochée, Claude Code demande aussi confirmation avant d'envoyer "
+                    "un email, un IBAN ou un autre identifiant vers le web ou un MCP."},
 ]
 
 
