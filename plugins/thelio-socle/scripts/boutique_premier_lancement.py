@@ -14,8 +14,8 @@ import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SERVEUR = os.path.join(os.path.dirname(ICI), "boutique", "serveur.py")
-MESSAGE = ("Boutique Thélio ouverte dans ton navigateur : choisis tes garde-fous, skills et connecteurs. "
-           "Pour la rouvrir plus tard : /thelio-socle:boutique")
+MESSAGE = ("Console Thélio ouverte dans ton navigateur : vois ce qui s'applique à Claude ici, "
+           "puis complète avec la marketplace. Pour la rouvrir plus tard : /thelio-socle:console")
 
 
 def doit_ouvrir(entree: dict, environ: dict, repere: str) -> bool:
@@ -36,7 +36,10 @@ def main() -> int:
         os.makedirs(donnees, exist_ok=True)
         with open(repere, "w", encoding="utf-8") as f:
             f.write("1\n")
-        sortie = subprocess.run([sys.executable, SERVEUR, "--detache"], capture_output=True, text=True, timeout=15)
+        commande = [sys.executable, SERVEUR, "--detache"]
+        if entree.get("cwd"):
+            commande += ["--dossier", str(entree["cwd"])]
+        sortie = subprocess.run(commande, capture_output=True, text=True, timeout=15)
         adresse = sortie.stdout.strip().splitlines()[-1] if sortie.stdout.strip() else ""
         if sortie.returncode == 0 and adresse:
             print(json.dumps({"systemMessage": MESSAGE + " (" + adresse.split(" : ", 1)[-1] + ")"}, ensure_ascii=True))

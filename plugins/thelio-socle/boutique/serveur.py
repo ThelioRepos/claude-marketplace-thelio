@@ -1,9 +1,15 @@
-"""Boutique et installateur de la marketplace thelio.
+"""Console Thélio (ex-boutique) : configuration Claude Code et marketplace thelio.
 
-    python serveur.py                   ouvre la boutique dans le navigateur
-    python serveur.py --detache         lance la boutique en arrière-plan, affiche l'adresse et rend la main
+    python serveur.py                   ouvre la console dans le navigateur
+    python serveur.py --detache         lance la console en arrière-plan, affiche l'adresse et rend la main
+    python serveur.py --dossier <dir>   référentiel proposé à l'ouverture (sinon le dossier courant)
     python serveur.py --racine <dir>    dossier de la marketplace (sinon trouvé automatiquement)
     python serveur.py --sans-navigateur
+
+La console scanne en lecture seule ce qui s'applique à Claude Code sur un
+référentiel (poste ou dossier), montre les points à vérifier avec leurs
+preuves, compare l'état actuel et l'état après changements, puis applique
+les changements par lot, une portée à la fois, avec le vrai diff montré avant.
 
 Lancée automatiquement une fois, au premier démarrage de Claude Code après
 l'installation du socle (hook SessionStart), puis avec /thelio-socle:boutique.
@@ -35,6 +41,7 @@ SOCLE = os.path.dirname(ICI)
 sys.path.insert(0, ICI)
 sys.path.insert(0, os.path.join(SOCLE, "scripts"))
 
+import inventaire as I  # noqa: E402
 import logique as L  # noqa: E402
 from regles import MESSAGES  # noqa: E402
 
@@ -46,6 +53,9 @@ ETAT = {"en_cours": False, "resultats": [], "total": 0, "fini": False}
 VERROU = threading.Lock()
 RACINE = ""
 SOURCE = ""
+LANCEMENT = ""  # dossier d'où la console a été ouverte, proposé par défaut comme référentiel
+SCAN: dict = {}  # dernier inventaire : les corrections demandées sont reprises d'ici, jamais du navigateur
+PORTEES_CLAUDE = {"poste": "user", "depot": "project", "local": "local"}
 INACTIVITE = 30 * 60  # la boutique s'arrête seule après 30 minutes sans requête
 DERNIERE = [time.time()]
 
@@ -119,6 +129,73 @@ def parcourir() -> str:
         return ""
 
 
+def refus_thelio() -> list[str]:
+    with open(os.path.join(RACINE, "plugins", "thelio-socle", "config", "liste-refus.json"), encoding="utf-8") as f:
+        return json.load(f)["permissions"]["deny"]
+
+
+def dossier_valide(d) -> str | None:
+    if not d:
+        return None
+    d = os.path.normpath(str(d))
+    return d if os.path.isabs(d) and os.path.isdir(d) else ""
+
+
+def lot(corps: dict, catalogue: list[dict]) -> tuple[list[dict], list[str]]:
+    """Actions d'un lot (une seule portée), reconstruites depuis le dernier scan."""
+    portee = corps.get("portee")
+    if portee not in PORTEES_CLAUDE:
+        return [], ["portée inconnue"]
+    if not SCAN:
+        return [], ["relance le scan avant d'appliquer"]
+    dossier = SCAN.get("dossier")
+    if portee != "poste" and not dossier:
+        return [], ["cette portée demande un dossier"]
+    connues = I.corrections(SCAN)
+    erreurs, editions, commandes = [], {}, []
+    for cid in corps.get("corrections") or []:
+        c = connues.get(cid)
+        if not c:
+            erreurs.append(f"correction inconnue : {cid}")
+        elif c["portee"] != portee:
+            erreurs.append(f"{c['libelle']} : appartient à un autre lot")
+        elif c["op"]["op"] == "commande":
+            commandes.append({"type": "commande", "libelle": c["libelle"], "args": c["op"]["args"],
+                              "cwd": dossier or HOME, "bloquant": False})
+        else:
+            e = editions.setdefault(c["fichier"], {"type": "edition", "fichier": c["fichier"], "ops": [], "libs": []})
+            e["ops"].append(c["op"])
+            e["libs"].append(c["libelle"])
+    actions = [{"type": "edition", "libelle": " ; ".join(e["libs"]), "fichier": f, "ops": e["ops"]}
+               for f, e in editions.items()] + commandes
+    ajouts = [a for a in corps.get("ajouts") or [] if a != L.SOCLE]
+    if ajouts:
+        choix = {"portee": PORTEES_CLAUDE[portee], "dossier": dossier, "plugins": ajouts, "options": [], "source": SOURCE}
+        err = L.valider(choix, catalogue)
+        if err:
+            erreurs += err
+        else:
+            socle_la = any(p.get("id", "").startswith(L.SOCLE + "@") for p in installes(dossier))
+            actions += [a for a in L.plan(choix, catalogue, RACINE, HOME, L.version_tuple(version_claude()))
+                        if not (socle_la and a.get("id") == f"installer:{L.SOCLE}")]
+    if not actions and not erreurs:
+        erreurs.append("lot vide")
+    return actions, erreurs
+
+
+def apercu(actions: list[dict]) -> dict:
+    exe = os.path.basename(claude() or "claude")
+    fichiers, commandes = [], []
+    for a in actions:
+        if a["type"] == "edition":
+            fichiers.append({**L.apercu_fichier(a["fichier"], a["ops"]), "libelle": a["libelle"]})
+        elif a["type"] == "fusion":
+            fichiers.append({**L.apercu_fichier(a["fichier"], [{"op": "fusion", "ajout": a["ajout"]}]), "libelle": a["libelle"]})
+        else:
+            commandes.append({"libelle": a["libelle"], "ligne": " ".join([exe] + a["args"])})
+    return {"fichiers": fichiers, "commandes": commandes, "claude": bool(claude())}
+
+
 def installer(actions: list[dict]) -> None:
     def rapport(i, r):
         with VERROU:
@@ -183,6 +260,36 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 "refus": deny, "claude": version_claude(), "installes": installes(dossier),
                 "reglages_geres": reglages_geres(), "racine": RACINE, "source": SOURCE, "home": HOME,
             })
+        if route == "/api/console":
+            return self._json({"catalogue": catalogue, "lancement": LANCEMENT, "home": HOME,
+                               "detection": I.detecter(LANCEMENT) if LANCEMENT else None,
+                               "nb_refus": len(refus_thelio())})
+        if route == "/api/detecter":
+            d = corps.get("dossier")
+            return self._json(I.detecter(os.path.normpath(d) if d else None))
+        if route == "/api/scan":
+            dossier = dossier_valide(corps.get("dossier"))
+            if dossier == "":
+                return self._json({"erreur": "dossier introuvable"}, 400)
+            res = I.scanner(dossier, HOME, installes(dossier), catalogue, refus_thelio(), reglages_geres(),
+                            os.environ.get("CLAUDE_CONFIG_DIR"))
+            res["dossier"] = dossier
+            res["claude"] = bool(claude())
+            SCAN.clear()
+            SCAN.update(res)
+            return self._json(res)
+        if route in ("/api/apercu", "/api/appliquer"):
+            actions, erreurs = lot(corps, catalogue)
+            if erreurs:
+                return self._json({"erreurs": erreurs}, 400)
+            if route == "/api/apercu":
+                return self._json(apercu(actions))
+            with VERROU:
+                if ETAT["en_cours"]:
+                    return self._json({"erreur": "une application est déjà en cours"}, 409)
+                ETAT.update(en_cours=True, resultats=[], total=len(actions), fini=False)
+            threading.Thread(target=installer, args=(actions,), daemon=True).start()
+            return self._json({"total": len(actions)})
         if route == "/api/parcourir":
             return self._json({"dossier": parcourir()})
         if route in ("/api/plan", "/api/installer"):
@@ -228,10 +335,10 @@ def port_libre() -> int:
         return s.getsockname()[1]
 
 
-def detacher(racine: str | None) -> int:
-    """Relance la boutique dans un processus indépendant de Claude Code, puis rend la main."""
+def detacher(racine: str | None, dossier: str | None = None) -> int:
+    """Relance la console dans un processus indépendant de Claude Code, puis rend la main."""
     port, jeton = port_libre(), secrets.token_urlsafe(24)
-    args = [sys.executable, os.path.abspath(__file__), "--port", str(port)]
+    args = [sys.executable, os.path.abspath(__file__), "--port", str(port), "--dossier", dossier or os.getcwd()]
     if racine:
         args += ["--racine", racine]
     env = dict(os.environ, THELIO_BOUTIQUE_JETON=jeton)
@@ -242,20 +349,23 @@ def detacher(racine: str | None) -> int:
     else:
         options["start_new_session"] = True
     subprocess.Popen(args, **options)
-    print(f"Boutique Thélio : http://127.0.0.1:{port}/#{jeton}")
+    print(f"Console Thélio : http://127.0.0.1:{port}/#{jeton}")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    global RACINE, SOURCE
-    p = argparse.ArgumentParser(description="Boutique et installateur de la marketplace thelio")
+    global RACINE, SOURCE, LANCEMENT
+    p = argparse.ArgumentParser(description="Console Thélio : configuration Claude Code et marketplace thelio")
     p.add_argument("--port", type=int, default=0)
     p.add_argument("--racine", help="dossier de la marketplace thelio")
     p.add_argument("--sans-navigateur", action="store_true")
     p.add_argument("--detache", action="store_true")
+    p.add_argument("--dossier", help="référentiel proposé à l'ouverture (par défaut, le dossier courant)")
     args = p.parse_args(argv)
     if args.detache:
-        return detacher(args.racine)
+        return detacher(args.racine, args.dossier)
+    lance = os.path.normpath(args.dossier or os.getcwd())
+    LANCEMENT = lance if os.path.isdir(lance) and os.path.normcase(lance) != os.path.normcase(HOME) else ""
     RACINE, SOURCE = L.trouver_racine(ICI, args.racine, HOME)
     if not RACINE:
         print("Marketplace thelio introuvable : ajoute-la avec claude plugin marketplace add, "
@@ -263,8 +373,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     serveur = ThreadingHTTPServer(("127.0.0.1", args.port), Gestionnaire)
     url = f"http://127.0.0.1:{serveur.server_address[1]}/#{JETON}"
-    print("Boutique Thélio : " + url, flush=True)
-    print("Rien n'est installé sans clic sur « Installer ». Arrêt seul après 30 minutes d'inactivité.", flush=True)
+    print("Console Thélio : " + url, flush=True)
+    print("Le scan ne fait que lire. Rien n'est écrit sans clic sur « Appliquer ». Arrêt seul après 30 minutes d'inactivité.", flush=True)
     if not args.sans_navigateur:
         webbrowser.open(url)
     threading.Thread(target=surveiller, args=(serveur,), daemon=True).start()

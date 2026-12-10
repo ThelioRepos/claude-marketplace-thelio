@@ -3,266 +3,513 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Boutique Thélio</title>
+<title>Console Thélio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--panel:#F4F9FC;--ink:#262626;--navy:#084C73;--blue:#1A83C0;--mut:#5B6A75;--rule:#E6E9ED;--coral:#ED6A58;--ok:#0f8a5f}
+/* VOICE poste de contrôle calme et précis : chaque affirmation a sa preuve, chaque bouton dit ce qu'il touche
+   IDEA un radar au scan, un poste de travail après : on comprend l'état, puis on compare Actuel et Après avant d'appliquer
+   PICTURE l'empilement isométrique qui tourne lentement sur lui-même, se compacte après le scan et montre les changements prévus
+   COLOUR scène marine #0b2233, bleu #5DB3E6 pour l'action, blanc réservé aux ajouts prévus, corail #F28B7C pour impact à vérifier, vert #62C49A pour en ordre
+   TYPE Poppins pour lire, mono en capitales espacées pour les étiquettes et les chemins
+   LAYOUT barre haute (référentiel, marketplace, relancer) ; scène et inspecteur côte à côte ; plan par portée en bas ; en demi-fenêtre, onglets de couches au-dessus de l'inspecteur */
+:root{color-scheme:light dark;
+--bg:light-dark(#EEF4F8,#0a1620);--surf:light-dark(#ffffff,#122230);--surf2:light-dark(#EAF3F9,#18303f);--ink:light-dark(#1d2a33,#E8EEF2);--mut:light-dark(#55656f,#A9B8C3);
+--rule:light-dark(#D7E2EA,#24394a);--navy:light-dark(#084C73,#8CCBF0);--act:light-dark(#0f5f8e,#5DB3E6);--onact:light-dark(#ffffff,#0a1620);
+--warn:light-dark(#A93A2A,#F28B7C);--warnbg:light-dark(#fdeeea,#3a1d18);--ok:light-dark(#0B7A53,#62C49A);--okbg:light-dark(#e3f4ec,#12382a);--infobg:light-dark(#e8f2f9,#16324a);
+--stage:#0b2233;--focus:light-dark(#166FA3,#8CCBF0);--mono:Consolas,"Cascadia Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.55 Poppins,"Segoe UI",system-ui,sans-serif}
-button,input,select{font:inherit}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
-header{border-bottom:1px solid var(--rule);background:var(--bg);position:sticky;top:0;z-index:5}
-.top{display:flex;align-items:center;gap:16px;min-height:68px;flex-wrap:wrap}
-.top img{height:28px}
-.top h1{font-size:18px;font-weight:600;color:var(--navy);margin:0;flex:1}
-.etat{font-size:12.5px;color:var(--mut)}
-.etat.ko{color:var(--coral);font-weight:600}
-.btn{border:1px solid var(--navy);background:var(--bg);color:var(--navy);font-weight:600;font-size:14px;min-height:42px;padding:8px 16px;cursor:pointer;border-radius:4px}
-.btn.p{background:var(--navy);color:#fff}
-.btn.l{border-color:transparent;padding-inline:8px}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn:focus-visible,.card:focus-visible,input:focus-visible,.tab:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.compteur{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:8px;border-radius:999px;background:var(--blue);color:#fff;font-size:12px}
-.intro{padding:28px 0 8px}
-.intro h2{font-size:clamp(26px,3vw,34px);font-weight:600;color:var(--navy);margin:0;line-height:1.15}
-.intro h2 em{font-style:normal;color:var(--blue)}
-.intro p{color:var(--mut);margin:8px 0 0;max-width:68ch}
-.barre{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:18px 0 10px;border-bottom:1px solid var(--rule)}
-.tabs{display:flex;flex-wrap:wrap;gap:4px}
-.tab{border:0;background:none;padding:8px 12px;border-radius:999px;color:var(--navy);font-weight:500;cursor:pointer;min-height:40px}
-.tab[aria-pressed=true]{background:var(--navy);color:#fff}
-.tab span{opacity:.7;font-size:12.5px;margin-left:4px}
-input[type=search],input[type=text]{border:1px solid var(--rule);padding:9px 12px;min-height:42px;font-size:16px;width:min(300px,100%);border-radius:4px;background:#fff;color:var(--ink)}
-.stacks{display:flex;flex-wrap:wrap;gap:6px;padding:12px 0}
-.stacks button{border:1px solid var(--rule);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;color:var(--mut);cursor:pointer;min-height:34px}
-.stacks button[aria-pressed=true]{border-color:var(--blue);color:var(--blue);font-weight:600}
-.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;padding:8px 0 40px}
-.card{position:relative;display:flex;flex-direction:column;gap:6px;background:var(--panel);padding:16px 16px 14px;border:1px solid transparent;border-radius:6px;cursor:pointer;text-align:left}
-.card:hover{border-color:var(--rule);background:#fff}
-.card.dans{border-color:var(--blue);background:#fff}
-.type{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--blue)}
-.card h3{margin:0;font-size:16px;font-weight:600;color:var(--navy);overflow-wrap:anywhere}
-.ed{font-size:12.5px;color:var(--mut)}
-.card p{margin:0;font-size:13.5px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.pills{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;padding-top:6px}
-.pill{font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
-.pill.c{color:var(--coral)}.pill.b{color:var(--blue)}.pill.m{color:var(--mut)}.pill.o{color:var(--ok)}
-.card .act{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
-.card .act .btn{min-height:36px;padding:4px 12px;font-size:13px}
-.vide{padding:40px 0;color:var(--mut)}
-.voile{position:fixed;inset:0;background:rgba(8,76,115,.28);z-index:10;display:none}
-.voile.on{display:block}
-.tiroir{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:#fff;z-index:11;display:none;flex-direction:column;box-shadow:-12px 0 40px rgba(8,76,115,.18)}
-.tiroir.on{display:flex}
-.tiroir .tete{display:flex;justify-content:space-between;align-items:start;gap:12px;padding:20px 22px 14px;border-bottom:1px solid var(--rule)}
-.tiroir .tete h2{margin:2px 0 0;font-size:22px;font-weight:600;color:var(--navy);overflow-wrap:anywhere}
-.tiroir .corps{flex:1;overflow:auto;padding:16px 22px 24px}
-.tiroir .pied{border-top:1px solid var(--rule);padding:14px 22px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-.x{border:0;background:none;font-size:26px;line-height:1;color:var(--mut);cursor:pointer;min-width:44px;min-height:44px}
-h4{margin:18px 0 6px;font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--blue)}
-code{font-family:Consolas,ui-monospace,monospace;font-size:12.5px;overflow-wrap:anywhere}
-ul{margin:4px 0;padding-left:18px}li{margin:2px 0}
-table{border-collapse:collapse;width:100%;font-size:13px}
-td,th{border-bottom:1px solid var(--rule);padding:7px 8px 7px 0;text-align:left;vertical-align:top}
-th{font-size:11.5px;color:var(--mut);text-transform:uppercase;font-weight:600}
-.no,.ok{display:block;padding:2px 6px;border-left:3px solid}.no{border-color:var(--coral)}.ok{border-color:var(--blue)}
-.vig{border-left:3px solid var(--coral);padding:4px 0 4px 12px;margin:10px 0;font-size:14px}
-.champ{margin:10px 0}.champ label{display:block;font-weight:600;font-size:13.5px;color:var(--navy)}.champ small{display:block;color:var(--mut);font-size:12.5px}
-.champ input{width:100%}
-.ligne{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
-.ligne b{color:var(--navy)}
-.etapes{display:flex;gap:6px;padding:0 22px;margin-top:-2px}
-.etapes span{flex:1;height:4px;background:var(--rule);border-radius:2px}.etapes span.on{background:var(--blue)}
-.choix{display:grid;gap:8px}
-.choix label{display:block;border:2px solid var(--rule);border-radius:6px;padding:12px 14px;cursor:pointer}
-.choix label:has(input:checked){border-color:var(--blue);background:var(--panel)}
-.choix input{margin-right:8px;accent-color:#084C73}
-.choix small{display:block;color:var(--mut);margin-left:24px}
-.flex{display:flex;gap:8px;flex-wrap:wrap}.flex input{flex:1 1 240px;width:auto}
-.res{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
-.res i{font-style:normal;font-weight:700}.res .m{grid-column:2;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}
-.attente{color:var(--mut)}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 Poppins,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+code,.mono{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:600}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:600px){.top h1{flex-basis:100%;order:3}.grille{grid-template-columns:1fr}}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:6px 16px;border-radius:7px;border:1.5px solid var(--rule);background:var(--surf);color:var(--ink);font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--act)}
+.btn.p{background:var(--act);border-color:var(--act);color:var(--onact)}
+.btn.q{border-color:transparent;background:transparent;padding:6px 8px;color:var(--act)}
+.btn.s{min-height:36px;padding:3px 12px;font-size:14px}
+.btn.w{color:var(--warn)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+/* barre haute */
+.top{background:var(--surf);border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:5}
+.top .in{display:flex;align-items:center;gap:16px;min-height:68px;padding:0 24px;flex-wrap:wrap;max-width:1560px;margin:0 auto}
+.top img{height:30px;background:#fff;border-radius:4px;padding:3px 6px}
+.top .nom{font-weight:700;font-size:20px;color:var(--navy);padding-left:16px;border-left:1px solid var(--rule)}
+.chip{flex:1;display:flex;align-items:center;gap:14px;background:var(--surf2);border:1px solid var(--rule);border-radius:8px;padding:4px 4px 4px 14px;max-width:640px;margin:0 auto}
+.chip .eyebrow{white-space:nowrap}
+.chip code{flex:1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .nat{font-size:12px;font-weight:600;color:var(--navy);white-space:nowrap}
+.top .droite{display:flex;gap:10px}
+/* grille */
+.grille{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:20px;padding:22px 24px 150px;max-width:1560px;margin:0 auto;align-items:start}
+.scene{background:var(--stage);color:#fff;border-radius:16px;overflow:hidden;position:relative}
+.scene .tete{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:22px 28px 6px;flex-wrap:wrap}
+.scene .eyebrow{color:#8fd0b6}
+.scene .eyebrow .pt{display:inline-block;width:8px;height:8px;border-radius:50%;background:#62C49A;margin-right:8px;vertical-align:1px}
+.scene .eyebrow.lit{color:#a8d7f0}.scene .eyebrow.lit .pt{background:#a8d7f0;animation:clig 1s steps(2) infinite}
+.scene h1{font-size:clamp(26px,2.6vw,36px);margin:4px 0 0;letter-spacing:-.01em;line-height:1.1}
+.bascule{display:flex;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:4px}
+.bascule button{all:unset;cursor:pointer;padding:7px 16px;border-radius:7px;font-weight:600;font-size:14.5px;color:#dcebf5}
+.bascule button[aria-pressed=true]{background:#cdeeff;color:#06263a}
+.bascule button:focus-visible{outline:3px solid #8CCBF0}
+.bascule button:disabled{opacity:.4;cursor:not-allowed}
+.dessin{position:relative}
+.art{width:100%;height:auto;display:block}
+.art text{font-family:Poppins,"Segoe UI",sans-serif;fill:#fff;font-size:17px;font-weight:600}
+.art text.ey{font-family:Consolas,ui-monospace,monospace;font-size:12.5px;letter-spacing:.06em;fill:#a8d7f0;font-weight:600}
+.art text.w{fill:#ffc2b6}
+.art text.tl{font-size:12.5px;font-weight:600;paint-order:stroke;stroke:#0b2233;stroke-width:4px;stroke-linejoin:round}
+.art text.tl.ret{fill:#ffc2b6}.art text.tl.dr{fill:#9ee6c4}
+.art .plate{cursor:pointer;transition:opacity .5s}
+.art .plate .face{transition:fill .5s,stroke .3s}
+.art .plate:hover .face,.art .plate:focus-visible .face,.art .plate.sel .face{stroke:#fff;stroke-width:2.6}
+.art .plate:focus-visible{outline:none}
+.art .plate.attente{opacity:.25}
+.art .plate.encours .face{stroke:#fff;stroke-width:2.6;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{stroke-opacity:.3}}
+@keyframes clig{50%{opacity:.2}}
+.radar{animation:tour 2.4s linear infinite}
+@keyframes tour{to{transform:rotate(360deg)}}
+.faisceau{animation:balaye 2s ease-in-out infinite alternate}
+@keyframes balaye{from{transform:translateY(30px)}to{transform:translateY(470px)}}
+@media (prefers-reduced-motion:reduce){.radar,.faisceau,.art .plate.encours .face{animation:none}}
+.pause{position:absolute;right:16px;bottom:10px;all:unset;cursor:pointer;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#a8d7f0;padding:6px 8px;border-radius:6px;right:20px;bottom:8px;position:absolute}
+.pause:hover{color:#fff}.pause:focus-visible{outline:3px solid #8CCBF0}
+.scan{padding:0 28px 14px}
+.barre{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.barre i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5DB3E6,#a8e0ff);border-radius:99px;transition:width .35s}
+.scan .lig{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;color:#cfe3f0;margin-top:8px;flex-wrap:wrap}
+.scan .lig code{color:#fff}
+.journal{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px;color:#9fbfd3;font-family:var(--mono)}
+.journal li::before{content:"✓ ";color:#62C49A}
+.pied-scene{display:flex;gap:22px;align-items:center;flex-wrap:wrap;padding:14px 28px 20px;border-top:1px solid rgba(255,255,255,.12);margin:0 28px 0;padding-left:0;padding-right:0}
+.pied-scene .eyebrow{color:#a8d7f0}
+.pied-scene b{font-size:15px}
+.pied-scene .leg{display:flex;gap:16px;margin-left:auto;font-size:13px;color:#dcebf5;flex-wrap:wrap}
+.pied-scene .leg span{display:inline-flex;align-items:center;gap:6px}
+.pied-scene .leg i{width:10px;height:10px;border-radius:50%;display:inline-block}
+/* inspecteur */
+.insp{background:var(--surf);border:1px solid var(--rule);border-radius:16px;position:sticky;top:90px;max-height:calc(100vh - 220px);overflow:auto}
+.onglets{display:none;gap:4px;padding:10px 12px 0;border-bottom:1px solid var(--rule);overflow-x:auto}
+.onglets button{all:unset;cursor:pointer;padding:9px 12px;font-weight:600;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.onglets button[aria-selected=true]{border-color:var(--act);color:var(--navy)}
+.onglets button:focus-visible{outline:3px solid var(--focus)}
+.onglets small{font-size:11.5px;font-weight:700;padding:0 6px;border-radius:99px;background:var(--warnbg);color:var(--warn)}
+.onglets small.k{background:var(--okbg);color:var(--ok)}
+.insp .h{padding:20px 24px 14px;border-bottom:1px solid var(--rule)}
+.insp .h .l1{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-top:6px}
+.insp h2{font-size:26px;margin:0;line-height:1.15;letter-spacing:-.01em}
+.insp .h p{margin:4px 0 0;color:var(--mut)}
+.insp .b{padding:4px 24px 20px}
+.insp section{padding:14px 0;border-bottom:1px solid var(--rule)}
+.insp section:last-of-type{border-bottom:0}
+.insp section>.eyebrow{display:block;margin-bottom:8px}
+.pill{flex:none;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:7px;white-space:nowrap}
+.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.ok{background:var(--okbg);color:var(--ok)}.pill.maj{background:var(--infobg);color:var(--act)}.pill.info{background:var(--surf2);color:var(--mut)}.pill.ch{background:var(--act);color:var(--onact)}
+dl.preuves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px 14px;margin:0;font-size:14.5px}
+dl.preuves dt{color:var(--mut)}dl.preuves dd{margin:0;font-weight:600}
+dl.preuves dd.mono{font-weight:500}
+dl.preuves dd.warn{color:var(--warn)}dl.preuves dd.ok{color:var(--ok)}
+.effet{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.effet div{border-radius:10px;padding:12px 14px;border:1px solid}
+.effet .av{background:var(--warnbg);border-color:color-mix(in srgb,var(--warn) 30%,transparent)}
+.effet .ap{background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+.effet .eyebrow{display:block}
+.effet b{display:block;font-size:17px;margin:4px 0 2px;line-height:1.25}
+.effet .av b{color:var(--warn)}.effet .ap b{color:var(--ok)}
+.effet small{color:var(--mut);font-size:13px}
+.encadre{background:var(--surf2);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;font-size:14px;margin-top:10px}
+.encadre b{display:block}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts .btn{flex:1 1 auto;white-space:normal;text-align:center}
+.envoi{font-size:13px;color:var(--mut);margin-top:12px}
+.suivant{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;color:var(--mut);margin-top:6px}
+.items{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.items button{all:unset;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;border:1px solid var(--rule);width:100%;box-sizing:border-box}
+.items button:hover{border-color:var(--act)}
+.items button:focus-visible{outline:3px solid var(--focus)}
+.items .t{font-weight:600;font-size:14px;line-height:1.3}
+.items .o{display:block;font-size:12px;color:var(--mut);font-weight:400}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mut)}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.maj{background:var(--act)}.dot.info{background:#8aa3b3}.dot.ch{background:var(--act);box-shadow:0 0 0 3px var(--infobg)}
+.consent{border:1.5px solid var(--act);border-radius:10px;padding:12px 14px;margin-top:12px}
+.consent h3{margin:0 0 6px;font-size:15px}
+.consent ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}
+.consent label{display:flex;gap:8px;align-items:flex-start;font-size:13.5px}
+.consent input{accent-color:var(--act);margin-top:4px}
+.consent p{margin:6px 0;font-size:13.5px}
+.claude{margin-top:12px;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.claude .ct{display:flex;align-items:center;gap:8px;background:var(--surf2);padding:8px 12px;font-weight:600;font-size:13.5px}
+.claude .ct svg{color:#D97757}
+.claude .cb{padding:10px 12px;font-size:14px;white-space:pre-wrap}
+.claude .cb .cur{display:inline-block;width:7px;height:1em;background:var(--act);vertical-align:-2px;animation:clig 1s steps(2) infinite}
+.note{color:var(--mut);font-size:13.5px}
+/* plan */
+.plan{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:0 24px 14px;pointer-events:none}
+.plan .in{pointer-events:auto;max-width:1512px;margin:0 auto;background:var(--surf);border:1px solid var(--rule);border-radius:16px;box-shadow:0 10px 30px rgba(8,40,60,.16);padding:14px 20px;display:flex;align-items:center;gap:18px}
+.plan .tt{flex:none}
+.plan .tt b{display:block;font-size:22px;line-height:1.15}
+.plan ol{list-style:none;margin:0;padding:0;display:flex;gap:10px;flex:1;overflow-x:auto}
+.plan li{background:var(--surf2);border-radius:10px;padding:8px 8px 8px 14px;display:flex;gap:8px;align-items:flex-start;flex:none;max-width:300px}
+.plan li b{display:block;font-size:14.5px;line-height:1.3}
+.plan li code{font-size:12px;color:var(--mut)}
+.plan li.poste{box-shadow:inset 4px 0 0 var(--warn)}
+.plan li.depot{box-shadow:inset 4px 0 0 var(--act)}
+.plan li.local{box-shadow:inset 4px 0 0 #8aa3b3}
+.plan li button{all:unset;cursor:pointer;width:24px;height:24px;text-align:center;border-radius:50%;color:var(--mut)}
+.plan li button:hover{background:var(--rule)}
+.plan .mix{font-size:13px;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:8px;padding:6px 10px;flex:none;max-width:220px}
+.plan .rien{color:var(--mut);flex:1}
+/* dialogues */
+dialog{border:none;border-radius:16px;padding:0;background:var(--surf);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);width:min(640px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(6,25,38,.72);backdrop-filter:blur(3px)}
+dialog .dh{padding:24px 26px 6px}
+dialog h2{margin:2px 0 4px;font-size:24px;line-height:1.2}
+dialog .dh p{margin:0;color:var(--mut)}
+dialog .db{padding:14px 26px}
+dialog .df{padding:12px 26px 24px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.choix{display:grid;gap:8px;margin:0;padding:0;border:0}
+.choix label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;border:2px solid var(--rule);border-radius:10px;padding:12px 14px;cursor:pointer}
+.choix label:has(input:checked){border-color:var(--act);background:var(--infobg)}
+.choix input{margin-top:5px;accent-color:var(--act);width:18px;height:18px}
+.choix b{display:block}
+.choix small{display:block;color:var(--mut);font-size:13.5px}
+.champ{grid-column:2;display:flex;gap:8px;margin-top:6px}
+.champ input{flex:1;border:1px solid var(--rule);border-radius:6px;padding:8px 10px;background:var(--surf);font-family:var(--mono);font-size:13.5px;min-height:40px}
+.detect{margin-top:12px;border-radius:8px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
+.detect.ok{background:var(--okbg)}.detect.ko{background:var(--warnbg);color:var(--warn)}
+.detect b{white-space:nowrap}
+.marche{width:min(1120px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+.marche[open]{display:flex;flex-direction:column}
+.marche .db{overflow:auto;flex:1}
+.mbarre{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.mbarre input[type=search]{flex:1;min-width:200px;border:1px solid var(--rule);border-radius:6px;padding:8px 12px;background:var(--surf);min-height:42px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg label{border:1.5px solid var(--rule);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:13.5px}
+.seg label:has(input:checked){border-color:var(--act);background:var(--infobg);font-weight:600}
+.seg input{accent-color:var(--act)}
+.fams{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fams button{all:unset;cursor:pointer;font-size:13px;font-weight:600;padding:4px 12px;border-radius:99px;background:var(--surf2)}
+.fams button[aria-pressed=true]{background:var(--act);color:var(--onact)}
+.fams button:focus-visible{outline:3px solid var(--focus)}
+.kits{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:16px}
+.kit,.carte{border:1px solid var(--rule);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.kit b{font-size:15px}.kit p,.carte p{margin:0;font-size:13.5px;color:var(--mut);flex:1}
+.cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.carte .l1{display:flex;gap:8px;align-items:center}
+.carte .l1 b{flex:1;font-size:14.5px;line-height:1.3}
+.carte .m{font-size:12px;color:var(--mut)}
+.carte .m .w{color:var(--warn);font-weight:600}
+.carte.deja{background:var(--surf2)}
+.lot{border:2px solid var(--rule);border-radius:12px;margin:0 0 14px;overflow:hidden}
+.lot .lh{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 14px;flex-wrap:wrap}
+.lot.poste{border-color:var(--warn)}.lot.poste .lh{background:var(--warnbg)}
+.lot.depot{border-color:var(--act)}.lot.depot .lh{background:var(--infobg)}
+.lot.local .lh{background:var(--surf2)}
+.lot .lh b{font-size:16px;display:block}
+.lot .lh small{color:var(--mut);font-size:13px}
+.lot table{width:100%;border-collapse:collapse;font-size:13.5px}
+.lot th{text-align:left;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:8px 14px 4px;font-weight:600}
+.lot td{padding:8px 14px;border-top:1px solid var(--rule);vertical-align:top}
+.lot td:first-child{font-weight:600}
+.lot details{padding:4px 14px 12px}
+.lot summary{cursor:pointer;font-weight:600;color:var(--act);font-size:13.5px;padding:4px 0}
+.diff{font-family:var(--mono);font-size:12.5px;background:var(--surf2);border-radius:8px;padding:10px 12px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.diff .p{color:var(--ok)}.diff .m{color:var(--warn)}.diff .c{color:var(--mut)}.diff .r{color:var(--mut);font-style:italic}
+.lot .lf{display:flex;justify-content:flex-end;gap:10px;padding:0 14px 14px;align-items:center;flex-wrap:wrap}
+.foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;letter-spacing:.05em;color:var(--mut);max-width:1560px;margin:-130px auto 0;padding:0 24px 140px}
+@media (max-width:1100px){
+ .grille{grid-template-columns:minmax(0,1fr)}
+ .insp{position:static;max-height:none}
+ .onglets{display:flex}
+ body.fini .dessin{display:none}
+ .plan .in{flex-wrap:wrap}.plan ol{flex-basis:100%;order:3}
+ .chip{flex-basis:100%;order:3;max-width:none}.top .droite{margin-left:auto}
+ .grille{padding-bottom:260px}
+}
+@media (max-width:640px){.top .in{padding:8px 12px;gap:10px}.top .droite{width:100%}.top .droite .btn{flex:1}.chip{flex-basis:100%;order:3}.chip .eyebrow,.chip .nat{display:none}.grille{padding:12px 10px 200px}.scene .tete,.scan{padding-left:16px;padding-right:16px}.pied-scene{margin:0 16px}.effet{grid-template-columns:1fr}.plan{padding:0 8px 8px}.insp .h,.insp .b{padding-left:16px;padding-right:16px}}
 </style>
 </head>
 <body>
-<header><div class="wrap top">
-<img src="/logo.png" alt="Thélio">
-<h1>Boutique Claude Code</h1>
-<span class="etat" id="etat">Lecture du catalogue...</span>
-<button class="btn p" type="button" id="ouvrirPanier">Panier<span class="compteur" id="nb">0</span></button>
+<header class="top"><div class="in">
+ <img src="/logo.png" alt="Thélio"><span class="nom">Console</span>
+ <div class="chip" id="chip"><span class="eyebrow">Référentiel</span><code id="chip-lieu">à choisir</code><span class="nat" id="chip-nat"></span><button class="btn s" type="button" id="changer">Changer</button></div>
+ <div class="droite"><button class="btn" type="button" id="marche" disabled>Marketplace</button><button class="btn p" type="button" id="rescan" disabled>Relancer le scan</button></div>
 </div></header>
 
-<main class="wrap">
-<section class="intro">
-<h2>Compose ton Claude, <em>élément par élément</em></h2>
-<p>Parcours les garde-fous, skills, connecteurs et outils de la marketplace thelio. Ouvre une fiche pour voir ce que chaque élément contient et ce qu'il permet à Claude. Rien n'est installé avant ta validation.</p>
-</section>
-<div class="barre">
-<div class="tabs" id="tabs" role="group" aria-label="Type"></div>
-<input type="search" id="q" placeholder="Rechercher : dbt, Power BI, revue..." aria-label="Rechercher">
+<div class="grille">
+ <main class="scene" aria-labelledby="t-scene">
+  <div class="tete"><div><span class="eyebrow" id="etat-scan"><span class="pt"></span>En attente</span><h1 id="t-scene">Configuration Claude</h1><span class="eyebrow" style="color:#a8d7f0">Vue par couche</span></div>
+   <div class="bascule" role="group" aria-label="Schéma"><button type="button" id="vActuel" aria-pressed="true">Actuel</button><button type="button" id="vApres" aria-pressed="false" disabled>Après changements</button></div></div>
+  <div class="dessin"><svg class="art" id="art" viewBox="0 0 780 540" role="img" aria-labelledby="art-t"><title id="art-t">Couches de configuration</title></svg><button class="pause" type="button" id="pause" aria-pressed="false">Arrêter la rotation</button></div>
+  <div class="scan" id="scan"></div>
+  <div class="pied-scene"><span class="eyebrow" id="pied-g">Lecture seule</span><b id="pied-b">Aucun fichier modifié</b><span class="leg" aria-hidden="true"><span><i style="background:#7fa9c2"></i>En place</span><span><i style="background:#fff"></i>Ajout prévu</span><span><i style="background:#F28B7C"></i>Impact à vérifier</span></span></div>
+ </main>
+ <aside class="insp" id="insp" aria-label="Inspecteur" tabindex="-1"><div class="onglets" id="onglets" role="tablist" aria-label="Couches"></div><div id="insp-c"></div></aside>
 </div>
-<div class="stacks" id="stacks" role="group" aria-label="Stack"></div>
-<div class="grille" id="grille"></div>
-</main>
+<div class="foot"><span>Console Thélio · marketplace thelio</span><span><button class="btn q s" type="button" id="quitter">Fermer la console</button></span></div>
 
-<div class="voile" id="voile"></div>
-<aside class="tiroir" id="fiche" aria-label="Fiche"></aside>
-<aside class="tiroir" id="panier" aria-label="Panier"></aside>
+<div class="plan" id="plan" role="region" aria-label="Plan de changements" hidden></div>
+
+<dialog id="dRef" aria-labelledby="dRef-t"></dialog>
+<dialog id="dMarche" class="marche" aria-labelledby="dM-t"></dialog>
+<dialog id="dPlan" aria-labelledby="dP-t" style="width:min(940px,calc(100vw - 24px))"></dialog>
+<p class="sr" id="annonce" role="status" aria-atomic="true"></p>
 
 <script>
 {
 const J=location.hash.slice(1);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const api=async(r,b={})=>{const x=await fetch('/api/'+r,{method:'POST',headers:{'Content-Type':'application/json','X-Thelio-Jeton':J},body:JSON.stringify(b)});const d=await x.json().catch(()=>({}));if(!x.ok)throw d;return d};
 const $=s=>document.querySelector(s);
-const TYPES=[['tout','Tout'],['garde-fous','Garde-fous'],['skills','Skills par stack'],['connecteurs','Connecteurs MCP'],['outils','Outils de dev'],['r-et-d','R&D']];
-const LIB=Object.fromEntries(TYPES);
-let S={},type='tout',stack='',q='',panier=new Set(['thelio-socle','opt:liste-refus']),config={},
- co={etape:0,portee:'local',dossier:'',source:''};
-const lt=a=>esc(LIB[a.type]||a.type)+(LIB[a.type]!==a.categorie_libelle?' · '+esc(a.categorie_libelle):'');
-const art=id=>id.startsWith('opt:')?S.optById[id.slice(4)]:S.byId[id];
-const installe=id=>(S.installes||[]).find(x=>x.id===id+'@thelio');
-const items=()=>[...S.catalogue.map(a=>({...a,_id:a.id})),...S.options.map(o=>({...o,_id:'opt:'+o.id,option:true,version:'',editeur:'Thélio',categorie_libelle:'Socle'}))];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=t=>{$('#annonce').textContent='';setTimeout(()=>$('#annonce').textContent=t,40)};
+const reduit=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const etroit=matchMedia('(max-width:1100px)');
+let arretee=false;
+const api=async(r,b={})=>{let x;try{x=await fetch('/api/'+r,{method:'POST',headers:{'Content-Type':'application/json','X-Thelio-Jeton':J},body:JSON.stringify(b)})}catch(e){arret();throw {erreur:'Console injoignable'}}
+ if(x.status===403){arret();throw {erreur:'Accès refusé'}}const d=await x.json().catch(()=>({}));if(!x.ok)throw d;return d};
+const arret=()=>{if(arretee)return;arretee=true;document.body.insertAdjacentHTML('afterbegin','<div role="alert" style="background:#fdeeea;color:#A93A2A;padding:12px 24px;font-weight:600">La console ne répond plus (arrêtée après 30 minutes sans activité, ou adresse incomplète). Relance-la avec /thelio-socle:console dans Claude Code.</div>')};
 
-const pills=a=>[a.impose?'<span class="pill b">imposé</span>':'',a.recommande?'<span class="pill b">recommandé</span>':'',a.ecrit?'<span class="pill c">peut écrire</span>':'',
- !a.option&&!a.actif_defaut?'<span class="pill m">à activer par mission</span>':'',!a.option&&installe(a.id)?'<span class="pill o">installé</span>':''].join('');
+/* ---------- constantes ---------- */
+const PL=[{k:'socle',n:'01',t:'Socle et garde-fous',court:'Socle'},{k:'outils',n:'02',t:'Outils, skills et agents',court:'Outils'},{k:'conn',n:'03',t:'Connecteurs',court:'Connecteurs'},{k:'ref',n:'04',t:'Instructions et réglages',court:'Réglages'}];
+const PORTEE={poste:{t:'Tout mon poste',c:'S\'applique à tous tes dossiers',court:'Poste',cl:'user'},depot:{t:'Ce dépôt, pour l\'équipe',c:'Fichiers versionnés : relis-les et pousse-les dans une MR',court:'Dépôt',cl:'project'},local:{t:'Ce dossier, pour moi',c:'Personne d\'autre ne le voit',court:'Moi',cl:'local'}};
+const ORIG={it:'Géré par l\'IT',poste:'Ton poste',depot:'Le dépôt',local:'Toi, ce dossier'};
+const ETAPES=[['Règles de l\'IT','managed-settings.json','socle'],['Autorisations','settings.json','socle'],['Hooks','hooks des réglages','socle'],['Plugins','claude plugin list --json','outils'],['Skills et agents','skills et agents','outils'],['Connecteurs','.mcp.json et ~/.claude.json','conn'],['Instructions','CLAUDE.md','ref'],['Marketplace thelio','versions relues','ref']];
+const KITS=[
+ {id:'client',t:'Mission chez un client, en lecture seule',d:'dbt, revue de sécurité, commits, et le mode lecture seule client.',p:['security-guidance','commit-commands','feature-dev','dbt'],fix:['mode-client']},
+ {id:'bi',t:'Mission BI Power BI',d:'Création Power BI, Fabric, lecture des modèles, documents.',p:['security-guidance','powerbi-authoring','fabric-skills','mcp-powerbi-modeling','document-skills']},
+ {id:'equipe',t:'Équiper un dépôt d\'équipe',d:'Revue de code et commits, partagés par le dépôt après relecture en MR.',p:['security-guidance','commit-commands','code-review','feature-dev'],pour:'depot'}];
 
-const grille=()=>{
- const l=items().filter(a=>(type==='tout'||a.type===type)&&(!stack||a.categorie_libelle===stack)&&(!q||(a.nom+' '+a.description+' '+(a.editeur||'')+' '+a.categorie_libelle).toLowerCase().includes(q)));
- $('#grille').innerHTML=l.map(a=>{const dans=panier.has(a._id);return `<article class="card${dans?' dans':''}" tabindex="0" data-id="${esc(a._id)}">
- <span class="type">${lt(a)}</span><h3>${esc(a.nom)}</h3>
- <span class="ed">${esc(a.editeur||'')}${a.version?' · '+esc(a.version):''}</span><p>${esc(a.description)}</p>
- <div class="pills">${pills(a)}</div>
- <div class="act"><span class="ed">${a.impose?'Toujours inclus':''}</span>${a.impose?'':`<button class="btn${dans?'':' p'}" type="button" data-ajout="${esc(a._id)}">${dans?'Retirer':'Ajouter'}</button>`}</div></article>`}).join('')||'<p class="vide">Aucun élément ne correspond.</p>';
- $('#nb').textContent=panier.size;
-};
-const filtres=()=>{
- const n=t=>items().filter(a=>t==='tout'||a.type===t).length;
- $('#tabs').innerHTML=TYPES.map(([k,v])=>`<button class="tab" type="button" data-t="${k}" aria-pressed="${k===type}">${esc(v)}<span>${n(k)}</span></button>`).join('');
- const st=[...new Set(items().filter(a=>type==='tout'||a.type===type).map(a=>a.categorie_libelle))];
- if(stack&&!st.includes(stack))stack='';
- $('#stacks').innerHTML=st.length>1?['',...st].map(s=>`<button type="button" data-s="${esc(s)}" aria-pressed="${s===stack}">${esc(s||'Toutes les stacks')}</button>`).join(''):'';
- grille();
-};
-$('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){type=b.dataset.t;filtres()}};
-$('#stacks').onclick=e=>{const b=e.target.closest('[data-s]');if(b){stack=b.dataset.s;filtres()}};
-$('#q').oninput=e=>{q=e.target.value.trim().toLowerCase();grille()};
-const basculer=id=>{panier.has(id)?panier.delete(id):panier.add(id);grille();if($('#fiche').classList.contains('on'))fiche(id);if($('#panier').classList.contains('on'))vuePanier()};
-$('#grille').onclick=e=>{const b=e.target.closest('[data-ajout]');if(b){e.stopPropagation();return basculer(b.dataset.ajout)}const c=e.target.closest('.card');if(c)fiche(c.dataset.id)};
-$('#grille').onkeydown=e=>{const c=e.target.closest('.card');if(c&&e.key==='Enter'&&e.target===c)fiche(c.dataset.id)};
+/* ---------- état ---------- */
+let D={catalogue:[],lancement:'',detection:null,home:''},BY={};
+let S={type:'dossier',chemin:'',ref:null,scan:null,etape:-1,log:[],sel:null,plan:[],apres:false,pourAjout:'local',fam:'',q:'',appliques:0};
+const fini=()=>S.etape===99&&!!S.scan;
+const els=()=>S.scan?S.scan.elements:[];
+const corr=id=>{for(const e of els()){for(const c of [...e.corrections,...(e.alt?[e.alt]:[])])if(c.id===id)return c}return null};
+const prevu=e=>S.plan.find(p=>p.corr&&([...e.corrections,...(e.alt?[e.alt]:[])].some(c=>c.id===p.k)));
+const points=()=>els().filter(e=>e.etat==='warn').sort((a,b)=>(a.rang||9)-(b.rang||9));
+const ouverts=()=>points().filter(e=>!prevu(e));
+const installes=()=>new Set(els().filter(e=>e.plugin).map(e=>e.plugin).concat(['thelio-socle']));
+const coucheArticle=a=>a.type==='connecteurs'?'conn':a.type==='garde-fous'?'socle':'outils';
+const fxPlan=()=>{const fx=[];for(const p of S.plan){if(p.add){const a=BY[p.add];fx.push({type:'add',couche:coucheArticle(a),lab:'+ '+a.nom,w:a.ecrit})}else{for(const f of p.corr.fx)fx.push(f);if(p.k==='mode-client')els().filter(e=>e.couche==='conn'&&e.ecrit).forEach(e=>fx.push({element:e.id,type:'dr',lab:'lecture seule'}))}}return fx};
 
-const ouvrir=id=>{['#fiche','#panier'].forEach(s=>$(s).classList.toggle('on',s===id));$('#voile').classList.add('on')};
-const fermer=()=>{$('#fiche').classList.remove('on');$('#panier').classList.remove('on');$('#voile').classList.remove('on')};
-$('#voile').onclick=fermer;document.addEventListener('keydown',e=>{if(e.key==='Escape')fermer()});
+/* ---------- référentiel ---------- */
+const dRef=$('#dRef');let det=null,detMinuteur;
+const renderRef=()=>{const d=det||{ok:false,message:'Vérification...'};
+ dRef.innerHTML=`<form method="dialog"><div class="dh"><span class="eyebrow">Référentiel</span><h2 id="dRef-t">Où veux-tu te placer ?</h2><p>La console lit la configuration Claude qui s'applique ici. Le scan ne fait que lire.</p></div>
+ <div class="db"><fieldset class="choix"><legend class="sr">Référentiel</legend>
+ <label><input type="radio" name="t" value="dossier" ${S.type==='dossier'?'checked':''}><span><b>Un dossier</b><small>Local ou versionné.${D.lancement?' Pré-rempli avec le dossier d\'où tu as ouvert la console.':''}</small></span>
+  ${S.type==='dossier'?`<span class="champ"><input id="chemin" type="text" spellcheck="false" aria-label="Chemin du dossier" value="${esc(S.chemin)}" placeholder="C:\\Users\\toi\\missions\\projet"><button class="btn s" type="button" id="parcourir">Parcourir</button></span>`:''}</label>
+ <label><input type="radio" name="t" value="poste" ${S.type==='poste'?'checked':''}><span><b>Tout mon poste</b><small>Ce qui s'applique partout : ~/.claude.</small></span></label>
+ </fieldset><div class="detect ${d.ok?'ok':'ko'}" id="vd" role="status">${d.ok?`<b>${esc(d.titre)}</b>`:''}<span>${esc(d.message)}</span></div>
+ <p class="note" style="margin:10px 0 0">Dépôt distant : prévu dans une prochaine version.</p></div>
+ <div class="df">${S.scan?'<button class="btn q" value="annuler" type="submit">Annuler</button>':''}<button class="btn p" type="button" id="go" ${d.ok?'':'disabled'}>Scanner ce référentiel</button></div></form>`};
+const majDetect=()=>{const d=det||{ok:false,message:'Vérification...'},v=$('#vd');if(!v)return;v.className='detect '+(d.ok?'ok':'ko');v.innerHTML=`${d.ok?`<b>${esc(d.titre)}</b>`:''}<span>${esc(d.message)}</span>`;$('#go').disabled=!d.ok};
+const verifier=()=>{clearTimeout(detMinuteur);det=null;majDetect();detMinuteur=setTimeout(async()=>{try{det=await api('detecter',{dossier:S.type==='poste'?null:S.chemin.trim()})}catch(e){det={ok:false,message:e.erreur||'Vérification impossible'}}majDetect()},250)};
+dRef.addEventListener('change',e=>{if(e.target.name==='t'){S.type=e.target.value;renderRef();verifier();($('#chemin')||dRef.querySelector('input:checked')).focus()}});
+dRef.addEventListener('input',e=>{if(e.target.id==='chemin'){S.chemin=e.target.value;verifier()}});
+dRef.addEventListener('click',async e=>{if(e.target.id==='parcourir'){const b=e.target;b.disabled=true;b.textContent='Fenêtre ouverte...';try{const r=await api('parcourir');if(r.dossier){S.chemin=r.dossier;$('#chemin').value=r.dossier;verifier()}}finally{b.disabled=false;b.textContent='Parcourir'}}
+ if(e.target.id==='go'&&det?.ok){S.ref={dossier:S.type==='poste'?null:S.chemin.trim(),...det};S.plan=[];S.apres=false;S.sel=null;S.pourAjout=det.nature==='poste'?'poste':'local';dRef.close();scanner()}});
+dRef.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chemin'){e.preventDefault();$('#go').click()}});
+dRef.addEventListener('cancel',e=>{if(!S.scan)e.preventDefault()});
+const ouvrirRef=()=>{renderRef();verifier();dRef.showModal();setTimeout(()=>{const f=$('#chemin');if(f){f.focus();f.select()}},30)};
 
-const contenuSocle=()=>`<h4>Garde PreToolUse : ${Object.keys(S.regles).length} règles</h4>
- <table><thead><tr><th>Règle</th><th>Refusé</th><th>Autorisé</th></tr></thead><tbody>${S.exemples.map(x=>`<tr><td><b>${esc(x.regle)}</b>${x.mode==='client'?'<br><span class="pill c">client</span>':''}</td><td><code class="no">${esc(x.refus)}</code></td><td><code class="ok">${esc(x.jumeau)}</code></td></tr>`).join('')}</tbody></table>
- <h4>Anonymisation</h4><p>Alerte avant WebFetch, WebSearch et les outils MCP : noms de clients (fichier local ~/.thelio/clients.txt), email, IBAN, NIR, SIRET, téléphone, clés d'API. La valeur n'est jamais recopiée.</p>
- <h4>Skill normes-thelio</h4><p>Normes Thélio (secrets, Git, MR, dbt et SQL selon dbt_template). Les normes du client priment.</p>
- <p class="vig">Une commande lancée par un script ou obfusquée peut passer la garde : la liste de refus et la revue humaine restent nécessaires.</p>`;
+/* ---------- scan ---------- */
+let minuteur;
+const scanner=async()=>{clearInterval(minuteur);S.etape=0;S.log=[];S.scan=S.scan&&S.scan.lieu===(S.ref.dossier||S.scan.lieu)?S.scan:null;document.body.classList.remove('fini');rendre();say('Scan de '+(S.ref.dossier||'ton poste')+' en cours.');
+ let recu=null,erreur=null;const t0=Date.now();
+ api('scan',{dossier:S.ref.dossier}).then(r=>recu=r).catch(e=>erreur=e);
+ await new Promise(res=>{minuteur=setInterval(()=>{if(erreur){clearInterval(minuteur);res();return}
+  if(S.etape<ETAPES.length-1||recu){S.log.unshift(ETAPES[S.etape][1]);S.etape++}
+  if(S.etape>=ETAPES.length&&recu){clearInterval(minuteur);res();return}rendre()},reduit?40:(Date.now()-t0>4000?150:520))});
+ if(erreur){S.etape=-1;S.scan=null;rendre();$('#insp-c').innerHTML=`<div class="h"><span class="eyebrow">Inspecteur</span><h2>Scan impossible</h2><p>${esc(erreur.erreur||(erreur.erreurs||[]).join(' ; ')||'Erreur inconnue')}</p></div>`;return}
+ S.scan=recu;S.etape=99;document.body.classList.add('fini');
+ const o=ouverts();S.sel=o.length?{k:'item',id:o[0].id}:{k:'vue'};
+ if(S.ref.nature!=='poste'&&S.pourAjout==='poste')S.pourAjout='local';
+ rendre();$('#insp').scrollTop=0;say(`Scan terminé. ${els().length} éléments lus, ${points().length} points à vérifier.${o.length?' Premier point : '+o[0].titre+'.':''}`)};
+const pFaite=k=>fini()||(S.etape>0&&ETAPES.slice(0,S.etape).some(e=>e[2]===k)&&!ETAPES.slice(S.etape).some(e=>e[2]===k));
+const pEnCours=k=>S.etape>=0&&S.etape<99&&ETAPES[S.etape]?.[2]===k;
 
-const fiche=id=>{
- const a=items().find(x=>x._id===id);if(!a)return;const dans=panier.has(id);
- let c=`<p>${esc(a.description)}</p>`;
- if(a.id==='thelio-socle')c+=contenuSocle();
- else if(a.option&&a.id==='liste-refus')c+=`<h4>${S.refus.length} motifs</h4><ul>${S.refus.map(r=>`<li><code>${esc(r)}</code></li>`).join('')}</ul>`;
- else if(a.option&&a.id==='mode-client')c+=`<h4>Ajoute deux refus</h4><ul><li><b>S4</b> ${esc(S.regles.S4[0])}</li><li><b>S5</b> ${esc(S.regles.S5[0])}</li></ul><p class="ed">Pour un dossier : écrit .claude/thelio.json. Pour tout le poste : variable THELIO_MODE=client dans les réglages.</p>`;
- if(!a.option&&a.id!=='thelio-socle'){
-  const k=a.composants;
-  if(k){const z=[['Skills',k.skills],['Commandes',k.commandes],['Agents',k.agents],['Hooks',k.hooks],['Serveurs MCP',k.mcp]].filter(x=>x[1].length);
-   c+='<h4>Contenu</h4>'+(z.length?'<ul>'+z.map(([n,v])=>`<li><b>${n}</b> : ${v.map(esc).join(', ')}</li>`).join('')+'</ul>':'<p class="ed">Aucun composant déclaré.</p>');}
-  else c+=`<h4>Contenu</h4><p class="ed">Plugin de l'éditeur : son contenu exact (skills, commandes, MCP) s'affiche dans Claude Code après installation, avec /plugin.</p>`;
-  c+=`<h4>Ce que ça permet à Claude</h4><p>${a.ecrit?'<span class="pill c">peut écrire</span> Cet élément peut modifier un système externe : utilise un compte en lecture seule quand c\'est possible.':'Lecture, documentation et génération de code : rien d\'écrit hors de ton dossier sans la demande de permission de Claude Code.'}</p>`;
-  c+=`<h4>Source</h4><p><code>${esc(a.source)}</code>${a.sha?`<br><span class="ed">Figé sur le commit ${esc(a.sha.slice(0,12))}</span>`:'<br><span class="ed">Fourni par le dépôt Thélio</span>'}</p>`;
-  if(a.config&&a.config.length){c+='<h4>Configuration</h4>'+a.config.map(f=>f.sensible?`<p class="ed"><b>${esc(f.titre)}</b> : secret, à saisir dans Claude Code après installation (jamais ici).</p>`:`<div class="champ"><label for="cf-${esc(a.id)}-${esc(f.cle)}">${esc(f.titre)}</label><small>${esc(f.description)}</small><input type="text" id="cf-${esc(a.id)}-${esc(f.cle)}" data-p="${esc(a.id)}" data-k="${esc(f.cle)}" value="${esc((config[a.id]||{})[f.cle]||'')}"></div>`).join('')}
-  const i=installe(a.id);if(i)c+=`<p class="vig" style="border-color:var(--ok)">Déjà installé (portée ${esc(i.scope)}, version ${esc(i.version)}).</p>`;
- }
- $('#fiche').innerHTML=`<div class="tete"><div><span class="type">${lt(a)}</span><h2>${esc(a.nom)}</h2><span class="ed">${esc(a.editeur||'')}${a.version?' · version '+esc(a.version):''}</span><div class="pills">${pills(a)}</div></div><button class="x" type="button" data-fermer aria-label="Fermer">×</button></div>
- <div class="corps">${c}</div><div class="pied"><button class="btn l" type="button" data-fermer>Continuer mes achats</button>${a.impose?'<span class="ed" style="align-self:center">Toujours inclus</span>':`<button class="btn${dans?'':' p'}" type="button" data-ajout="${esc(id)}">${dans?'Retirer du panier':'Ajouter au panier'}</button>`}</div>`;
- ouvrir('#fiche');
-};
-document.addEventListener('click',e=>{if(e.target.closest('[data-fermer]'))fermer();const b=e.target.closest('.tiroir [data-ajout]');if(b)basculer(b.dataset.ajout)});
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.p){(config[t.dataset.p]??={})[t.dataset.k]=t.value}});
+/* ---------- schéma ---------- */
+const CX=270,W=190,H=72,T=14;
+let theta=0.0001,ecart=102,ecartCible=102,vbY=0,vbYc=0,vbH=540,vbHc=540,pause=reduit,tAvant=0;
+const proj=(u,v)=>{const a=u-.5,b=v-.5,c=Math.cos(theta),s=Math.sin(theta);const a2=a*c-b*s,b2=a*s+b*c;return [CX+(a2+b2)*W,(b2-a2)*H]};
+const pts=a=>a.map(([u,v])=>proj(u,v).map(n=>n.toFixed(1)).join(',')).join(' ');
+const COINS=[[0,0],[1,0],[1,1],[0,1]];
+const geo=()=>{const svg=$('#art');
+ svg.setAttribute('viewBox',`0 ${vbY.toFixed(1)} 780 ${vbH.toFixed(1)}`);
+ svg.querySelectorAll('[data-y]').forEach(g=>g.setAttribute('transform',`translate(0,${(+g.dataset.base-(+g.dataset.y)*ecart).toFixed(1)})`));
+ svg.querySelectorAll('.face').forEach(p=>p.setAttribute('points',pts(COINS)));
+ svg.querySelectorAll('.side').forEach(p=>{const e=+p.dataset.e,A=proj(...COINS[e]),B=proj(...COINS[(e+1)%4]);const vis=(A[1]+B[1])/2>0.5;p.style.display=vis?'':'none';if(vis)p.setAttribute('points',[A,B,[B[0],B[1]+T],[A[0],A[1]+T]].map(q=>q.map(n=>n.toFixed(1)).join(',')).join(' '));p.setAttribute('opacity',B[0]-A[0]>0?.9:.7)});
+ svg.querySelectorAll('.tuile').forEach(p=>{const u=+p.dataset.u,v=+p.dataset.v,s=.15;p.setAttribute('points',pts([[u,v],[u+s,v],[u+s,v+s],[u,v+s]]))});
+ svg.querySelectorAll('.tl').forEach(t=>{const [x,y]=proj(+t.dataset.u,+t.dataset.v);t.setAttribute('x',(x+14).toFixed(1));t.setAttribute('y',(y+4).toFixed(1))});
+ svg.querySelectorAll('.chk').forEach(p=>p.setAttribute('points',pts([[.42,.52],[.5,.62],[.66,.4]])));
+ svg.querySelectorAll('.ctr').forEach(t=>{const [x,y]=proj(.5,.5);t.setAttribute('x',x);t.setAttribute('y',y+5)})};
+const boucle=t=>{const dt=Math.min(64,t-(tAvant||t));tAvant=t;if(!pause)theta+=dt*(2*Math.PI/90000);
+ const k=reduit?1:Math.min(1,dt/260);ecart+=(ecartCible-ecart)*k;vbY+=(vbYc-vbY)*k;vbH+=(vbHc-vbH)*k;geo();requestAnimationFrame(boucle)};
+const art=()=>{const its=els(),fp=S.apres?fxPlan():[];
+ ecartCible=fini()?86:102;vbYc=fini()?50:0;vbHc=fini()?460:540;
+ const tuiles=k=>{let xs=its.filter(e=>e.couche===k&&!e.absent&&e.id!=='socle').map(e=>{const f=fp.find(f=>f.element===e.id);
+   if(f&&f.type==='ret')return {f:'none',dash:1,lab:f.lab,cl:'ret'};if(f&&f.type==='dr')return {f:'#62C49A',lab:f.lab,cl:'dr'};if(f&&f.type==='maj')return {f:'#7fa9c2',lab:f.lab};
+   return {f:e.ecrit||e.sort?'#F28B7C':'#7fa9c2',pb:e.etat==='warn'}});
+  if(S.apres)xs=[...xs,...fp.filter(f=>f.type==='add'&&f.couche===k).map(f=>({f:'#ffffff',neuf:1,lab:f.lab}))];
+  let nl=0;return xs.slice(0,16).map((x,i)=>{const r=Math.floor(i/4),c=i%4,u=.1+c*.21,v=.1+r*.21;const lab=x.lab&&nl<1?(nl++,`<text class="tl ${x.cl||''}" data-u="${u+.15}" data-v="${v+.07}">${esc(x.lab)}</text>`):'';
+   return `<polygon class="tuile" data-u="${u}" data-v="${v}" fill="${x.f}" stroke="${x.dash||x.pb?'#ffc2b6':'#fff'}" stroke-opacity="${x.neuf||x.dash||x.pb?1:.4}" stroke-width="${x.neuf?2:1.2}" ${x.dash||x.pb?'stroke-dasharray="4 3"':''}/>${lab}`}).join('')};
+ const resume=k=>{const xs=its.filter(e=>e.couche===k&&!e.absent),w=its.filter(e=>e.couche===k&&e.etat==='warn');
+  if(!pFaite(k))return [pEnCours(k)?'Lecture...':S.etape<0?'':'En attente',''];
+  if(S.apres){const fs=fp.filter(f=>f.couche===k||(f.element&&its.find(e=>e.id===f.element)?.couche===k));if(!fs.length)return ['Aucun changement prévu',''];
+   const pl=fs.find(f=>f.couche===k&&f.type!=='add'),adds=fs.filter(f=>f.type==='add').length,rets=fs.filter(f=>f.type==='ret').length,drs=fs.filter(f=>f.type==='dr').length,majs=fs.filter(f=>f.type==='maj').length;
+   const bits=[adds&&`${adds} ajout${adds>1?'s':''} prévu${adds>1?'s':''}`,rets&&`${rets} retrait${rets>1?'s':''}`,majs&&`${majs} mise${majs>1?'s':''} à jour`,drs&&'droits réduits'].filter(Boolean);
+   return [pl?pl.lab:bits.join(', '),pl&&bits.length?bits.join(', '):'']}
+  const ww=w.filter(e=>!prevu(e));return [xs.length?`${xs.length} en place`:'Rien ici',ww.length?(ww.length===1?ww[0].titre+' : à vérifier':ww.length+' points à vérifier'):'']};
+ const plaque=(k,idx,haut,cote,trait,extra,dash)=>{const p=PL.find(x=>x.k===k);const [l1,l2]=resume(k);
+  const etat=S.etape<0?'attente':pEnCours(k)?'encours':pFaite(k)?'':'attente';const sel=S.sel&&(S.sel.couche===k||(S.sel.k==='item'&&its.find(e=>e.id===S.sel.id)?.couche===k));
+  return `<g data-y="${idx}" data-base="430"><g class="plate ${etat} ${sel?'sel':''}" tabindex="0" role="button" data-plaque="${k}" aria-label="${esc(p.t)}${l1?' : '+esc(l1):''}${l2?', '+esc(l2):''}">
+   ${dash?'':[0,1,2,3].map(e=>`<polygon class="side" data-e="${e}" fill="${cote}"/>`).join('')}<polygon class="face" fill="${haut}" stroke="${trait}" stroke-width="1.8" ${dash?'stroke-dasharray="7 6"':''}/>${extra}
+   <path d="M${CX+W+4},0 h34 v-18 h26" fill="none" stroke="#a8d7f0" stroke-opacity=".7"/><circle cx="${CX+W}" cy="0" r="4.5" fill="#a8d7f0"/>
+   <text class="ey" x="${CX+W+70}" y="-24">${p.n} / ${esc(p.t.toUpperCase())}</text><text x="${CX+W+70}" y="0">${esc(l1)}</text>${l2?`<text class="${S.apres?'':'w'}" x="${CX+W+70}" y="20" style="font-size:14px;font-weight:500">${esc(l2)}</text>`:''}</g></g>`};
+ const scanne=S.etape>=0&&S.etape<99;
+ let s=`<defs><pattern id="gr" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#acdfff" stroke-opacity=".08"/></pattern><linearGradient id="verre" x2="0" y2="1"><stop stop-color="#5fbde9" stop-opacity=".45"/><stop offset="1" stop-color="#1b79a9" stop-opacity=".12"/></linearGradient><linearGradient id="fx" x2="0" y2="1"><stop stop-color="#a8e0ff" stop-opacity="0"/><stop offset=".5" stop-color="#a8e0ff" stop-opacity=".5"/><stop offset="1" stop-color="#a8e0ff" stop-opacity="0"/></linearGradient><radialGradient id="cone"><stop stop-color="#a8e0ff" stop-opacity=".32"/><stop offset="1" stop-color="#a8e0ff" stop-opacity="0"/></radialGradient></defs><rect y="-100" width="780" height="740" fill="url(#gr)"/>`;
+ s+=`<ellipse cx="${CX}" cy="280" rx="250" ry="250" fill="none" stroke="#90cdec" stroke-opacity="${scanne?.25:.1}" stroke-dasharray="3 9"/>`;
+ if(scanne)s+=`<g transform="translate(${CX},280)"><g class="radar"><path d="M0,0 L0,-250 A250,250 0 0 1 176,-177 Z" fill="url(#cone)"/></g></g>`;
+ s+=plaque('socle',0,'#0e6a9c','#063a59','#8bd0f1',pFaite('socle')?`<polyline class="chk" fill="none" stroke="#e9faff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>${tuiles('socle')}`:'');
+ s+=plaque('outils',1,'url(#verre)','#0d4f74','#97d9f7',pFaite('outils')?tuiles('outils'):'');
+ s+=plaque('conn',2,'url(#verre)','#0d4f74','#97d9f7',pFaite('conn')?tuiles('conn'):'');
+ const sous=!S.ref?'branche-toi ici':S.ref.nature==='poste'?'tous tes dossiers':S.ref.nature==='git'?'versionné':'dossier local';
+ s+=plaque('ref',3,'rgba(255,255,255,.04)','none','#ffd0c6',`<text class="ctr" text-anchor="middle" style="font-size:15px;font-weight:500;fill:#ffd0c6">${esc(sous)}</text>${pFaite('ref')?tuiles('ref'):''}`,1);
+ if(scanne)s+=`<g class="faisceau"><rect x="40" y="-20" width="470" height="24" fill="url(#fx)"/></g>`;
+ $('#art').innerHTML=`<title id="art-t">Couches de configuration${S.ref?' de '+esc(S.ref.dossier||'ton poste'):''}${S.apres?', après changements':''}</title>`+s;geo()};
 
-const PORTEES=[['local','Un dossier, pour moi','<dossier>\\.claude\\settings.local.json, non versionné'],['project',"Un dépôt, pour l'équipe",'<dossier>\\.claude\\settings.json, à committer et faire relire en MR'],['user','Tout mon poste','~\\.claude\\settings.json, tous mes projets']];
-const choix=()=>({portee:co.portee,dossier:co.portee==='user'?'':co.dossier,source:co.source,
- plugins:[...panier].filter(x=>!x.startsWith('opt:')),options:[...panier].filter(x=>x.startsWith('opt:')).map(x=>x.slice(4)),
- config:Object.fromEntries(Object.entries(config).filter(([k])=>panier.has(k)).map(([k,v])=>[k,Object.fromEntries(Object.entries(v).filter(([,x])=>String(x).trim()))]))});
-const barre=n=>`<div class="etapes">${[0,1,2,3].map(i=>`<span class="${i<=n?'on':''}"></span>`).join('')}</div>`;
-const tete=(t,n)=>`<div class="tete"><div><span class="type">Étape ${n+1} sur 4</span><h2>${t}</h2></div><button class="x" type="button" data-fermer aria-label="Fermer">×</button></div>${barre(n)}`;
+/* ---------- scène ---------- */
+const scene=()=>{const n=ETAPES.length,e=$('#etat-scan'),scanne=S.etape>=0&&S.etape<99;
+ e.className='eyebrow'+(scanne?' lit':'');e.innerHTML=`<span class="pt"></span>${!S.ref?'En attente du référentiel':fini()?`Scan terminé · ${S.scan.lus.length} sources lues`:'Scan en cours · lecture seule'}`;
+ $('#chip-lieu').textContent=S.ref?(S.ref.dossier||'~/.claude'):'à choisir';$('#chip-lieu').title=S.ref?.dossier||'';$('#chip-nat').textContent=S.ref?.titre||'';
+ $('#marche').disabled=!fini();$('#rescan').disabled=!fini();
+ if(!S.plan.length)S.apres=false;
+ $('#vActuel').setAttribute('aria-pressed',!S.apres);$('#vApres').setAttribute('aria-pressed',S.apres);$('#vApres').disabled=!fini()||!S.plan.length;
+ const pc=fini()?100:S.etape<0?0:Math.round(Math.min(S.etape,n)/n*100);
+ $('#scan').innerHTML=!scanne?'':`<div class="barre" role="progressbar" aria-label="Scan de la configuration" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></div>
+  <div class="lig"><span>Je lis : <code>${esc(ETAPES[Math.min(S.etape,n-1)]?.[1]||'')}</code></span><span>${pc} %</span></div><ul class="journal" aria-hidden="true">${S.log.slice(0,3).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
+ $('#pied-g').textContent=S.ref?.nature==='poste'?'Lecture seule du poste':'Lecture seule du dossier';
+ $('#pied-b').textContent=S.apres?'Aperçu : rien n\'est encore écrit':S.appliques?`${S.appliques} lot${S.appliques>1?'s':''} appliqué${S.appliques>1?'s':''} pendant cette session`:'Aucun fichier modifié'};
 
-const vuePanier=async()=>{
- const p=$('#panier');let h='',pied='';
- if(co.etape===0){
-  const l=[...panier].map(art).filter(Boolean);const ecr=l.filter(a=>a.ecrit);
-  h=tete('Ton panier',0)+`<div class="corps">${l.map(a=>`<div class="ligne"><div><b>${esc(a.nom)}</b><br><span class="ed">${esc(LIB[a.type]||a.type)}${a.version?' · '+esc(a.version):''}</span></div>${a.impose?'<span class="ed">inclus</span>':`<button class="btn l" type="button" data-ajout="${esc(a.option?'opt:'+a.id:a.id)}">Retirer</button>`}</div>`).join('')}
-  ${ecr.length?`<p class="vig">${ecr.length} élément${ecr.length>1?'s peuvent':' peut'} écrire dans un système externe : ${ecr.map(a=>esc(a.nom)).join(', ')}.</p>`:''}
-  <p style="margin-top:14px"><button class="btn" type="button" id="reco">Ajouter la sélection recommandée Thélio</button></p></div>`;
-  pied=`<button class="btn l" type="button" data-fermer>Continuer mes achats</button><button class="btn p" type="button" data-go="1">Choisir où installer</button>`;
- }else if(co.etape===1){
-  h=tete('Où Claude doit-il travailler ?',1)+`<div class="corps"><div class="choix">${PORTEES.map(([k,t,d])=>`<label><input type="radio" name="portee" value="${k}" ${co.portee===k?'checked':''}>${esc(t)}<small>${esc(d)}</small></label>`).join('')}</div>
-  <div class="champ" id="zd" style="${co.portee==='user'?'display:none':''}"><label for="dossier">Dossier ou dépôt</label><div class="flex"><input type="text" id="dossier" value="${esc(co.dossier)}" placeholder="C:\\Users\\...\\mission"><button class="btn" type="button" id="parcourir">Parcourir</button></div></div>
-  <details style="margin-top:14px"><summary class="ed">Source de la marketplace</summary><div class="champ"><label for="source">Dossier local ou URL Azure DevOps</label><input type="text" id="source" value="${esc(co.source)}"></div></details>
-  ${S.reglages_geres?'<p class="vig">Des réglages gérés par l\'IT sont présents sur ce poste : ils priment sur ce que tu installes ici.</p>':''}</div>`;
-  pied=`<button class="btn l" type="button" data-go="0">Retour au panier</button><button class="btn p" type="button" data-go="2">Voir les droits</button>`;
- }else if(co.etape===2){
-  const o=new Set(choix().options);
-  h=tete('Ce que Claude pourra faire',2)+`<div class="corps">
-  <h4>Refusé par la garde</h4><ul>${Object.entries(S.regles).filter(([k])=>o.has('mode-client')||!['S4','S5'].includes(k)).map(([k,m])=>`<li><b>${esc(k)}</b> ${esc(m[0])}</li>`).join('')}</ul>
-  <h4>Bloqué avant tout hook</h4><p>${o.has('liste-refus')?esc(S.refus.length)+' motifs de la liste de refus.':'<span class="pill c">non</span> Liste de refus non sélectionnée : seule la garde protège.'}</p>
-  <h4>Anonymisation</h4><p>${o.has('anonymisation-demander')?'Demande confirmation avant tout envoi sensible.':'Demande confirmation pour un nom de client, alerte sans bloquer pour les autres identifiants.'}</p>
-  <h4>Reste permis</h4><ul><li>Lire et modifier les fichiers du dossier</li><li>Lancer les autres commandes, avec la demande de permission habituelle</li><li>Utiliser les ${choix().plugins.length} plugins du panier</li></ul>
-  <p class="vig">Pas garanti : un script ou une commande obfusquée peut passer la garde ; un mod personnel peut la contourner sans réglage géré.</p></div>`;
-  pied=`<button class="btn l" type="button" data-go="1">Retour</button><button class="btn p" type="button" data-go="3">Vérifier avant d'installer</button>`;
- }else if(co.etape===3){
-  h=tete('Vérifie avant d\'installer',3)+'<div class="corps" id="plan"><p class="attente">Préparation du plan...</p></div>';
-  pied=`<button class="btn l" type="button" data-go="2">Retour</button><button class="btn p" type="button" id="installer" disabled>Installer</button>`;
- }else{
-  h=`<div class="tete"><div><span class="type">Installation</span><h2>Installation en cours</h2></div></div>${barre(3)}<div class="corps" id="suivi"></div>`;
-  pied=`<button class="btn" type="button" id="quitter" disabled>Fermer la boutique</button>`;
- }
- p.innerHTML=h+`<div class="pied">${pied}</div>`;ouvrir('#panier');
- if(co.etape===3)planifier();
-};
-$('#ouvrirPanier').onclick=()=>{if(co.etape>3)co.etape=0;vuePanier()};
-document.addEventListener('click',async e=>{
- const g=e.target.closest('[data-go]');if(g){if(co.etape===1){co.dossier=($('#dossier')||{}).value||co.dossier;co.source=($('#source')||{}).value||co.source}co.etape=+g.dataset.go;return vuePanier()}
- if(e.target.id==='reco'){S.catalogue.filter(a=>a.actif_defaut&&['garde-fous','outils'].includes(a.type)).forEach(a=>panier.add(a.id));panier.add('opt:liste-refus');grille();vuePanier()}
- if(e.target.id==='parcourir'){e.target.disabled=true;e.target.textContent='Fenêtre ouverte...';try{const r=await api('parcourir');if(r.dossier){co.dossier=r.dossier;$('#dossier').value=r.dossier}}finally{e.target.disabled=false;e.target.textContent='Parcourir'}}
- if(e.target.id==='installer')installer();
- if(e.target.id==='quitter'){await api('quitter').catch(()=>{});document.body.innerHTML='<p class="wrap vide">Boutique fermée. Tu peux fermer cet onglet.</p>'}
-});
-document.addEventListener('change',e=>{if(e.target.name==='portee'){co.portee=e.target.value;$('#zd').style.display=co.portee==='user'?'none':''}});
+/* ---------- inspecteur ---------- */
+const ETAT={ok:['ok','En ordre'],warn:['warn','Point à vérifier'],maj:['maj','Mise à jour'],info:['info','Info']};
+const statut=e=>prevu(e)?['ch','Dans le plan']:e.absent&&e.etat==='info'?['info','Absent']:ETAT[e.etat]||ETAT.info;
+const ligne=e=>{const [cl,lb]=statut(e);return `<li><button type="button" data-item="${esc(e.id)}"><span class="dot ${cl}" aria-hidden="true"></span><span><span class="t">${esc(e.titre)}</span><span class="o">${esc(ORIG[e.origine]||e.origine)} · ${esc(e.cat)}</span></span><span class="pill ${cl}">${lb}</span></button></li>`};
+const onglets=()=>{const el=$('#onglets');if(!fini()){el.innerHTML='';return}
+ el.innerHTML=PL.map(p=>{const w=els().filter(e=>e.couche===p.k&&e.etat==='warn').length;const on=S.sel&&(S.sel.couche===p.k||(S.sel.k==='item'&&els().find(e=>e.id===S.sel.id)?.couche===p.k));
+  return `<button type="button" role="tab" aria-selected="${!!on}" data-plaque="${p.k}">${esc(p.court)}<small class="${w?'':'k'}">${w||'✓'}</small></button>`}).join('')};
+const insp=()=>{const el=$('#insp-c');onglets();
+ if(!S.ref||!fini()){el.innerHTML=`<div class="h"><span class="eyebrow">Inspecteur</span><h2>${S.ref?'Scan en cours':'Aucun référentiel'}</h2><p>${S.ref?'Je lis sans rien modifier. L\'inspecteur s\'ouvrira sur le premier point à vérifier.':'Choisis un dossier ou ton poste.'}</p></div>`;return}
+ const its=els(),sel=S.sel||{k:'vue'};
+ if(sel.k==='item'){const e=its.find(x=>x.id===sel.id);if(!e){S.sel={k:'vue'};return insp()}
+  const p=PL.find(x=>x.k===e.couche),[cl,lb]=statut(e),pv=prevu(e),pts=points();const c0=e.corrections[0];
+  el.innerHTML=`<div class="h"><span class="eyebrow">${p.n} / Inspecteur · ${esc(p.t)}</span><div class="l1"><h2 id="i-t">${esc(e.titre)}</h2><span class="pill ${cl}">${lb}</span></div><p>${esc(e.sous)} · ${esc(ORIG[e.origine]||e.origine)}</p></div><div class="b">
+  <section><span class="eyebrow">Preuves du scan</span><dl class="preuves">${e.preuves.map(([a,b,c])=>`<dt>${esc(a)}</dt><dd class="${c}">${esc(b)}</dd>`).join('')}</dl></section>
+  ${e.av?`<section><span class="eyebrow">Effet attendu</span><div class="effet"><div class="av"><span class="eyebrow">Actuel</span><b>${esc(e.av[0])}</b><small>${esc(e.av[1])}</small></div><div class="ap"><span class="eyebrow">Après application</span><b>${esc(e.ap[0])}</b><small>${esc(e.ap[1])}</small></div></div>${e.enc?`<div class="encadre"><b>${esc(e.enc[0])}</b>${esc(e.enc[1])}</div>`:''}</section>`:''}
+  <section>${c0?`<p class="note" style="margin:0 0 4px">${esc(c0.libelle)} · <b>${esc(PORTEE[c0.portee].t)}</b> · <code>${esc(c0.fichier_court||'commande claude')}</code></p>`:''}
+   <div class="acts">${c0?(pv?`<button class="btn p" type="button" data-retire="${esc(pv.k)}">Retirer du plan</button>`:`<button class="btn p" type="button" data-fix="${esc(c0.id)}">Préparer : ${esc(c0.libelle.charAt(0).toLowerCase()+c0.libelle.slice(1))}</button>`):''}${e.alt&&!pv?`<button class="btn w" type="button" data-fix="${esc(e.alt.id)}">${esc(e.alt.libelle)}</button>`:''}</div>
+   ${pts.length?`<div class="suivant"><span>${pts.length} point${pts.length>1?'s':''} à vérifier</span><span><button class="btn q s" type="button" id="tous">Tous les points</button>${pts.length>1?'<button class="btn q s" type="button" id="suivantB">Point suivant</button>':''}</span></div>`:'<div class="suivant"><span></span><button class="btn q s" type="button" id="tous">Vue d\'ensemble</button></div>'}
+  </section></div>`;return}
+ if(sel.k==='plaque'){const p=PL.find(x=>x.k===sel.couche),xs=its.filter(e=>e.couche===p.k),ad=S.apres?S.plan.filter(x=>x.add&&coucheArticle(BY[x.add])===p.k):[];
+  const cats=[...new Set(xs.map(e=>e.cat))];
+  el.innerHTML=`<div class="h"><span class="eyebrow">${p.n} / Couche</span><h2 id="i-t">${esc(p.t)}</h2><p>${xs.length} élément${xs.length>1?'s':''} lu${xs.length>1?'s':''}</p></div><div class="b">
+  ${cats.map(c=>`<section><span class="eyebrow">${esc(c)}</span><ul class="items">${xs.filter(e=>e.cat===c).map(ligne).join('')}</ul></section>`).join('')||'<section><p class="note" style="margin:0">Rien sur cette couche.</p></section>'}
+  ${ad.length?`<section><span class="eyebrow">Ajouts prévus</span><ul class="items">${ad.map(x=>`<li><button type="button" data-retire="${esc(x.k)}"><span class="dot ch" aria-hidden="true"></span><span><span class="t">${esc(BY[x.add].nom)}</span><span class="o">Marketplace thelio · ${esc(PORTEE[x.portee].t)}</span></span><span class="pill ch">Retirer</span></button></li>`).join('')}</ul></section>`:''}
+  ${p.k==='outils'||p.k==='conn'?`<section><button class="btn" type="button" id="marche2" data-fam="${p.k==='conn'?'Connecteurs MCP':''}">${p.k==='conn'?'Ajouter un connecteur':'Ajouter un outil'}</button></section>`:''}</div>`;return}
+ const w=points();
+ el.innerHTML=`<div class="h"><span class="eyebrow">Inspecteur</span><h2 id="i-t">Vue d'ensemble</h2><p><code>${esc(S.ref.dossier||'~/.claude')}</code></p></div><div class="b">
+ <section><span class="eyebrow">Points à vérifier</span>${w.length?`<ul class="items">${w.map(ligne).join('')}</ul>`:'<p class="note" style="margin:0">Aucun point à vérifier.</p>'}</section>
+ <section><span class="eyebrow">Couches</span><ul class="items">${PL.map(p=>`<li><button type="button" data-plaque="${p.k}"><span class="dot info" aria-hidden="true"></span><span><span class="t">${p.n} · ${esc(p.t)}</span></span><span class="pill info">${its.filter(e=>e.couche===p.k&&!e.absent).length}</span></button></li>`).join('')}</ul></section>
+ <section><span class="eyebrow">Sources lues</span><ul class="items" style="font-size:13px">${S.scan.lus.map(l=>`<li style="display:flex;gap:8px;justify-content:space-between"><code>${esc(l.chemin)}</code><span class="note">${l.present?'lu':'absent'}</span></li>`).join('')}</ul>${S.scan.installes_lus?'':'<p class="note">Liste des plugins indisponible : la commande claude n\'a pas répondu.</p>'}</section></div>`};
 
-const planifier=async()=>{
- const z=$('#plan');
- try{const r=await api('plan',choix());
-  z.innerHTML=`<p>Rien n'est encore écrit. Au clic sur Installer, ces étapes s'exécutent dans l'ordre :</p>${r.actions.map((a,i)=>`<div class="res"><i>${i+1}</i><span>${esc(a.libelle)}</span><span class="m"><code>${esc(a.affichage)}</code>${a.type==='fusion'?'<br>Fusion sans perte, copie .bak avant écriture':''}</span></div>`).join('')}
-  ${r.claude?'':'<p class="vig">La commande claude est introuvable : installe Claude Code avant de continuer.</p>'}`;
-  $('#installer').disabled=!r.claude;
- }catch(err){z.innerHTML=`<p class="vig">Impossible de préparer l'installation :</p><ul>${(err.erreurs||[err.erreur||'erreur inconnue']).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}
-};
-const installer=async()=>{
- co.etape=4;await vuePanier();const z=$('#suivi');
- let tot;try{tot=(await api('installer',choix())).total}catch(err){z.innerHTML=`<p class="vig">${esc((err.erreurs||[err.erreur]).join(' ; '))}</p>`;return}
- const tick=async()=>{const s=await api('progression');
-  z.innerHTML=s.resultats.map(r=>`<div class="res"><i style="color:${r.ok?'var(--ok)':r.non_lance?'var(--mut)':'var(--coral)'}" aria-hidden="true">${r.ok?'✓':r.non_lance?'·':'✗'}</i><span class="sr">${r.ok?'réussi':r.non_lance?'non lancé':'échec'}</span><span>${esc(r.libelle)}</span><span class="m">${esc(r.message)}</span></div>`).join('')+(s.fini?'':`<p class="attente">Étape ${s.resultats.length+1} sur ${tot} en cours...</p>`);
-  if(!s.fini)return setTimeout(tick,800);
-  const ko=s.resultats.filter(r=>!r.ok&&!r.non_lance).length;
-  $('#panier .tete h2').textContent=ko?`Terminé avec ${ko} échec${ko>1?'s':''}`:'Installation terminée';
-  const sec=[...panier].map(art).filter(a=>a&&a.config&&a.config.some(f=>f.sensible));
-  z.innerHTML+=`<h4>Ensuite</h4><ul><li>Ouvre Claude Code ${co.portee==='user'?'':'dans <code>'+esc(co.dossier)+'</code>'} et tape <code>/reload-plugins</code> si une session était déjà ouverte.</li>${sec.map(a=>`<li>Secret à saisir : <code>claude plugin configure ${esc(a.id)}@thelio</code></li>`).join('')}${co.portee==='project'?'<li>Committe <code>.claude/settings.json</code> et fais-le relire en MR.</li>':''}</ul>`;
-  $('#quitter').disabled=false;S.installes=(await api('etat',{dossier:co.dossier})).installes;grille()};
- tick();
-};
+/* ---------- plan ---------- */
+const ajouterCorr=id=>{const c=corr(id);if(!c||S.plan.some(p=>p.k===id))return;
+ const e=els().find(x=>[...x.corrections,...(x.alt?[x.alt]:[])].some(y=>y.id===id));if(e)S.plan=S.plan.filter(p=>!(p.corr&&[...e.corrections,...(e.alt?[e.alt]:[])].some(y=>y.id===p.k)));
+ S.plan.push({k:id,corr:c,libelle:c.libelle,portee:c.portee,fichier:c.fichier_court||'commande claude'});say('Ajouté au plan : '+c.libelle)};
+const ajouterOutil=(id,pour)=>{const a=BY[id];if(!a||S.plan.some(p=>p.add===id))return;const portee=S.ref.nature==='poste'?'poste':(pour||S.pourAjout);
+ S.plan.push({k:'add:'+id,add:id,libelle:'Ajouter '+a.nom,portee,fichier:portee==='poste'?'~/.claude/settings.json':portee==='depot'?'.claude/settings.json':'.claude/settings.local.json'})};
+const plan=()=>{const el=$('#plan');if(!fini()){el.hidden=true;return}el.hidden=false;const ps=[...new Set(S.plan.map(p=>p.portee))];
+ el.innerHTML=`<div class="in"><div class="tt"><span class="eyebrow">Plan de changements</span><b>${S.plan.length?`${S.plan.length} action${S.plan.length>1?'s':''} prévue${S.plan.length>1?'s':''}`:'Rien de prévu'}</b></div>
+ ${S.plan.length?`<ol>${S.plan.map((p,n)=>`<li class="${p.portee}"><span><b>${String(n+1).padStart(2,'0')} ${esc(p.libelle)}</b><code>${esc(PORTEE[p.portee].court)} · ${esc(p.fichier)}</code></span><button type="button" data-retire="${esc(p.k)}" aria-label="Retirer du plan : ${esc(p.libelle)}">×</button></li>`).join('')}</ol>`:'<span class="rien">Prépare une correction depuis l\'inspecteur, ou ajoute des outils depuis la marketplace.</span>'}
+ ${ps.length>1?`<span class="mix">${ps.length} portées : ${ps.map(p=>PORTEE[p].court.toLowerCase()).join(', ')}. Elles s'appliquent en lots séparés.</span>`:''}
+ <button class="btn p" type="button" id="voirPlan" ${S.plan.length?'':'disabled'}>Vérifier le plan</button></div>`};
+const dPlan=$('#dPlan');let APERCUS={},EN_COURS=null;
+const lotDe=p=>({portee:p,corrections:S.plan.filter(x=>x.portee===p&&x.corr).map(x=>x.k),ajouts:S.plan.filter(x=>x.portee===p&&x.add).map(x=>x.add)});
+const ouvrirPlan=async()=>{APERCUS={};renderPlan();dPlan.showModal();
+ for(const p of [...new Set(S.plan.map(x=>x.portee))]){try{APERCUS[p]=await api('apercu',lotDe(p))}catch(e){APERCUS[p]={erreur:(e.erreurs||[e.erreur]).join(' ; ')}}renderPlan()}};
+const diffHtml=l=>`<span class="${l.startsWith('+')?'p':l.startsWith('-')?'m':l.startsWith('@@')?'r':'c'}">${esc(l)}</span>`;
+const renderPlan=()=>{const lots=['depot','local','poste'].map(p=>[p,S.plan.filter(x=>x.portee===p)]).filter(([,xs])=>xs.length);
+ dPlan.innerHTML=`<div class="dh" style="display:flex;justify-content:space-between;gap:12px"><div><span class="eyebrow">Plan de changements</span><h2 id="dP-t">Vérifier avant d'appliquer</h2><p>Un lot par portée, chacun avec son bouton. Le diff est calculé sur tes fichiers actuels.</p></div><button class="btn q" type="button" id="fermeP" ${EN_COURS?'disabled':''}>Fermer</button></div><div class="db">
+ ${lots.length>1?`<p class="encadre" style="margin:0 0 14px;border-color:var(--warn)"><b style="color:var(--warn)">Ce plan touche ${lots.length} portées différentes.</b>${lots.some(([p])=>p==='poste')?'Le lot « Tout mon poste » change le comportement de Claude dans tous tes dossiers, pas seulement ici.':''}</p>`:''}
+ ${lots.map(([p,xs])=>{const P=PORTEE[p],a=APERCUS[p],r=EN_COURS?.p===p?EN_COURS:null;return `<div class="lot ${p}"><div class="lh"><span><b>${esc(P.t)}</b><small>${esc(P.c)}</small></span><code>--scope ${P.cl}</code></div>
+  <table><thead><tr><th>Action</th><th>Fichier</th><th>Effet</th></tr></thead><tbody>${xs.map(x=>`<tr><td>${esc(x.libelle)}</td><td><code>${esc(x.fichier)}</code></td><td>${esc(x.corr?x.corr.effet:(BY[x.add].ecrit?'Nouvel outil, peut écrire hors du poste':'Nouvel outil disponible'))}</td></tr>`).join('')}</tbody></table>
+  <div style="padding:4px 14px 8px">${!a?'<p class="note">Calcul du diff...</p>':a.erreur?`<p class="alerte" style="color:var(--warn)">${esc(a.erreur)}</p>`:`${a.fichiers.map(f=>`<p class="note" style="margin:8px 0 2px"><code>${esc(f.fichier)}</code>${f.nouveau?' (nouveau fichier)':''}${f.inchange?' : déjà à jour':''}</p>${f.erreur?`<p class="alerte">${esc(f.erreur)}</p>`:f.diff.length?`<div class="diff">${f.diff.map(diffHtml).join('\n')}</div>`:''}`).join('')}${a.commandes.length?`<p class="note" style="margin:8px 0 2px">Commandes lancées, dans l'ordre</p><div class="diff">${a.commandes.map(c=>esc(c.ligne)).join('\n')}</div>`:''}${a.claude?'':'<p class="alerte">Commande claude introuvable : les commandes de ce lot échoueront.</p>'}`}</div>
+  ${r?`<ul class="items" style="padding:0 14px 10px">${r.resultats.map(x=>`<li style="font-size:13.5px">${x.ok?'✓':x.non_lance?'·':'✗'} <b>${esc(x.libelle)}</b> <span class="note">${esc(x.message)}</span></li>`).join('')}</ul>`:''}
+  <div class="lf">${p==='depot'?'<span class="note">Après application : relis le diff Git et pousse dans une MR.</span>':''}<button class="btn p" type="button" data-lot="${p}" ${EN_COURS||!a||a.erreur?'disabled':''}>${r?'Application...':`Appliquer ce lot (${xs.length})`}</button></div></div>`}).join('')||'<p class="note">Plan vide.</p>'}</div>`};
+const appliquerLot=async p=>{let tot;try{tot=(await api('appliquer',lotDe(p))).total}catch(e){APERCUS[p]={erreur:(e.erreurs||[e.erreur]).join(' ; ')};renderPlan();return}
+ EN_COURS={p,resultats:[]};renderPlan();
+ const tick=async()=>{const s=await api('progression');EN_COURS.resultats=s.resultats;renderPlan();if(!s.fini){setTimeout(tick,600);return}
+  const ko=s.resultats.filter(x=>!x.ok);S.appliques++;say(ko.length?`Lot appliqué avec ${ko.length} échec${ko.length>1?'s':''}.`:'Lot appliqué.');
+  await new Promise(r=>setTimeout(r,ko.length?2500:900));
+  if(!ko.length){S.plan=S.plan.filter(x=>x.portee!==p);delete APERCUS[p]}else{APERCUS[p]={erreur:'Des étapes ont échoué : lis les messages ci-dessus. Les changements réussis sont gardés ; relance le scan pour voir l\'état réel.'}}
+  EN_COURS=null;if(!S.plan.length)dPlan.close();else renderPlan();await scanner()};
+ tick()};
+dPlan.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='fermeP')dPlan.close();if(b.dataset.lot)appliquerLot(b.dataset.lot)});
+dPlan.addEventListener('cancel',e=>{if(EN_COURS)e.preventDefault()});
 
-api('etat').then(d=>{S=d;S.byId=Object.fromEntries(d.catalogue.map(a=>[a.id,a]));S.optById=Object.fromEntries(d.options.map(o=>[o.id,o]));co.source=d.source||d.racine;
- $('#etat').textContent=d.claude?'Claude Code '+d.claude:'Claude Code introuvable';$('#etat').classList.toggle('ko',!d.claude);filtres()})
- .catch(()=>{$('#etat').textContent='Lien expiré : relance /thelio-socle:boutique';$('#etat').classList.add('ko')});
+/* ---------- marketplace ---------- */
+const dM=$('#dMarche');
+const renderM=()=>{const q=S.q.trim().toLowerCase(),deja=installes();const l=D.catalogue.filter(a=>a.type!=='r-et-d'&&!a.impose&&(!S.fam||a.categorie_libelle===S.fam)&&(!q||(a.nom+' '+a.description+' '+a.editeur).toLowerCase().includes(q)));
+ const pris=id=>S.plan.some(x=>x.add===id);const fams=[...new Set(D.catalogue.filter(a=>a.type!=='r-et-d'&&!a.impose).map(a=>a.categorie_libelle))];const git=S.ref.nature==='git',poste=S.ref.nature==='poste';
+ const kits=KITS.map(k=>({...k,p:k.p.filter(id=>BY[id])}));
+ dM.innerHTML=`<div class="dh" style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><span class="eyebrow">Marketplace thelio</span><h2 id="dM-t">Compléter la configuration</h2><p>Ce que tu ajoutes va dans le plan et apparaît en blanc, avec son nom, dans la vue « Après changements ».</p></div><button class="btn q" type="button" id="fermeM">Fermer</button></div>
+ <div class="db">${poste?'':`<div class="mbarre"><span class="eyebrow">Les ajouts sont pour</span><div class="seg" role="radiogroup" aria-label="Portée des ajouts"><label><input type="radio" name="pa" value="local" ${S.pourAjout==='local'?'checked':''}> Moi, ce dossier</label>${git?`<label><input type="radio" name="pa" value="depot" ${S.pourAjout==='depot'?'checked':''}> L'équipe, ce dépôt</label>`:''}<label><input type="radio" name="pa" value="poste" ${S.pourAjout==='poste'?'checked':''}> Tout mon poste</label></div></div>`}
+ ${!S.q&&!S.fam?`<div class="kits">${kits.map(k=>{const reste=k.p.filter(id=>!deja.has(id)&&!pris(id));const fix=(k.fix||[]).filter(f=>corr(f)&&!S.plan.some(x=>x.k===f));return `<div class="kit"><b>${esc(k.t)}</b><p>${esc(k.d)}</p><span class="note">${reste.length||fix.length?(reste.length+' outil'+(reste.length>1?'s':'')+' à ajouter'+(fix.length?', plus le mode client':'')):'Déjà en place ou dans le plan'}</span><button class="btn s" type="button" data-kit="${k.id}" ${reste.length||fix.length?'':'disabled'}>Ajouter au plan</button></div>`}).join('')}</div>`:''}
+ <div class="mbarre"><input type="search" id="q" value="${esc(S.q)}" placeholder="dbt, Power BI, Snowflake, revue de PR..." aria-label="Rechercher"><span class="note" role="status">${l.length} résultat${l.length>1?'s':''}</span></div>
+ <div class="fams" role="group" aria-label="Familles"><button type="button" data-fam="" aria-pressed="${!S.fam}">Tout</button>${fams.map(f=>`<button type="button" data-fam="${esc(f)}" aria-pressed="${S.fam===f}">${esc(f)}</button>`).join('')}</div>
+ <div class="cartes">${l.map(a=>`<div class="carte ${deja.has(a.id)?'deja':''}"><div class="l1"><b>${esc(a.nom)}</b></div><p>${esc(a.description)}</p><span class="m">${esc(a.editeur||'')}${a.editeur?' · ':''}${esc(a.version)}${a.ecrit?' · <span class="w">peut écrire</span>':''}${a.config.some(c=>c.sensible)?' · secret à saisir dans Claude Code':''}</span>${deja.has(a.id)?'<span class="pill ok" style="align-self:flex-start">Déjà installé</span>':`<button class="btn s ${pris(a.id)?'p':''}" type="button" data-add="${esc(a.id)}" aria-pressed="${pris(a.id)}">${pris(a.id)?'Dans le plan ✓':'Ajouter au plan'}</button>`}</div>`).join('')||'<p class="note">Rien ne correspond.</p>'}</div></div>
+ <div class="df"><span class="note" style="flex:1;align-self:center">${S.plan.length} action${S.plan.length>1?'s':''} dans le plan</span><button class="btn p" type="button" id="finM">Voir l'effet sur le schéma</button></div>`};
+const ouvrirM=fam=>{S.fam=fam||'';S.q='';renderM();dM.showModal();setTimeout(()=>$('#q')?.focus(),30)};
+dM.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;const p=e.target.selectionStart;renderM();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
+dM.addEventListener('change',e=>{if(e.target.name==='pa')S.pourAjout=e.target.value});
+dM.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='fermeM'){dM.close();return}
+ if(b.id==='finM'){if(S.plan.length)S.apres=true;dM.close();return}
+ if(b.dataset.fam!==undefined){S.fam=b.dataset.fam;renderM();dM.querySelector(`[data-fam="${CSS.escape(S.fam)}"]`)?.focus();return}
+ if(b.dataset.add){const id=b.dataset.add;if(S.plan.some(x=>x.add===id))S.plan=S.plan.filter(x=>x.add!==id);else ajouterOutil(id);renderM();dM.querySelector(`[data-add="${CSS.escape(id)}"]`)?.focus();rendre();return}
+ if(b.dataset.kit){const k=KITS.find(x=>x.id===b.dataset.kit),deja=installes();const pour=k.pour&&S.ref.nature==='git'?k.pour:null;k.p.forEach(id=>{if(BY[id]&&!deja.has(id))ajouterOutil(id,pour)});(k.fix||[]).forEach(f=>{if(corr(f))ajouterCorr(f)});renderM();rendre();say('Kit ajouté au plan.')}});
+dM.addEventListener('close',()=>{rendre();$('#marche').focus()});
+
+/* ---------- rendu et événements ---------- */
+const rendre=()=>{art();scene();insp();plan()};
+const voir=sel=>{S.sel=sel;rendre();$('#insp').scrollTop=0;if(etroit.matches&&fini())$('#insp').scrollIntoView({block:'start'});$('#insp').focus({preventScroll:etroit.matches})};
+document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-plaque]');if(!b||b.closest('dialog'))return;
+ if(b.id==='changer'){ouvrirRef();return}
+ if(b.id==='rescan'){scanner();return}
+ if(b.id==='marche'){ouvrirM();return}
+ if(b.id==='marche2'){ouvrirM(b.dataset.fam);return}
+ if(b.id==='quitter'){await api('quitter').catch(()=>{});document.body.innerHTML='<p style="padding:40px;font:16px Poppins,sans-serif">Console fermée. Tu peux fermer cet onglet. Pour la rouvrir : /thelio-socle:console</p>';return}
+ if(b.id==='pause'){pause=!pause;b.setAttribute('aria-pressed',pause);b.textContent=pause?'Reprendre la rotation':'Arrêter la rotation';return}
+ if(b.id==='vActuel'){S.apres=false;rendre();say('Vue actuelle.');return}
+ if(b.id==='vApres'){S.apres=true;rendre();say('Vue après changements : les ajouts prévus sont en blanc.');return}
+ if(b.id==='voirPlan'){ouvrirPlan();return}
+ if(b.id==='tous'){voir({k:'vue'});return}
+ if(b.id==='suivantB'){const p=points(),i=p.findIndex(x=>x.id===S.sel.id);voir({k:'item',id:p[(i+1)%p.length].id});return}
+ if(b.dataset.fix){ajouterCorr(b.dataset.fix);S.apres=true;rendre();$('#insp').focus();return}
+ if(b.dataset.retire){S.plan=S.plan.filter(x=>x.k!==b.dataset.retire);rendre();say('Retiré du plan.');return}
+ if(b.dataset.plaque){if(!fini())return;voir({k:'plaque',couche:b.dataset.plaque});return}
+ if(b.dataset.item){voir({k:'item',id:b.dataset.item});return}});
+$('#art').addEventListener('keydown',e=>{const g=e.target.closest('[data-plaque]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+$('#onglets').addEventListener('keydown',e=>{const t=[...$('#onglets').children],i=t.indexOf(document.activeElement);if(i<0)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const n=t[(i+(e.key==='ArrowRight'?1:t.length-1))%t.length];n.click();setTimeout(()=>$('#onglets').querySelector(`[data-plaque="${n.dataset.plaque}"]`)?.focus(),0)}});
+if(reduit)$('#pause').hidden=true;
+rendre();requestAnimationFrame(boucle);
+api('console').then(d=>{D=d;BY=Object.fromEntries(d.catalogue.map(a=>[a.id,a]));if(d.lancement){S.type='dossier';S.chemin=d.lancement}else{S.type='poste'}ouvrirRef()}).catch(()=>{});
 }
 </script>
 </body>
