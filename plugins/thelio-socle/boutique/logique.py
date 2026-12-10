@@ -299,17 +299,18 @@ def plan(choix: dict, catalogue: list[dict], racine: str, home: str,
             # Claude Code trop ancien pour « plugin configure » : config passée à l'installation
             for k in sorted(valeurs):
                 installer += ["--config", f"{k}={valeurs[k]}"]
-        actions.append({"type": "commande", "libelle": f"Installer {n}", "cwd": cwd, "args": installer})
+        actions.append({"type": "commande", "libelle": f"Installer {n}", "cwd": cwd, "args": installer,
+                        "id": f"installer:{n}"})
         if not par_nom[n]["actif_defaut"]:
             # désactivé par défaut dans le catalogue, mais choisi explicitement ; avant configure,
             # qui ne voit que les plugins chargés
             actions.append({"type": "commande", "libelle": f"Activer {n}", "cwd": cwd, "tolere": "already_in_goal_state",
-                            "args": ["plugin", "enable", pid, "--scope", portee, "--json"]})
+                            "args": ["plugin", "enable", pid, "--scope", portee, "--json"], "depend": f"installer:{n}"})
         if valeurs and version >= VERSION_CONFIGURE:
             # valeurs passées sur l'entrée standard, jamais sur la ligne de commande
             actions.append({"type": "commande", "libelle": f"Configurer {n}", "cwd": cwd,
                             "args": ["plugin", "configure", pid, "--values-stdin", "--json"],
-                            "entree": json.dumps(valeurs, ensure_ascii=False),
+                            "entree": json.dumps(valeurs, ensure_ascii=False), "depend": f"installer:{n}",
                             "aide": "À finir dans Claude Code : ouvre le dossier, accepte la confiance, puis /plugin et Configure."})
     cible = fichier_reglages(portee, dossier, home)
     ajout: dict = {}
@@ -352,10 +353,23 @@ def lire_resultat(sortie: str) -> Optional[dict]:
 
 def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
              rapport: Callable[[int, dict], None] = lambda i, r: None) -> list[dict]:
-    """Exécute le plan dans l'ordre. S'arrête si la marketplace ne s'ajoute pas."""
+    """Exécute le plan dans l'ordre. S'arrête si la marketplace ne s'ajoute pas.
+
+    Une action qui dépend d'une autre (« depend ») n'est pas lancée si celle-ci a
+    échoué : on n'active ni ne configure un plugin dont l'installation a échoué.
+    """
     resultats = []
+    echecs: dict[str, str] = {}
     for i, a in enumerate(actions):
         r = {"libelle": a["libelle"], "ok": False, "message": ""}
+        if a.get("depend") in echecs:
+            r["message"] = f"non lancé : « {echecs[a['depend']]} » a échoué"
+            r["non_lance"] = True
+            resultats.append(r)
+            rapport(i, r)
+            if a.get("id"):
+                echecs[a["id"]] = a["libelle"]
+            continue
         try:
             if a["type"] == "commande":
                 code, out, err = lancer(a["args"], a["cwd"], a.get("entree"))
@@ -378,8 +392,10 @@ def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
             r["message"] = str(exc)
         resultats.append(r)
         rapport(i, r)
+        if not r["ok"] and a.get("id"):
+            echecs[a["id"]] = a["libelle"]
         if i == 0 and a["type"] == "commande" and not r["ok"]:
             for b in actions[1:]:
-                resultats.append({"libelle": b["libelle"], "ok": False, "message": "non lancé"})
+                resultats.append({"libelle": b["libelle"], "ok": False, "message": "non lancé", "non_lance": True})
             break
     return resultats

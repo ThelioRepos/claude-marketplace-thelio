@@ -185,6 +185,40 @@ class Execution(unittest.TestCase):
         self.assertEqual(r[0]["message"], "source invalide")
         self.assertEqual(r[1]["message"], "non lancé")
 
+    def test_etapes_dependantes_non_lancees_apres_un_echec(self):
+        actions = [{"type": "commande", "libelle": "m", "args": ["marketplace"], "cwd": "."},
+                   {"type": "commande", "libelle": "Installer x", "args": ["install", "x"], "cwd": ".", "id": "installer:x"},
+                   {"type": "commande", "libelle": "Activer x", "args": ["enable", "x"], "cwd": ".", "depend": "installer:x"},
+                   {"type": "commande", "libelle": "Configurer x", "args": ["configure", "x"], "cwd": ".", "depend": "installer:x"},
+                   {"type": "commande", "libelle": "Installer y", "args": ["install", "y"], "cwd": ".", "id": "installer:y"}]
+        appels = []
+
+        def lancer(args, cwd, entree=None):
+            appels.append(args)
+            if args == ["install", "x"]:
+                return 1, '{"outcome":"failed","message":"node trop ancien"}', ""
+            return 0, '{"outcome":"ok","message":"fait"}', ""
+        r = L.executer(actions, lancer)
+        self.assertNotIn(["enable", "x"], appels)
+        self.assertNotIn(["configure", "x"], appels)
+        self.assertIn(["install", "y"], appels)
+        self.assertEqual([x["ok"] for x in r], [True, False, False, False, True])
+        self.assertTrue(r[2]["non_lance"] and r[3]["non_lance"])
+        self.assertFalse(r[1].get("non_lance"))
+        self.assertIn("Installer x", r[2]["message"])
+
+    def test_plan_lie_activation_et_configuration_a_l_installation(self):
+        cat = L.charger_catalogue(RACINE)
+        choix = {"portee": "user", "source": RACINE, "plugins": ["mcp-tableau"], "options": [],
+                 "config": {"mcp-tableau": {k: "v" for k in [c["cle"] for c in {a["id"]: a for a in cat}["mcp-tableau"]["config"] if not c["sensible"]]}}}
+        actions = L.plan(choix, cat, RACINE, tempfile.gettempdir())
+        ids = {a.get("id") for a in actions}
+        dependantes = [a for a in actions if a.get("depend")]
+        self.assertTrue(dependantes)
+        for a in dependantes:
+            self.assertIn(a["depend"], ids)
+            self.assertIn("mcp-tableau", a["depend"])
+
     def test_resultat_json_lu_sur_la_derniere_ligne(self):
         def lancer(args, cwd, entree=None):
             return 0, 'texte\n{"command":"install","outcome":"ok","message":"Successfully installed"}\n', ""
