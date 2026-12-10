@@ -39,7 +39,7 @@ def main() -> int:
         sortie = subprocess.run([sys.executable, SERVEUR, "--detache"], capture_output=True, text=True, timeout=15)
         adresse = sortie.stdout.strip().splitlines()[-1] if sortie.stdout.strip() else ""
         if sortie.returncode == 0 and adresse:
-            print(json.dumps({"systemMessage": MESSAGE + " (" + adresse.split(" : ", 1)[-1] + ")"}, ensure_ascii=False))
+            print(json.dumps({"systemMessage": MESSAGE + " (" + adresse.split(" : ", 1)[-1] + ")"}, ensure_ascii=True))
     except Exception as exc:  # noqa: BLE001  échoue ouvert
         print(f"thelio-socle : boutique non ouverte, session laissée passer ({exc})", file=sys.stderr)
     return 0

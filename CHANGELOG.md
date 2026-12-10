@@ -4,7 +4,7 @@ Une ligne par changement de comportement, la plus récente en haut.
 
 ## Non publié
 
-- thelio-socle 0.3.3 : la boutique garde la branche épinglée de la marketplace (`#dev`, `#main`) quand elle la redéclare ; sans elle, Claude Code refusait l'ajout (« source doesn't match ») et toute l'installation échouait. En cas d'échec, le message d'erreur de Claude Code est affiché.
+- thelio-socle 0.3.3 : la boutique garde la branche épinglée de la marketplace (`#dev`, `#main`) quand elle la redéclare ; sans elle, Claude Code refusait l'ajout (« source doesn't match ») et toute l'installation échouait. En cas d'échec, le message d'erreur de Claude Code est affiché. Sous Windows : messages des hooks écrits en ASCII échappé (les accents arrivaient abîmés, « Th\ufffdlio »), et `~/.thelio/clients.txt` lu même avec un BOM (le premier nom était ignoré).
 - thelio-socle 0.3.2 : support Codex. Manifeste `.codex-plugin/plugin.json` (skill normes-thelio seule, sans la boutique ni le hook de premier lancement, propres à Claude Code) et `hooks/hooks.codex.json`. La garde couvre `apply_patch` (K2). verifier.py contrôle le nom et la version du manifeste Codex.
 - thelio-socle 0.3.1 : référence `dbt-sql.md` de normes-thelio resserrée (7,4 Ko au lieu de 8,2 Ko, sous la limite de 8 Ko), aucune règle retirée (36 [M], 9 [C]).
 - thelio-socle 0.3.0 : boutique d'installation (`boutique/`) : fiches par élément, panier, portée poste, dépôt ou dossier, droits affichés, plan simulé puis installation réelle (marketplace, plugins, activation, configuration non secrète, liste de refus, mode client), copie `.bak` avant écriture. Ouverte une seule fois au premier démarrage (hook SessionStart, échoue ouvert, `THELIO_BOUTIQUE=non` pour la couper), puis avec `/thelio-socle:boutique`.

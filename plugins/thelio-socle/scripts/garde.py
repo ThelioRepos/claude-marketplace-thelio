@@ -43,7 +43,7 @@ def main() -> int:
         sys.stderr.write(f"thelio-socle garde : erreur interne, appel laissé passer ({type(exc).__name__})\n")
         return 0
     if sortie is not None:
-        sys.stdout.write(json.dumps(sortie, ensure_ascii=False))
+        sys.stdout.write(json.dumps(sortie, ensure_ascii=True))
     return 0
 
 

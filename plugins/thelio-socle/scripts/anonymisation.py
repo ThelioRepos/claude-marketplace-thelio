@@ -112,7 +112,7 @@ def fichier_clients(environ: Optional[dict] = None) -> str:
 
 def charger_clients(chemin: str) -> list[str]:
     try:
-        with open(chemin, encoding="utf-8") as f:
+        with open(chemin, encoding="utf-8-sig") as f:
             noms = [l.strip() for l in f]
     except OSError:
         return []
@@ -174,7 +174,7 @@ def main() -> int:
         sys.stderr.write(f"thelio-socle anonymisation : erreur interne, appel laissé passer ({type(exc).__name__})\n")
         return 0
     if sortie is not None:
-        sys.stdout.write(json.dumps(sortie, ensure_ascii=False))
+        sys.stdout.write(json.dumps(sortie, ensure_ascii=True))
     return 0
 
 
