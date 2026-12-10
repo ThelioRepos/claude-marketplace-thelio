@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch|Edit|Write|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${PLUGIN_ROOT}/scripts/garde.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "web_search|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${PLUGIN_ROOT}/scripts/anonymisation.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

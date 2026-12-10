@@ -75,6 +75,12 @@ def coherence(racine: str) -> list[str]:
             if pj.get("version") != e.get("version"):
                 problemes.append(f"{nom} : version {pj.get('version')} dans plugin.json, "
                                  f"{e.get('version')} dans marketplace.json")
+            codex = os.path.join(e["source"], ".codex-plugin", "plugin.json")
+            if os.path.exists(os.path.join(racine, codex)):
+                cj = lire_json(racine, codex)
+                if cj.get("name") != nom or cj.get("version") != pj.get("version"):
+                    problemes.append(f"{nom} : {codex} doit avoir le même nom et la même version "
+                                     f"que .claude-plugin/plugin.json")
         else:
             sha = (e.get("source") or {}).get("sha", "")
             if not RE_SHA.match(str(sha)):

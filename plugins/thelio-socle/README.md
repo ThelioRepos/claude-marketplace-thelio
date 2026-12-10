@@ -90,3 +90,14 @@ modèle pour sa revue, et ses hooks s'appuient sur `bash` (Git Bash sous Windows
   copié en `.bak`. Les secrets des connecteurs se saisissent dans Claude Code, jamais ici.
 - Limite : en portée dépôt ou dossier, la configuration d'un connecteur ne s'applique que si
   le dossier a déjà été déclaré de confiance dans Claude Code.
+
+## Codex
+
+- Installation : `codex plugin marketplace add ThelioRepos/claude-marketplace-thelio`, puis
+  `codex plugin add thelio-socle@thelio`.
+- Les hooks de plugin doivent être relus et approuvés une fois dans Codex (`/hooks` en CLI,
+  Settings > Hooks dans l'app) avant de s'exécuter.
+- Seul le socle est proposé dans Codex (manifeste `.codex-plugin/plugin.json` : skill
+  normes-thelio, garde et alerte d'anonymisation via `hooks/hooks.codex.json`). Ni la
+  boutique ni la liste de refus (`permissions.deny`, propre à Claude Code) n'y sont
+  disponibles.
