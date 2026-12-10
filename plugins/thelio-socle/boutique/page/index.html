@@ -84,6 +84,7 @@ th{font-size:11.5px;color:var(--mut);text-transform:uppercase;font-weight:600}
 .res{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
 .res i{font-style:normal;font-weight:700}.res .m{grid-column:2;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}
 .attente{color:var(--mut)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:600px){.top h1{flex-basis:100%;order:3}.grille{grid-template-columns:1fr}}
 </style>
 </head>
@@ -249,9 +250,9 @@ const installer=async()=>{
  co.etape=4;await vuePanier();const z=$('#suivi');
  let tot;try{tot=(await api('installer',choix())).total}catch(err){z.innerHTML=`<p class="vig">${esc((err.erreurs||[err.erreur]).join(' ; '))}</p>`;return}
  const tick=async()=>{const s=await api('progression');
-  z.innerHTML=s.resultats.map(r=>`<div class="res"><i style="color:${r.ok?'var(--ok)':'var(--coral)'}">${r.ok?'✓':'✗'}</i><span>${esc(r.libelle)}</span><span class="m">${esc(r.message)}</span></div>`).join('')+(s.fini?'':`<p class="attente">Étape ${s.resultats.length+1} sur ${tot} en cours...</p>`);
+  z.innerHTML=s.resultats.map(r=>`<div class="res"><i style="color:${r.ok?'var(--ok)':r.non_lance?'var(--mut)':'var(--coral)'}" aria-hidden="true">${r.ok?'✓':r.non_lance?'·':'✗'}</i><span class="sr">${r.ok?'réussi':r.non_lance?'non lancé':'échec'}</span><span>${esc(r.libelle)}</span><span class="m">${esc(r.message)}</span></div>`).join('')+(s.fini?'':`<p class="attente">Étape ${s.resultats.length+1} sur ${tot} en cours...</p>`);
   if(!s.fini)return setTimeout(tick,800);
-  const ko=s.resultats.filter(r=>!r.ok).length;
+  const ko=s.resultats.filter(r=>!r.ok&&!r.non_lance).length;
   $('#panier .tete h2').textContent=ko?`Terminé avec ${ko} échec${ko>1?'s':''}`:'Installation terminée';
   const sec=[...panier].map(art).filter(a=>a&&a.config&&a.config.some(f=>f.sensible));
   z.innerHTML+=`<h4>Ensuite</h4><ul><li>Ouvre Claude Code ${co.portee==='user'?'':'dans <code>'+esc(co.dossier)+'</code>'} et tape <code>/reload-plugins</code> si une session était déjà ouverte.</li>${sec.map(a=>`<li>Secret à saisir : <code>claude plugin configure ${esc(a.id)}@thelio</code></li>`).join('')}${co.portee==='project'?'<li>Committe <code>.claude/settings.json</code> et fais-le relire en MR.</li>':''}</ul>`;
