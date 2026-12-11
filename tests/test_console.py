@@ -1,0 +1,187 @@
+"""Tests de la console : inventaire en lecture seule, corrections, diff réel et application."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(RACINE, "plugins", "thelio-socle", "boutique"))
+
+import inventaire as I  # noqa: E402
+import logique as L  # noqa: E402
+
+with open(os.path.join(RACINE, "plugins", "thelio-socle", "config", "liste-refus.json"), encoding="utf-8") as f:
+    REFUS = json.load(f)["permissions"]["deny"]
+
+
+def ecrire(chemin: str, contenu) -> None:
+    os.makedirs(os.path.dirname(chemin), exist_ok=True)
+    with open(chemin, "w", encoding="utf-8") as f:
+        f.write(contenu if isinstance(contenu, str) else json.dumps(contenu, indent=2))
+
+
+def lire(chemin: str) -> str:
+    with open(chemin, encoding="utf-8") as f:
+        return f.read()
+
+
+class Fixture(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.home = os.path.join(self.tmp, "home")
+        self.dossier = os.path.join(self.tmp, "mission")
+        self.reglages_poste = {
+            "permissions": {"allow": ["Bash(*)", "Read(**)"]},
+            "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
+                {"type": "command", "command": "powershell -File ~/scripts/journal.ps1"}]}]},
+        }
+        ecrire(os.path.join(self.home, ".claude", "settings.json"), self.reglages_poste)
+        ecrire(os.path.join(self.home, ".claude.json"), {
+            "mcpServers": {"github": {"type": "http", "url": "https://exemple.invalid/mcp"}},
+            "projects": {self.dossier: {"mcpServers": {}}}, "autreCle": {"historique": ["secret"]}})
+        ecrire(os.path.join(self.home, ".claude", "skills", "notes", "SKILL.md"), "---\nname: notes\n---\nCorps\n")
+        ecrire(os.path.join(self.home, ".claude", "agents", "relecteur.md"), "---\nname: relecteur\n---\n")
+        ecrire(os.path.join(self.dossier, ".git", "HEAD"), "ref: refs/heads/main\n")
+        ecrire(os.path.join(self.dossier, ".mcp.json"), {"mcpServers": {"snowflake": {
+            "command": "uvx", "args": ["snowflake-labs-mcp"], "env": {"SNOWFLAKE_PASSWORD": "ne-pas-afficher"}}}})
+        ecrire(os.path.join(self.dossier, ".claude", "settings.json"), {"enabledPlugins": {"dbt@thelio": True}})
+        ecrire(os.path.join(self.dossier, "CLAUDE.md"), "# Projet\n")
+        self.cat = L.charger_catalogue(RACINE)
+        self.installes = [{"id": "thelio-socle@thelio", "scope": "user", "enabled": True, "version": "0.0.1"},
+                          {"id": "dbt@thelio", "scope": "project", "enabled": True, "version": "0.0.1"}]
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def scan(self, dossier="__defaut__"):
+        d = self.dossier if dossier == "__defaut__" else dossier
+        return I.scanner(d, self.home, self.installes, self.cat, REFUS)
+
+    def el(self, scan, eid):
+        return next(e for e in scan["elements"] if e["id"] == eid)
+
+
+class Inventaire(Fixture):
+    def test_premier_point_connecteur_qui_ecrit_sans_mode_client(self):
+        s = self.scan()
+        self.assertEqual(s["nature"], "git")
+        self.assertEqual(s["points"][0], "mcp:depot:snowflake")
+        e = self.el(s, "mcp:depot:snowflake")
+        self.assertEqual(e["etat"], "warn")
+        self.assertIn(["Mode client détecté", "Absent", ""], e["preuves"])
+        self.assertEqual(e["corrections"][0]["id"], "mode-client")
+        self.assertEqual(e["corrections"][0]["portee"], "depot")
+
+    def test_aucune_valeur_secrete_dans_l_inventaire(self):
+        texte = json.dumps(self.scan(), ensure_ascii=False)
+        self.assertNotIn("ne-pas-afficher", texte)
+        self.assertNotIn("historique", texte)
+        self.assertIn("SNOWFLAKE_PASSWORD", texte)
+
+    def test_points_du_poste(self):
+        s = self.scan()
+        ids = s["points"]
+        self.assertIn("allow:poste:Bash(*)", ids)
+        self.assertIn("refus", ids)
+        self.assertTrue(any(i.startswith("hook:poste:PreToolUse") for i in ids))
+        c = I.corrections(s)
+        self.assertEqual(c["refus"]["portee"], "poste")
+        self.assertEqual(c["retirer:allow:poste:Bash(*)"]["portee"], "poste")
+
+    def test_mises_a_jour_proposees(self):
+        s = self.scan()
+        self.assertEqual(self.el(s, "socle")["etat"], "maj")
+        self.assertEqual(self.el(s, "plugin:dbt@thelio")["etat"], "maj")
+        self.assertIn("maj:dbt", I.corrections(s))
+        self.assertEqual(I.corrections(s)["maj:dbt"]["portee"], "depot")
+
+    def test_mode_client_actif_leve_le_point(self):
+        ecrire(os.path.join(self.dossier, ".claude", "thelio.json"), {"mode": "client"})
+        s = self.scan()
+        self.assertNotIn("mcp:depot:snowflake", s["points"])
+        self.assertTrue(s["mode_client"])
+
+    def test_dossier_non_versionne_tout_reste_local(self):
+        shutil.rmtree(os.path.join(self.dossier, ".git"))
+        s = self.scan()
+        self.assertEqual(s["nature"], "local")
+        self.assertEqual(I.corrections(s)["mode-client"]["portee"], "local")
+
+    def test_poste_seul(self):
+        s = self.scan(dossier=None)
+        self.assertEqual(s["nature"], "poste")
+        self.assertFalse(any(e["origine"] == "depot" for e in s["elements"] if e["couche"] == "conn"))
+        self.assertEqual(I.corrections(s).get("mode-client"), None)
+
+    def test_detecter(self):
+        self.assertTrue(I.detecter(self.dossier)["ok"])
+        self.assertEqual(I.detecter(self.dossier)["nature"], "git")
+        self.assertFalse(I.detecter(os.path.join(self.tmp, "absent"))["ok"])
+        self.assertFalse(I.detecter("relatif")["ok"])
+
+    def test_json_illisible_signale_sans_planter(self):
+        ecrire(os.path.join(self.dossier, ".claude", "settings.json"), "{ pas du json")
+        s = self.scan()
+        self.assertEqual(self.el(s, "fichier:depot")["etat"], "warn")
+
+
+class Corrections(Fixture):
+    def test_retirer_bash_et_hook_garde_le_reste(self):
+        s = self.scan()
+        c = I.corrections(s)
+        hook = next(k for k in c if k.startswith("retirer:hook:poste"))
+        ops = [c["retirer:allow:poste:Bash(*)"]["op"], c[hook]["op"]]
+        res = L.appliquer_ops(self.reglages_poste, ops)
+        self.assertEqual(res["permissions"]["allow"], ["Read(**)"])
+        self.assertNotIn("hooks", res)
+
+    def test_ajouter_liste_et_retirer_cle(self):
+        res = L.appliquer_ops({"permissions": {"defaultMode": "bypassPermissions", "allow": []}}, [
+            {"op": "retirer_cle", "chemin": ["permissions", "defaultMode"]},
+            {"op": "ajouter_liste", "chemin": ["disabledMcpjsonServers"], "valeur": "snowflake"},
+            {"op": "ajouter_liste", "chemin": ["disabledMcpjsonServers"], "valeur": "snowflake"}])
+        self.assertEqual(res, {"permissions": {"allow": []}, "disabledMcpjsonServers": ["snowflake"]})
+
+    def test_apercu_montre_le_vrai_diff_sans_ecrire(self):
+        chemin = os.path.join(self.home, ".claude", "settings.json")
+        avant = lire(chemin)
+        a = L.apercu_fichier(chemin, [{"op": "retirer_liste", "chemin": ["permissions", "allow"], "valeur": "Bash(*)"}])
+        self.assertIn('-      "Bash(*)",', a["diff"])
+        self.assertEqual(lire(chemin), avant)
+
+    def test_apercu_refus_complet(self):
+        chemin = os.path.join(self.home, ".claude", "settings.json")
+        a = L.apercu_fichier(chemin, [{"op": "fusion", "ajout": {"permissions": {"deny": REFUS}}}])
+        ajouts = [l for l in a["diff"] if l.startswith("+") and "Bash(" in l or l.startswith("+") and "Read(" in l]
+        self.assertGreaterEqual(len(ajouts), len(REFUS))
+
+    def test_ecrire_ops_garde_une_copie(self):
+        chemin = os.path.join(self.home, ".claude", "settings.json")
+        msg = L.ecrire_ops(chemin, [{"op": "retirer_liste", "chemin": ["permissions", "allow"], "valeur": "Bash(*)"}])
+        self.assertIn(".bak", msg)
+        self.assertTrue(os.path.exists(chemin + ".bak"))
+        self.assertEqual(L.lire_reglages(chemin)["permissions"]["allow"], ["Read(**)"])
+
+    def test_nouveau_fichier_mode_client(self):
+        cible = os.path.join(self.dossier, ".claude", "thelio.json")
+        a = L.apercu_fichier(cible, [{"op": "fusion", "ajout": {"mode": "client"}}])
+        self.assertTrue(a["nouveau"])
+        self.assertIn('+  "mode": "client"', a["diff"])
+        L.executer([{"type": "edition", "libelle": "mode", "fichier": cible, "ops": [{"op": "fusion", "ajout": {"mode": "client"}}]}],
+                   lambda *a: (0, "", ""))
+        self.assertEqual(L.lire_reglages(cible), {"mode": "client"})
+
+    def test_une_mise_a_jour_qui_echoue_ne_bloque_pas_le_lot(self):
+        actions = [{"type": "commande", "libelle": "maj", "args": ["plugin", "update", "x@thelio"], "cwd": self.tmp, "bloquant": False},
+                   {"type": "commande", "libelle": "maj2", "args": ["plugin", "update", "y@thelio"], "cwd": self.tmp, "bloquant": False}]
+        r = L.executer(actions, lambda args, cwd, e=None: (1, "", "échec") if "x@thelio" in args else (0, "", ""))
+        self.assertEqual([x["ok"] for x in r], [False, True])
+
+
+if __name__ == "__main__":
+    unittest.main()

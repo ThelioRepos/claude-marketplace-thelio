@@ -193,7 +193,7 @@ def fusionner(existant: dict, ajout: dict) -> dict:
 def lire_reglages(chemin: str) -> dict:
     if not os.path.exists(chemin):
         return {}
-    with open(chemin, encoding="utf-8") as f:
+    with open(chemin, encoding="utf-8-sig") as f:
         texte = f.read().strip()
     return json.loads(texte) if texte else {}
 
@@ -215,6 +215,112 @@ def ecrire_fusion(chemin: str, ajout: dict) -> str:
     with open(chemin, "w", encoding="utf-8") as f:
         json.dump(nouveau, f, ensure_ascii=False, indent=2)
         f.write("\n")
+    return "écrit" + sauvegarde
+
+
+# ------------------------------------------------- corrections de la console
+
+def appliquer_ops(donnees: dict, ops: list[dict]) -> dict:
+    """Rend une copie de donnees avec les opérations jouées dans l'ordre (fonction pure).
+
+    Opérations : fusion (ajout), ajouter_liste et retirer_liste (chemin, valeur),
+    retirer_cle (chemin), retirer_hook (evenement, commande).
+    """
+    res = json.loads(json.dumps(donnees))
+    for op in ops:
+        nature = op.get("op")
+        if nature == "fusion":
+            res = fusionner(res, op["ajout"])
+            continue
+        if nature == "retirer_hook":
+            hooks = res.get("hooks") or {}
+            groupes = []
+            for g in hooks.get(op["evenement"]) or []:
+                if isinstance(g, dict):
+                    garde = [h for h in g.get("hooks") or []
+                             if str(h.get("command") or h.get("url") or h.get("type") or "") != op["commande"]]
+                    if garde:
+                        groupes.append({**g, "hooks": garde})
+                else:
+                    groupes.append(g)
+            if groupes:
+                hooks[op["evenement"]] = groupes
+            else:
+                hooks.pop(op["evenement"], None)
+            if hooks:
+                res["hooks"] = hooks
+            else:
+                res.pop("hooks", None)
+            continue
+        chemin = list(op.get("chemin") or [])
+        if not chemin:
+            raise ValueError("opération sans chemin")
+        parent = res
+        for cle in chemin[:-1]:
+            if not isinstance(parent.get(cle), dict):
+                if nature == "ajouter_liste":
+                    parent[cle] = {}
+                else:
+                    parent = None
+                    break
+            parent = parent[cle]
+        if parent is None:
+            continue
+        cle = chemin[-1]
+        if nature == "ajouter_liste":
+            liste = parent.get(cle) if isinstance(parent.get(cle), list) else []
+            if op["valeur"] not in liste:
+                liste = liste + [op["valeur"]]
+            parent[cle] = liste
+        elif nature == "retirer_liste":
+            if isinstance(parent.get(cle), list):
+                parent[cle] = [v for v in parent[cle] if v != op["valeur"]]
+        elif nature == "retirer_cle":
+            parent.pop(cle, None)
+        else:
+            raise ValueError(f"opération inconnue : {nature}")
+    return res
+
+
+def texte_json(donnees: dict) -> str:
+    return json.dumps(donnees, ensure_ascii=False, indent=2) + "\n"
+
+
+def apercu_fichier(chemin: str, ops: list[dict], nom: str = "") -> dict:
+    """Diff réel d'un fichier de réglages après les opérations, sans rien écrire."""
+    import difflib
+    avant_texte = ""
+    if os.path.exists(chemin):
+        with open(chemin, encoding="utf-8-sig") as f:
+            avant_texte = f.read()
+    try:
+        avant = json.loads(avant_texte) if avant_texte.strip() else {}
+    except ValueError:
+        return {"fichier": chemin, "erreur": "JSON invalide : rien ne sera modifié", "diff": []}
+    apres_texte = texte_json(appliquer_ops(avant, ops))
+    if avant_texte.strip() and json.loads(avant_texte) == json.loads(apres_texte):
+        return {"fichier": chemin, "diff": [], "inchange": True}
+    diff = list(difflib.unified_diff(avant_texte.splitlines(), apres_texte.splitlines(),
+                                     "avant", "après", lineterm="", n=2))[2:]
+    return {"fichier": chemin, "nouveau": not os.path.exists(chemin), "diff": diff}
+
+
+def ecrire_ops(chemin: str, ops: list[dict]) -> str:
+    """Joue les opérations dans le fichier, après une copie .bak. Rend un message."""
+    try:
+        actuel = lire_reglages(chemin)
+    except ValueError:
+        raise ValueError(f"{chemin} n'est pas un JSON valide : rien n'est modifié")
+    nouveau = appliquer_ops(actuel, ops)
+    if nouveau == actuel and os.path.exists(chemin):
+        return "déjà à jour"
+    os.makedirs(os.path.dirname(os.path.abspath(chemin)), exist_ok=True)
+    sauvegarde = ""
+    if os.path.exists(chemin):
+        shutil.copy2(chemin, chemin + ".bak")
+        sauvegarde = ", copie .bak"
+    with open(chemin, "w", encoding="utf-8") as f:
+        f.write(texte_json(nouveau))
     return "écrit" + sauvegarde
 
 
@@ -289,6 +395,7 @@ def plan(choix: dict, catalogue: list[dict], racine: str, home: str,
         "type": "commande", "libelle": "Ajouter la marketplace thelio",
         # sans --json : l'option n'existe qu'à partir de Claude Code 2.1.287
         "args": ["plugin", "marketplace", "add", choix["source"], "--scope", portee], "cwd": cwd,
+        "bloquant": True,
     }]
     par_nom = {a["id"]: a for a in catalogue}
     for n in plugins:
@@ -353,7 +460,8 @@ def lire_resultat(sortie: str) -> Optional[dict]:
 
 def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
              rapport: Callable[[int, dict], None] = lambda i, r: None) -> list[dict]:
-    """Exécute le plan dans l'ordre. S'arrête si la marketplace ne s'ajoute pas.
+    """Exécute le plan dans l'ordre. S'arrête après l'échec d'une action « bloquant »
+    (par défaut la première commande : l'ajout de la marketplace).
 
     Une action qui dépend d'une autre (« depend ») n'est pas lancée si celle-ci a
     échoué : on n'active ni ne configure un plugin dont l'installation a échoué.
@@ -385,6 +493,9 @@ def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
                         r["message"] = (r["message"] + " " + err.strip()[-300:]).strip()
                 if not r["ok"] and a.get("aide"):
                     r["message"] += " " + a["aide"]
+            elif a["type"] == "edition":
+                r["message"] = ecrire_ops(a["fichier"], a["ops"]) + " : " + a["fichier"]
+                r["ok"] = True
             else:
                 r["message"] = ecrire_fusion(a["fichier"], a["ajout"]) + " : " + a["fichier"]
                 r["ok"] = True
@@ -394,8 +505,10 @@ def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
         rapport(i, r)
         if not r["ok"] and a.get("id"):
             echecs[a["id"]] = a["libelle"]
-        if i == 0 and a["type"] == "commande" and not r["ok"]:
-            for b in actions[1:]:
-                resultats.append({"libelle": b["libelle"], "ok": False, "message": "non lancé", "non_lance": True})
+        if not r["ok"] and a.get("bloquant", i == 0 and a["type"] == "commande"):
+            for j, b in enumerate(actions[i + 1:], start=i + 1):
+                rb = {"libelle": b["libelle"], "ok": False, "message": "non lancé", "non_lance": True}
+                resultats.append(rb)
+                rapport(j, rb)
             break
     return resultats

@@ -80,16 +80,35 @@ modèle pour sa revue, et ses hooks s'appuient sur `bash` (Git Bash sous Windows
 - La correspondance de la liste de refus est faite par Claude Code ; nos tests l'approchent
   par préfixe et ne remplacent pas un essai réel.
 
-## Boutique d'installation
+## Console (ex-boutique)
 
-`boutique/serveur.py` sert une page locale (127.0.0.1, jeton à usage unique, arrêt après
-30 minutes d'inactivité) pour choisir et installer les éléments de la marketplace.
+`boutique/serveur.py` sert la console Thélio : une page locale (127.0.0.1, jeton à usage
+unique, arrêt après 30 minutes d'inactivité) qui montre ce qui s'applique à Claude Code sur
+un référentiel, puis aide à le corriger et à le compléter avec la marketplace.
 
+- À l'ouverture, on choisit le référentiel : un dossier (pré-rempli avec le dossier d'où la
+  console a été lancée) ou tout le poste.
+- Le scan (`boutique/inventaire.py`) ne fait que lire : réglages de l'IT, du poste
+  (`~/.claude/settings.json`, `~/.claude.json`), du dépôt (`.claude/settings.json`,
+  `.mcp.json`, `.claude/thelio.json`) et ceux qui ne sont que pour soi
+  (`.claude/settings.local.json`), plus les plugins (`claude plugin list`), skills, agents,
+  commandes et `CLAUDE.md`. Aucune valeur de variable d'environnement ni de secret n'est lue
+  pour l'affichage : seulement des noms de clés.
+- Les éléments sont rangés en quatre couches (socle et garde-fous, outils, connecteurs,
+  réglages). L'inspecteur s'ouvre sur le premier point à vérifier, avec ses preuves
+  (fichier, règle, portée) et l'effet attendu de la correction.
+- Points détectés : connecteur qui peut écrire sans mode lecture seule client, autorisation
+  trop large (`Bash(*)`...), `bypassPermissions`, hook déclaré hors marketplace, liste de
+  refus absente ou incomplète, socle ou plugin thelio pas à jour, réglage illisible.
+- « Actuel / Après changements » montre sur le schéma ce qui apparaîtrait, disparaîtrait ou
+  changerait de droits. Le plan est découpé en lots par portée (ce dépôt, ce dossier pour
+  moi, tout le poste) : chaque lot s'applique seul, après affichage du vrai diff calculé par
+  le serveur sur les fichiers actuels. Copie `.bak` avant chaque écriture, puis nouveau scan.
+- Les corrections appliquées sont reprises du dernier scan côté serveur, jamais du navigateur.
 - S'ouvre une seule fois, au premier démarrage de Claude Code après l'installation du socle
   (hook `SessionStart`, repère dans `CLAUDE_PLUGIN_DATA`). `THELIO_BOUTIQUE=non` la coupe.
-- Se rouvre avec `/thelio-socle:boutique`.
-- Rien n'est écrit avant le clic sur « Installer ». Chaque fichier de réglages existant est
-  copié en `.bak`. Les secrets des connecteurs se saisissent dans Claude Code, jamais ici.
+- Se rouvre avec `/thelio-socle:console` (`/thelio-socle:boutique` reste accepté).
+- Pas encore : dépôt distant, analyse par Claude (avec validation de ce qui est envoyé).
 - Limite : en portée dépôt ou dossier, la configuration d'un connecteur ne s'applique que si
   le dossier a déjà été déclaré de confiance dans Claude Code.
 
