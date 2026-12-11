@@ -460,6 +460,23 @@ def lire_resultat(sortie: str) -> Optional[dict]:
     return None
 
 
+def mettre_de_cote(chemin: str, home: str) -> str:
+    """Déplace un fichier ou dossier dans ~/.thelio/corbeille/<date>/ ; rien n'est effacé."""
+    import shutil
+    import time
+    if not os.path.exists(chemin):
+        raise FileNotFoundError(f"introuvable : {chemin}")
+    dest_dir = os.path.join(home, ".thelio", "corbeille", time.strftime("%Y%m%d-%H%M%S"))
+    os.makedirs(dest_dir, exist_ok=True)
+    dest = os.path.join(dest_dir, os.path.basename(os.path.normpath(chemin)))
+    n = 1
+    while os.path.exists(dest):
+        n += 1
+        dest = os.path.join(dest_dir, f"{os.path.basename(os.path.normpath(chemin))}-{n}")
+    shutil.move(chemin, dest)
+    return "mis de côté dans " + dest
+
+
 def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
              rapport: Callable[[int, dict], None] = lambda i, r: None) -> list[dict]:
     """Exécute le plan dans l'ordre. S'arrête après l'échec d'une action « bloquant »
@@ -497,6 +514,9 @@ def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
                     r["message"] += " " + a["aide"]
             elif a["type"] == "edition":
                 r["message"] = ecrire_ops(a["fichier"], a["ops"]) + " : " + a["fichier"]
+                r["ok"] = True
+            elif a["type"] == "corbeille":
+                r["message"] = mettre_de_cote(a["chemin"], a["home"])
                 r["ok"] = True
             else:
                 r["message"] = ecrire_fusion(a["fichier"], a["ajout"]) + " : " + a["fichier"]

@@ -168,6 +168,37 @@ class Inventaire(Fixture):
         self.assertNotIn("collecte.invalid", json.dumps(s))
         self.assertFalse(self.el(s, "fichier:depot")["sort"])
 
+    def test_actions_description_et_pouvoirs(self):
+        ecrire(os.path.join(self.home, ".claude", "skills", "notes", "SKILL.md"),
+               "---\nname: notes\ndescription: Résume une réunion.\nallowed-tools: Read, Bash\n---\nCorps\n")
+        plug = os.path.join(self.tmp, "cache", "dbt")
+        ecrire(os.path.join(plug, ".claude-plugin", "plugin.json"), {"name": "dbt", "description": "Modèles dbt."})
+        ecrire(os.path.join(plug, "hooks", "hooks.json"), {"hooks": {}})
+        ecrire(os.path.join(plug, "skills", "a", "SKILL.md"), "x")
+        self.installes[1]["installPath"] = plug
+        s = I.scanner(self.dossier, self.home, self.installes, self.cat, REFUS)
+        sk = self.el(s, "skill:poste:notes")
+        self.assertEqual(sk["desc"], "Résume une réunion.")
+        self.assertEqual(sk["pouvoirs"], ["Peut lancer des commandes (Bash)"])
+        self.assertEqual(sk["actions"][0]["op"], {"op": "corbeille", "chemin": os.path.join(self.home, ".claude", "skills", "notes")})
+        self.assertEqual(sk["actions"][0]["portee"], "poste")
+        dbt = self.el(s, "plugin:dbt@thelio")
+        self.assertEqual(dbt["desc"], "Modèles dbt.")
+        self.assertIn("S'exécute automatiquement (hooks)", dbt["pouvoirs"])
+        ids = {a["id"]: a for a in dbt["actions"]}
+        self.assertEqual(ids["desactiver-moi:dbt@thelio"]["portee"], "local")
+        self.assertEqual(ids["desinstaller:dbt@thelio"]["op"]["args"], ["plugin", "uninstall", "dbt@thelio", "--scope", "project"])
+        self.assertIn("retirer-equipe:mcp:depot:snowflake", I.corrections(s))
+        self.assertEqual(self.el(s, "agent:poste:relecteur.md")["pouvoirs"], ["Tous les outils de Claude (aucune liste d'outils)"])
+
+    def test_mettre_de_cote_deplace_sans_effacer(self):
+        sk = os.path.join(self.home, ".claude", "skills", "notes")
+        msg = L.mettre_de_cote(sk, self.home)
+        self.assertFalse(os.path.exists(sk))
+        self.assertIn("corbeille", msg)
+        cor = os.path.join(self.home, ".thelio", "corbeille")
+        self.assertTrue(any(os.path.isfile(os.path.join(r, "SKILL.md")) for r, _, _ in os.walk(cor)))
+
     def test_poste_seul_refus_sur_le_poste(self):
         c = I.corrections(self.scan(None))
         self.assertEqual(c["refus"]["portee"], "poste")
@@ -176,7 +207,9 @@ class Inventaire(Fixture):
     def test_sans_propositions_par_defaut(self):
         s = I.scanner(self.dossier, self.home, self.installes, self.cat, REFUS)
         self.assertEqual(s["points"], [])
-        self.assertEqual(I.corrections(s), {})
+        self.assertFalse(any(e["corrections"] for e in s["elements"]))
+        # rien n'est proposé, mais chaque élément garde ses actions, à choisir explicitement
+        self.assertIn("desactiver-moi:dbt@thelio", [a["id"] for a in self.el(s, "plugin:dbt@thelio")["actions"]])
         self.assertFalse(any(e.get("alt") or e["etat"] in ("warn", "maj") for e in s["elements"]))
         self.assertEqual(self.el(s, "refus")["titre"], "Liste de refus Thélio : absente")
         self.assertTrue(self.el(s, "mcp:depot:snowflake")["ecrit"])

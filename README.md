@@ -77,6 +77,11 @@ dans la marketplace.
 Un clic sur une couche du schéma zoome dessus : le plateau se met de face, **ce projet**
 à gauche et **tout le PC** à droite, avec le nom de chaque élément dans sa case. Le panneau
 de droite reprend les deux groupes ; un clic sur un élément ouvre l'inspecteur.
+La couleur dit la portée (pour moi, l'équipe via le dépôt, tout le PC), un encadré corail
+signale des droits puissants (commandes, écriture, envoi hors du PC). L'inspecteur d'un
+élément dit ce qu'il fait et propose, sur demande, les actions de son type : activer,
+désactiver, désinstaller, mettre de côté (dans `~/.thelio/corbeille`, jamais effacé). Chaque
+action passe par le plan et son diff avant d'être appliquée.
 
 ![Zoom sur une couche](docs/captures/8-zoom.png)
 
