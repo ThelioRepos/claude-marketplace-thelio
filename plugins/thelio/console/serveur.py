@@ -93,7 +93,7 @@ def installes(dossier: str | None) -> list[dict]:
         except ValueError:
             data = json.loads(out.strip().splitlines()[-1])
         return [{"id": d.get("id", ""), "scope": d.get("scope", ""), "enabled": d.get("enabled", False),
-                 "version": d.get("version", "")} for d in data if isinstance(d, dict)]
+                 "version": d.get("version", ""), "installPath": d.get("installPath", "")} for d in data if isinstance(d, dict)]
     except Exception as e:  # noqa: BLE001
         DIAG["liste_plugins"] = f"{type(e).__name__} : {str(e)[:300]}"
         return []
@@ -182,6 +182,17 @@ def lot(corps: dict, catalogue: list[dict]) -> tuple[list[dict], list[str]]:
             erreurs.append(f"correction inconnue : {cid}")
         elif c["portee"] != portee:
             erreurs.append(f"{c['libelle']} : appartient à un autre lot")
+        elif c["op"]["op"] == "suite":
+            # plusieurs étapes : les éditions d'abord (relues dans le diff), puis les commandes
+            for et in c["op"]["etapes"]:
+                if et["op"] == "commande":
+                    commandes.append({"type": "commande", "libelle": c["libelle"] + " : " + et.get("libelle", " ".join(et["args"][:2])),
+                                      "args": et["args"], "cwd": dossier or HOME, "bloquant": False,
+                                      "facultatif": et.get("facultatif", False)})
+                else:
+                    e = editions.setdefault(et["fichier"], {"type": "edition", "fichier": et["fichier"], "ops": [], "libs": []})
+                    e["ops"].append({k: v for k, v in et.items() if k != "fichier"})
+                    e["libs"].append(c["libelle"])
         elif c["op"]["op"] == "corbeille":
             commandes.append({"type": "corbeille", "libelle": c["libelle"] + " : " + os.path.basename(c["op"]["chemin"]),
                               "chemin": c["op"]["chemin"], "home": HOME})

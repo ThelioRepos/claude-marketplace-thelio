@@ -319,11 +319,31 @@ def ecrire_ops(chemin: str, ops: list[dict]) -> str:
     os.makedirs(os.path.dirname(os.path.abspath(chemin)), exist_ok=True)
     sauvegarde = ""
     if os.path.exists(chemin):
-        shutil.copy2(chemin, chemin + ".bak")
-        sauvegarde = ", copie .bak"
+        if _dans_un_depot(chemin):
+            # dans un dépôt Git, pas de .bak à côté : il finirait dans un commit
+            import time
+            dest = os.path.join(os.path.expanduser("~"), ".thelio", "sauvegardes", time.strftime("%Y%m%d-%H%M%S"))
+            os.makedirs(dest, exist_ok=True)
+            dest = os.path.join(dest, os.path.basename(chemin) + ".bak")
+            shutil.copy2(chemin, dest)
+            sauvegarde = ", copie .bak dans " + dest
+        else:
+            shutil.copy2(chemin, chemin + ".bak")
+            sauvegarde = ", copie .bak"
     with open(chemin, "w", encoding="utf-8") as f:
         f.write(texte_json(nouveau))
     return "écrit" + sauvegarde
+
+
+def _dans_un_depot(chemin: str) -> bool:
+    d = os.path.dirname(os.path.abspath(chemin))
+    while True:
+        if os.path.exists(os.path.join(d, ".git")):
+            return True
+        parent = os.path.dirname(d)
+        if parent == d:
+            return False
+        d = parent
 
 
 # ------------------------------------------------------------- validation
@@ -512,6 +532,10 @@ def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
                         r["message"] = (r["message"] + " " + err.strip()[-300:]).strip()
                 if not r["ok"] and a.get("aide"):
                     r["message"] += " " + a["aide"]
+                if not r["ok"] and a.get("facultatif"):
+                    # étape de nettoyage : son échec ne défait pas le changement principal, on le dit
+                    r["ok"] = True
+                    r["message"] = "étape facultative non faite, sans conséquence : " + r["message"]
             elif a["type"] == "edition":
                 r["message"] = ecrire_ops(a["fichier"], a["ops"]) + " : " + a["fichier"]
                 r["ok"] = True

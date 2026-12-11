@@ -114,7 +114,8 @@ committer et faire relire en PR), **pour toi** (`.claude/settings.local.json`, n
 versionné) et **tout le poste** (`~/.claude/settings.json`). Un lot ne mélange jamais deux
 portées. Chaque lot affiche les commandes `claude plugin ...` et le vrai diff de chaque
 fichier, calculé par la console. **Rien n'est écrit avant le clic sur « Appliquer ce lot »**, et
-chaque fichier modifié est d'abord copié en `.bak`.
+chaque fichier modifié est d'abord copié en `.bak` (dans `~/.thelio/sauvegardes` quand le fichier
+est dans un dépôt Git, pour qu'aucune copie ne parte dans un commit).
 
 ![Plan par lots](docs/captures/6-plan.png)
 

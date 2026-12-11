@@ -187,7 +187,8 @@ class Inventaire(Fixture):
         self.assertIn("S'exécute automatiquement (hooks)", dbt["pouvoirs"])
         ids = {a["id"]: a for a in dbt["actions"]}
         self.assertEqual(ids["desactiver-moi:dbt@thelio"]["portee"], "local")
-        self.assertEqual(ids["desinstaller:dbt@thelio"]["op"]["args"], ["plugin", "uninstall", "dbt@thelio", "--scope", "project"])
+        self.assertEqual(ids["desinstaller:dbt@thelio"]["op"]["etapes"][1]["args"],
+                         ["plugin", "uninstall", "dbt@thelio", "--scope", "project", "--json"])
         self.assertIn("retirer-equipe:mcp:depot:snowflake", I.corrections(s))
         self.assertEqual(self.el(s, "agent:poste:relecteur.md")["pouvoirs"], ["Tous les outils de Claude (aucune liste d'outils)"])
 
@@ -262,6 +263,40 @@ class Corrections(Fixture):
         self.assertIn(".bak", msg)
         self.assertTrue(os.path.exists(chemin + ".bak"))
         self.assertEqual(L.lire_reglages(chemin)["permissions"]["allow"], ["Read(**)"])
+
+    def test_pas_de_bak_dans_un_depot(self):
+        chemin = os.path.join(self.dossier, ".claude", "settings.json")
+        ancien = os.environ.get("HOME"), os.environ.get("USERPROFILE")
+        os.environ["HOME"] = os.environ["USERPROFILE"] = self.home
+        try:
+            msg = L.ecrire_ops(chemin, [{"op": "retirer_cle", "chemin": ["enabledPlugins", "dbt@thelio"]}])
+        finally:
+            for k, v in zip(("HOME", "USERPROFILE"), ancien):
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+        self.assertFalse(os.path.exists(chemin + ".bak"))
+        self.assertIn(os.path.join(self.home, ".thelio", "sauvegardes"), msg)
+        self.assertEqual(L.lire_reglages(chemin)["enabledPlugins"], {})
+
+    def test_etape_facultative_ne_fait_pas_echouer_le_lot(self):
+        def lancer(args, cwd, entree=None):
+            return 1, '{"outcome":"failed","failureCode":"not_installed","message":"not found in installed plugins"}', ""
+        r = L.executer([{"type": "commande", "libelle": "nettoyer", "args": ["plugin", "uninstall"], "cwd": self.tmp,
+                         "bloquant": False, "facultatif": True}], lancer)
+        self.assertTrue(r[0]["ok"])
+        self.assertIn("not found in installed plugins", r[0]["message"])
+
+    def test_desinstaller_un_plugin_du_depot_retire_son_entree(self):
+        self.installes[1]["enabled"] = False  # « Activé : Non » selon claude plugin list, réglages du projet : oui
+        s = I.scanner(self.dossier, self.home, self.installes, self.cat, REFUS)
+        dbt = self.el(s, "plugin:dbt@thelio")
+        self.assertIn("Oui (d'après", json.dumps(dbt["preuves"], ensure_ascii=False))
+        a = next(x for x in dbt["actions"] if x["id"] == "desinstaller:dbt@thelio")
+        self.assertEqual(a["op"]["op"], "suite")
+        self.assertEqual(a["op"]["etapes"][0]["chemin"], ["enabledPlugins", "dbt@thelio"])
+        self.assertTrue(a["op"]["etapes"][1]["facultatif"])
 
     def test_nouveau_fichier_mode_client(self):
         cible = os.path.join(self.dossier, ".claude", "thelio.json")

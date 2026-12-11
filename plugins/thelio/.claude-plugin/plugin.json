@@ -1,6 +1,6 @@
 {
   "name": "thelio",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Console Thélio : scan en lecture seule de la configuration Claude Code (projet et PC), schéma par couches, inventaire et marketplace thelio. Aucun hook, aucun garde-fou, rien d'imposé.",
   "author": {
     "name": "Thélio"
