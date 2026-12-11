@@ -62,12 +62,12 @@ variables d'environnement et des secrets ne sont jamais lues à l'écran, seulem
 
 ![Scan de la configuration](docs/captures/2-scan.png)
 
-### 3. Inspecter les points à vérifier
+### 3. Inspecter ce qui est en place
 
 Le schéma range chaque élément dans sa couche : socle, outils, connecteurs, référentiel.
-L'inspecteur s'ouvre sur le premier point à vérifier, avec ses preuves (fichier, clé,
-origine), l'effet attendu et la correction proposée. Exemples : un connecteur qui peut
-écrire sans mode client, une autorisation trop large comme `Bash(*)`, un socle en retard.
+L'inspecteur montre ses preuves (fichier, clé, origine). **La console ne propose rien
+d'office** : ni point à vérifier, ni correction. Tout changement part d'un choix explicite,
+dans la marketplace.
 
 ![Inspecteur](docs/captures/3-inspecteur.png)
 
@@ -85,8 +85,8 @@ s'exporte en JSON, par exemple pour la joindre à une demande d'aide.
 
 ### 4. Comparer « Actuel » et « Après changements »
 
-Un bouton bascule le schéma entre l'état actuel et l'état après les corrections
-retenues, pour voir ce qui change avant d'écrire.
+Un bouton bascule le schéma entre l'état actuel et l'état après les ajouts choisis,
+pour voir ce qui change avant d'écrire.
 
 ![Après changements](docs/captures/4-apres.png)
 
@@ -110,8 +110,8 @@ chaque fichier modifié est d'abord copié en `.bak`.
 ![Plan par lots](docs/captures/6-plan.png)
 
 La console tourne en local (127.0.0.1) avec un jeton à usage unique et s'arrête seule
-après 30 minutes d'inactivité. Les corrections sont recalculées par la console à partir
-de son propre scan, jamais reprises du navigateur. Les secrets des connecteurs ne passent
+après 30 minutes d'inactivité. Les changements sont recalculés par la console à partir
+de son propre scan et de son catalogue, jamais repris du navigateur. Les secrets des connecteurs ne passent
 jamais par elle : ils se saisissent dans Claude Code (`claude plugin configure <plugin>@thelio`).
 
 ## Sans la console

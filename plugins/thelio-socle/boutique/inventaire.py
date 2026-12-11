@@ -150,7 +150,10 @@ def portee_fichier(origine: str, nat: str) -> str:
 # ------------------------------------------------------------------ scan
 
 def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue: list[dict],
-            refus: list[str], gere: Optional[str] = None, config_dir: Optional[str] = None) -> dict:
+            refus: list[str], gere: Optional[str] = None, config_dir: Optional[str] = None,
+            propositions: bool = False) -> dict:
+    """Inventaire en lecture seule. Sans `propositions` (défaut, décision du 11/12), la console
+    ne suggère rien : ni point à vérifier, ni correction, ni mise à jour ; seulement les faits."""
     nat = nature(dossier)
     src = sources(dossier, home, gere, config_dir)
     lus: list[dict] = []
@@ -501,11 +504,30 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
             "autres": sorted(k for k in d.keys() if k not in ("permissions", "hooks", "env", "enabledPlugins", "$schema")),
         })
 
+    if not propositions:
+        for e in elements:
+            for k in ("corrections", "av", "ap", "enc", "rang"):
+                e.pop(k, None)
+            e.pop("alt", None)
+            e["corrections"] = []
+            if e["etat"] == "maj":
+                e["etat"] = "ok"
+            elif e["etat"] == "warn":
+                e["etat"] = "info"
+            if e["id"].startswith("allow:"):
+                e["titre"] = "Autorisé sans demander : " + e.get("nom", "")
+            elif e["id"].startswith("hook:"):
+                e["titre"] = "Hook " + e.get("nom", "")
+            elif e["id"].startswith("mode:") or e.get("titre") == "Toutes les permissions sont contournées":
+                e["titre"] = "Mode par défaut : bypassPermissions"
+            if e["id"] == "refus":
+                e["titre"] = f"Liste de refus Thélio : {n} règle(s) sur {len(refus)}" if n else "Liste de refus Thélio : absente"
     points = sorted([e["id"] for e in elements if e["etat"] == "warn"],
                     key=lambda i: next((e.get("rang", 9) for e in elements if e["id"] == i), 9))
     return {"nature": nat, "lieu": dossier or src["poste_dir"], "elements": elements, "points": points,
             "lus": [{"libelle": x["libelle"], "chemin": court(x["chemin"]), "present": x["present"]} for x in lus],
-            "mode_client": mode_client, "installes_lus": bool(installes), "reglages": reglages}
+            "mode_client": mode_client, "installes_lus": bool(installes), "reglages": reglages,
+            "propositions": propositions}
 
 
 def _script(cmd: str) -> str:
