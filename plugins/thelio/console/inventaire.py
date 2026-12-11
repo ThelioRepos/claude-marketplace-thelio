@@ -369,6 +369,16 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
         org = _origine_scope(p.get("scope"))
         version = "" if str(p.get("version", "")).lower() in ("", "unknown", "inconnue") else str(p["version"])
         synchro = p.get("scope") == "synced"
+        actif_lu, ou_lu = p.get("enabled"), ""
+        if org in ("depot", "local") and dossier:
+            # `claude plugin list` peut répondre « désactivé » selon le dossier courant :
+            # les réglages du projet font foi (le local l'emporte sur le dépôt)
+            for o_ in ("local", "depot"):
+                ep = (R.get(o_) or {}).get("enabledPlugins") or {}
+                if isinstance(ep, dict) and pid in ep:
+                    actif_lu, ou_lu = bool(ep[pid]), court(fichier(o_))
+                    break
+        p = {**p, "enabled": actif_lu}
         cat = par_cat.get(nom) if mp == MARKETPLACE else None
         e = ajouter(id="plugin:" + pid, couche="outils", cat="Plugins", origine=org, nom=nom,
                     titre=f"{nom} {version}".strip(),
@@ -376,7 +386,8 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
                     etat="ok" if p.get("enabled") else "info", plugin=nom,
                     preuves=[["Marketplace", "aucune (compte Claude)" if synchro else mp or "inconnue",
                               "" if mp == MARKETPLACE or synchro else "warn"],
-                             ["Portée", _libelle_scope(p.get("scope")), ""], ["Activé", "Oui" if p.get("enabled") else "Non", ""],
+                             ["Portée", _libelle_scope(p.get("scope")), ""],
+                             ["Activé", ("Oui" if p.get("enabled") else "Non") + (f" (d'après {ou_lu})" if ou_lu else ""), ""],
                              ["Version", version or "non publiée par le plugin", ""]])
         man = _manifeste(p.get("installPath", ""))
         e["desc"] = _court_texte(man.get("description") or (cat or {}).get("description", ""))
@@ -412,9 +423,15 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
                 e["actions"] = [correction(f"{cle}:{pid}", mot, org,
                                            {"op": "fusion", "ajout": {"enabledPlugins": {pid: not actif}}},
                                            f"{nom} {'n est plus chargé' if actif else 'est chargé'}".replace("n est", "n'est"), fx)]
-            e["actions"].append(correction(f"desinstaller:{pid}", "Désinstaller" + (" pour l'équipe" if org == "depot" else ""), org,
-                                           {"op": "commande", "args": ["plugin", "uninstall", pid, "--scope", scope_cc]},
-                                           f"{nom} est retiré" + (" du dépôt (à pousser en MR)" if org == "depot" else ""),
+            # retirer = enlever l'entrée des réglages (relue dans le diff), puis nettoyer l'installation
+            # avec claude ; ce nettoyage est facultatif (il échoue si Claude ne retrouve pas l'install)
+            etapes = [{"op": "retirer_cle", "chemin": ["enabledPlugins", pid], "fichier": fichier(org)}]
+            etapes.append({"op": "commande", "args": ["plugin", "uninstall", pid, "--scope", scope_cc, "--json"],
+                           "libelle": "claude plugin uninstall", "facultatif": org != "poste"})
+            e["actions"].append(correction(f"desinstaller:{pid}", "Retirer du dépôt (pour l'équipe)" if org == "depot"
+                                           else "Désinstaller", org, {"op": "suite", "etapes": etapes},
+                                           f"{nom} n'est plus déclaré dans {court(fichier(org))}"
+                                           + (" ; à pousser en MR" if org == "depot" else ""),
                                            [{"element": e["id"], "type": "ret", "lab": "- " + nom}]))
         if cat and version and version_tuple(cat.get("version")) > version_tuple(version):
             e.update(etat="maj", av=[p.get("version", ""), "Version installée"], ap=[cat["version"], "Relue par Thélio"])

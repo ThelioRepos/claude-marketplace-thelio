@@ -10,7 +10,7 @@
     {
       "name": "thelio",
       "source": "./plugins/thelio",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "description": "Console Thélio : scan de la configuration Claude Code (projet et PC), schéma par couches, inventaire et marketplace. Aucun hook ni garde-fou.",
       "category": "console"
     },
