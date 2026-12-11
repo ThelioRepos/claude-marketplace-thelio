@@ -1,9 +1,10 @@
-"""Lance la boutique Thélio depuis le dépôt (développement et test).
+"""Lance la console Thélio depuis le dépôt (développement et test).
 
     python outils/installateur.py
 
-La boutique elle-même vit dans plugins/thelio-socle/boutique/ : une fois le socle
-installé, elle s'ouvre au premier démarrage de Claude Code et avec /thelio-socle:boutique.
+La console elle-même vit dans plugins/thelio-socle/boutique/ : une fois le socle
+installé, elle s'ouvre au premier démarrage de Claude Code et avec /thelio-socle:console.
+Option utile : --dossier <chemin> pour pré-remplir le référentiel.
 """
 
 from __future__ import annotations

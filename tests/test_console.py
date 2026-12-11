@@ -118,6 +118,15 @@ class Inventaire(Fixture):
         self.assertFalse(any(e["origine"] == "depot" for e in s["elements"] if e["couche"] == "conn"))
         self.assertEqual(I.corrections(s).get("mode-client"), None)
 
+    def test_dossier_sous_le_profil_chemins_relatifs_au_dossier(self):
+        dossier = os.path.join(self.home, "missions", "entrepot")
+        ecrire(os.path.join(dossier, ".mcp.json"), {"mcpServers": {"snowflake": {"command": "uvx"}}})
+        s = self.scan(dossier=dossier)
+        e = self.el(s, "mcp:depot:snowflake")
+        self.assertEqual(e["preuves"][0][1], ".mcp.json")
+        lus = {x["libelle"]: x["chemin"] for x in s["lus"]}
+        self.assertEqual(lus["Réglages du poste"], os.path.join("~", ".claude", "settings.json"))
+
     def test_detecter(self):
         self.assertTrue(I.detecter(self.dossier)["ok"])
         self.assertEqual(I.detecter(self.dossier)["nature"], "git")
