@@ -26,6 +26,39 @@ ALLOW_LARGES = {"Bash", "Bash(*)", "Bash(:*)", "Bash(*:*)", "PowerShell", "Power
 RE_ECRIT = re.compile(r"snowflake|postgres|mysql|mssql|sql[-_ ]?server|oracle|bigquery|databricks|redshift"
                       r"|synapse|azure|collibra|confluent|mongo|supabase|dbt-cloud|fabric", re.I)
 PORTEE_DE = {"poste": "poste", "depot": "depot", "local": "local"}
+LIB_GROUPE = {"moi": "Pour moi", "equipe": "Pour l'équipe", "pc": "Tout le PC"}
+
+
+def _dict(v) -> dict:
+    return v if isinstance(v, dict) else {}
+
+
+def _liste(v) -> list:
+    return v if isinstance(v, list) else []
+
+
+def _grp(groupe: str, c: dict) -> dict:
+    c["groupe"] = groupe
+    return c
+
+
+def meme_dossier(a: Optional[str], b: Optional[str]) -> bool:
+    if not a or not b:
+        return False
+    n = lambda x: os.path.normcase(os.path.normpath(os.path.realpath(x)))  # noqa: E731
+    return n(a) == n(b)
+
+
+def pour_ce_dossier(installes: list[dict], dossier: Optional[str]) -> list[dict]:
+    """Installations qui s'appliquent ici : celles du PC, et celles de ce dossier seulement.
+    Une installation « projet » ou « pour moi » faite dans un autre dossier ne compte pas."""
+    res = []
+    for p in installes:
+        if p.get("scope") in ("project", "local"):
+            if not dossier or (p.get("projectPath") and not meme_dossier(p["projectPath"], dossier)):
+                continue
+        res.append(p)
+    return res
 
 
 def _json(chemin: str) -> Optional[dict]:
@@ -156,6 +189,8 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
     ne suggère rien : ni point à vérifier, ni correction, ni mise à jour ; seulement les faits."""
     nat = nature(dossier)
     src = sources(dossier, home, gere, config_dir)
+    tous_installes = installes
+    installes = pour_ce_dossier(installes, dossier)
     lus: list[dict] = []
 
     def lire(role: str, libelle: str) -> Optional[dict]:
@@ -361,35 +396,120 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
                      ["Résultat", mode_preuve, "ok" if mode_client else ""]])
 
     # ---------------- plugins
+    # Un seul élément par plugin, avec son état pour moi, pour l'équipe et sur tout le PC.
+    # `claude plugin list` rend aussi les installations faites pour d'autres dossiers
+    # (projectPath) : elles ne s'appliquent pas ici, on les écarte.
+    git = nat == "git"
+    ep_loc = _dict((R.get("local") or {}).get("enabledPlugins")) if dossier else {}
+    ep_dep = _dict((R.get("depot") or {}).get("enabledPlugins")) if dossier else {}
+    ep_pc = _dict((R.get("poste") or {}).get("enabledPlugins"))
+    chemins_install = {p.get("id", ""): p.get("installPath", "") for p in tous_installes if p.get("installPath")}
+    par_pid: dict[str, dict] = {}
     for p in installes:
         pid = p.get("id", "")
-        if not pid or pid.startswith(SOCLE + "@"):
-            continue
+        if pid and not pid.startswith(SOCLE + "@"):
+            par_pid.setdefault(pid, {})[p.get("scope") or "user"] = p
+    for pid in list(ep_loc) + list(ep_dep):
+        if not pid.startswith(SOCLE + "@") and "@" in pid:
+            par_pid.setdefault(pid, {})
+    for pid, recs in par_pid.items():
         nom, _, mp = pid.partition("@")
-        org = _origine_scope(p.get("scope"))
-        version = "" if str(p.get("version", "")).lower() in ("", "unknown", "inconnue") else str(p["version"])
-        synchro = p.get("scope") == "synced"
-        actif_lu, ou_lu = p.get("enabled"), ""
-        if org in ("depot", "local") and dossier:
-            # `claude plugin list` peut répondre « désactivé » selon le dossier courant :
-            # les réglages du projet font foi (le local l'emporte sur le dépôt)
-            for o_ in ("local", "depot"):
-                ep = (R.get(o_) or {}).get("enabledPlugins") or {}
-                if isinstance(ep, dict) and pid in ep:
-                    actif_lu, ou_lu = bool(ep[pid]), court(fichier(o_))
-                    break
-        p = {**p, "enabled": actif_lu}
+        loc, dep = ep_loc.get(pid), ep_dep.get(pid)
+        if loc is False and dep is None and not recs:
+            continue  # seulement « retiré pour moi », plus rien à retirer : on ne l'affiche plus
+        rec = recs.get("local") or recs.get("project") or recs.get("user") or next(iter(recs.values()), {})
+        version = "" if str(rec.get("version", "")).lower() in ("", "unknown", "inconnue") else str(rec["version"])
         cat = par_cat.get(nom) if mp == MARKETPLACE else None
-        e = ajouter(id="plugin:" + pid, couche="outils", cat="Plugins", origine=org, nom=nom,
-                    titre=f"{nom} {version}".strip(),
-                    sous="Plugin synchronisé" if synchro else "Plugin " + _libelle_origine(org, court=True),
-                    etat="ok" if p.get("enabled") else "info", plugin=nom,
-                    preuves=[["Marketplace", "aucune (compte Claude)" if synchro else mp or "inconnue",
-                              "" if mp == MARKETPLACE or synchro else "warn"],
-                             ["Portée", _libelle_scope(p.get("scope")), ""],
-                             ["Activé", ("Oui" if p.get("enabled") else "Non") + (f" (d'après {ou_lu})" if ou_lu else ""), ""],
-                             ["Version", version or "non publiée par le plugin", ""]])
-        man = _manifeste(p.get("installPath", ""))
+        autre = next((s for s in recs if s not in ("user", "project", "local")), None)
+        if autre and len(recs) == 1:
+            # synchronisé depuis le compte Claude ou imposé : rien à régler ici
+            e = ajouter(id="plugin:" + pid, couche="outils", cat="Plugins", origine="poste", nom=nom,
+                        titre=f"{nom} {version}".strip(), plugin=nom,
+                        sous="Plugin synchronisé" if autre == "synced" else "Plugin " + _libelle_scope(autre),
+                        etat="ok" if rec.get("enabled") else "info", off=not rec.get("enabled"),
+                        preuves=[["Marketplace", "aucune (compte Claude)" if autre == "synced" else mp or "inconnue",
+                                  "" if mp == MARKETPLACE or autre == "synced" else "warn"],
+                                 ["Portée", _libelle_scope(autre), ""],
+                                 ["Activé", "Oui" if rec.get("enabled") else "Non", ""],
+                                 ["Version", version or "non publiée par le plugin", ""]])
+        else:
+            r_user = recs.get("user")
+            pc_on = bool(ep_pc[pid]) if pid in ep_pc else bool(r_user and r_user.get("enabled"))
+            pc_on = pc_on and bool(r_user)
+            if not dossier:
+                moi = pc_on
+            else:
+                moi = bool(loc) if loc is not None else bool(dep) if dep is not None else pc_on
+            if moi:
+                origine = "local" if loc else "depot" if dep and loc is None else "poste"
+            else:
+                origine = ("depot" if dep is not None or recs.get("project") else
+                           "local" if loc is not None or recs.get("local") else "poste")
+            pourquoi = ("ton réglage" if loc else "réglage de l'équipe" if dep and loc is None
+                        else "installé sur tout le PC") if moi else ("retiré pour toi" if loc is False else
+                                                                    "désactivé pour l'équipe" if dep is False else "pas activé")
+            etats = [["moi", ("Chargé (" + pourquoi + ")") if moi else pourquoi.capitalize()]]
+            if dossier and git:
+                etats.append(["equipe", "Déclaré dans .claude/settings.json" if dep else
+                              "Désactivé dans .claude/settings.json" if dep is False else "Pas déclaré"])
+            etats.append(["pc", ("Installé" + ("" if pc_on else ", désactivé")) if r_user else "Pas installé"])
+            e = ajouter(id="plugin:" + pid, couche="outils", cat="Plugins", origine=origine, nom=nom,
+                        titre=f"{nom} {version}".strip(), plugin=nom, sous="Plugin " + _libelle_origine(origine, court=True),
+                        etat="ok" if moi else "info", off=not moi, etats=etats,
+                        preuves=[["Marketplace", mp or "inconnue", "" if mp == MARKETPLACE else "warn"],
+                                 ["Activé", ("Oui" if moi else "Non") + f" ({pourquoi})", ""]]
+                        + [[LIB_GROUPE[g], t, ""] for g, t in etats]
+                        + [["Version", version or "non publiée par le plugin", ""]])
+            fx_ret = [{"element": e["id"], "type": "ret", "lab": "- " + nom}]
+            fx_maj = [{"element": e["id"], "type": "maj", "lab": "+ " + nom}]
+            act = []
+            if dossier:
+                if moi:
+                    if dep or pc_on:
+                        act.append(_grp("moi", correction(
+                            f"retirer-moi:{pid}", "Retirer pour moi", "local", {"op": "fusion", "ajout": {"enabledPlugins": {pid: False}}},
+                            f"{nom} ne se charge plus pour toi dans ce projet ; "
+                            + ("l'équipe le garde" if dep else "il reste sur tes autres projets"), fx_ret)))
+                    else:
+                        et = [{"op": "retirer_cle", "chemin": ["enabledPlugins", pid], "fichier": fichier("local")}]
+                        if recs.get("local"):
+                            et.append({"op": "commande", "args": ["plugin", "uninstall", pid, "--scope", "local", "--json"],
+                                       "libelle": "claude plugin uninstall", "facultatif": True})
+                        act.append(_grp("moi", correction(f"retirer-moi:{pid}", "Retirer pour moi", "local", {"op": "suite", "etapes": et},
+                                                          f"{nom} est retiré pour toi dans ce projet", fx_ret)))
+                else:
+                    et = [{"op": "fusion", "ajout": {"enabledPlugins": {pid: True}}, "fichier": fichier("local")}]
+                    if not recs.get("local") and not recs.get("project") and not r_user:
+                        et.append({"op": "commande", "args": ["plugin", "install", pid, "--scope", "local", "--json"],
+                                   "libelle": "claude plugin install", "facultatif": True})
+                    act.append(_grp("moi", correction(f"mettre-moi:{pid}", "Mettre pour moi", "local", {"op": "suite", "etapes": et},
+                                                      f"{nom} se charge pour toi dans ce projet, personne d'autre n'est touché", fx_maj)))
+                if git and dep:
+                    et = [{"op": "retirer_cle", "chemin": ["enabledPlugins", pid], "fichier": fichier("depot")}]
+                    if recs.get("project"):
+                        et.append({"op": "commande", "args": ["plugin", "uninstall", pid, "--scope", "project", "--json"],
+                                   "libelle": "claude plugin uninstall", "facultatif": True})
+                    act.append(_grp("equipe", correction(
+                        f"retirer-equipe:{pid}", "Retirer pour l'équipe", "depot", {"op": "suite", "etapes": et},
+                        f"{nom} n'est plus déclaré dans {court(fichier('depot'))} (à pousser en MR)"
+                        + (" ; ton réglage personnel le garde pour toi" if loc else ""), fx_ret)))
+                elif git:
+                    act.append(_grp("equipe", correction(
+                        f"mettre-equipe:{pid}", "Mettre pour l'équipe", "depot", {"op": "fusion", "ajout": {"enabledPlugins": {pid: True}}},
+                        f"{nom} est déclaré dans {court(fichier('depot'))} ; tes collègues le reçoivent après ta MR"
+                        + (f" (avec la marketplace {mp})" if mp else ""), fx_maj)))
+            if r_user and not dossier:
+                mot = "Désactiver" if pc_on else "Activer"
+                act.append(_grp("pc", correction(f"{'desactiver' if pc_on else 'activer'}-pc:{pid}", f"{mot} sur tout le PC", "poste",
+                                                 {"op": "fusion", "ajout": {"enabledPlugins": {pid: not pc_on}}},
+                                                 f"{nom} {'ne se charge plus' if pc_on else 'se charge'} dans tous tes projets",
+                                                 fx_ret if pc_on else fx_maj)))
+            if r_user:
+                act.append(_grp("pc", correction(f"retirer-pc:{pid}", "Retirer de tout le PC", "poste",
+                                                 {"op": "commande", "args": ["plugin", "uninstall", pid, "--scope", "user", "--json"]},
+                                                 f"{nom} est désinstallé pour tous tes projets", fx_ret)))
+            e["actions"] = act
+        man = _manifeste(rec.get("installPath") or chemins_install.get(pid, ""))
         e["desc"] = _court_texte(man.get("description") or (cat or {}).get("description", ""))
         e["desc_source"] = "plugin.json du plugin" if man.get("description") else ("catalogue thelio" if cat else "")
         contenu = [f"{man[k]} {un if man[k] == 1 else plus}" for k, un, plus in
@@ -406,89 +526,113 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
             e["preuves"].append(["Capacité", "Peut écrire hors du poste", "warn"])
             e["ecrit"] = True
             e.setdefault("pouvoirs", []).append("Peut écrire hors du PC (Git distant, base, cloud)")
-        scope_cc = {"poste": "user", "depot": "project", "local": "local"}.get(org)
-        if not synchro and scope_cc and (org == "poste" or dossier):
-            actif = bool(p.get("enabled"))
-            mot = "Désactiver" if actif else "Activer"
-            cle = "desactiver" if actif else "activer"
-            fx = [{"element": e["id"], "type": "ret" if actif else "maj", "lab": ("- " if actif else "+ ") + nom}]
-            if org == "depot":
-                e["actions"] = [correction(f"{cle}-moi:{pid}", f"{mot} pour moi", "local",
-                                           {"op": "fusion", "ajout": {"enabledPlugins": {pid: not actif}}},
-                                           f"{nom} {'n est plus chargé' if actif else 'est chargé'} pour toi, l'équipe garde son réglage".replace("n est", "n'est"), fx),
-                                correction(f"{cle}-equipe:{pid}", f"{mot} pour l'équipe", "depot",
-                                           {"op": "fusion", "ajout": {"enabledPlugins": {pid: not actif}}},
-                                           f"Change le réglage partagé du dépôt (à pousser en MR)", fx)]
-            else:
-                e["actions"] = [correction(f"{cle}:{pid}", mot, org,
-                                           {"op": "fusion", "ajout": {"enabledPlugins": {pid: not actif}}},
-                                           f"{nom} {'n est plus chargé' if actif else 'est chargé'}".replace("n est", "n'est"), fx)]
-            # retirer = enlever l'entrée des réglages (relue dans le diff), puis nettoyer l'installation
-            # avec claude ; ce nettoyage est facultatif (il échoue si Claude ne retrouve pas l'install)
-            etapes = [{"op": "retirer_cle", "chemin": ["enabledPlugins", pid], "fichier": fichier(org)}]
-            etapes.append({"op": "commande", "args": ["plugin", "uninstall", pid, "--scope", scope_cc, "--json"],
-                           "libelle": "claude plugin uninstall", "facultatif": org != "poste"})
-            e["actions"].append(correction(f"desinstaller:{pid}", "Retirer du dépôt (pour l'équipe)" if org == "depot"
-                                           else "Désinstaller", org, {"op": "suite", "etapes": etapes},
-                                           f"{nom} n'est plus déclaré dans {court(fichier(org))}"
-                                           + (" ; à pousser en MR" if org == "depot" else ""),
-                                           [{"element": e["id"], "type": "ret", "lab": "- " + nom}]))
+        org = e["origine"]
         if cat and version and version_tuple(cat.get("version")) > version_tuple(version):
-            e.update(etat="maj", av=[p.get("version", ""), "Version installée"], ap=[cat["version"], "Relue par Thélio"])
+            e.update(etat="maj", av=[rec.get("version", ""), "Version installée"], ap=[cat["version"], "Relue par Thélio"])
             e["preuves"].append(["Dernière version", cat["version"], "ok"])
             e["corrections"].append(correction("maj:" + nom, f"Mettre {nom} à jour en {cat['version']}", org,
                                                {"op": "commande", "args": ["plugin", "update", pid]},
                                                "Version relue par Thélio, après redémarrage de Claude Code",
                                                [{"element": e["id"], "type": "maj", "lab": f"{nom} {cat['version']}"}]))
-        if p.get("enabled") and not synchro and not e.get("actions") and org in ("poste", "depot", "local") and (org != "depot" or dossier):
-            e["alt"] = correction("off:" + pid, f"Désactiver {nom}", org,
-                                  {"op": "fusion", "ajout": {"enabledPlugins": {pid: False}}},
-                                  f"{nom} n'est plus chargé", [{"element": e["id"], "type": "ret", "lab": "- " + nom}])
 
     # ---------------- skills, agents, commandes
+    # Retirer pour moi : skillOverrides « off » (skills et commandes) ou une règle deny Agent(nom)
+    # dans .claude/settings.local.json ; retirer pour l'équipe ou du PC : mis de côté dans la corbeille ;
+    # mettre pour l'équipe un élément du PC : copié dans .claude/ du dépôt.
+    so_loc = _dict((R.get("local") or {}).get("skillOverrides")) if dossier else {}
+    deny_loc = (((R.get("local") or {}).get("permissions") or {}).get("deny") or []) if dossier else []
     for origine, base in (("poste", src["poste_dir"]), ("depot", src.get("depot_dir", ""))):
         if not base or not os.path.isdir(base):
             continue
+        trouves = []
         sk = os.path.join(base, "skills")
         for n_ in sorted(os.listdir(sk)) if os.path.isdir(sk) else []:
             f = os.path.join(sk, n_, "SKILL.md")
             if os.path.isfile(f):
                 fm = _frontmatter(f)
-                ajouter(id=f"skill:{origine}:{n_}", couche="outils", cat="Skills", origine=origine, nom=n_, titre=f"Skill {n_}",
-                        sous="Skill " + ("personnelle" if origine == "poste" else "du dépôt"),
-                        desc=_court_texte(fm.get("description", "")), desc_source="en-tête de SKILL.md" if fm.get("description") else "",
-                        pouvoirs=_pouvoirs_outils(fm.get("allowed-tools", "")),
-                        actions=[mise_de_cote(f"skill:{origine}:{n_}", f"Skill {n_}", origine, os.path.join(sk, n_))],
-                        preuves=[["Fichier", court(f), "mono"], ["Taille", f"{_lignes(f)} lignes", ""], ["Origine", "Hors marketplace", ""]]
-                        + ([["Outils autorisés", fm["allowed-tools"], "mono"]] if fm.get("allowed-tools") else []))
+                trouves.append(("Skills", "skill", n_, fm.get("name") or n_, os.path.join(sk, n_), f, fm))
         ag = os.path.join(base, "agents")
         for n_ in sorted(os.listdir(ag)) if os.path.isdir(ag) else []:
             f = os.path.join(ag, n_)
             if n_.endswith(".md") and os.path.isfile(f):
                 fm = _frontmatter(f)
-                outils = fm.get("tools", "")
-                ajouter(id=f"agent:{origine}:{n_}", couche="outils", cat="Agents", origine=origine, nom=n_[:-3],
-                        titre=f"Agent {fm.get('name') or n_[:-3]}", sous="Agent " + ("personnel" if origine == "poste" else "du dépôt"),
-                        desc=_court_texte(fm.get("description", "")), desc_source="en-tête de l'agent" if fm.get("description") else "",
-                        pouvoirs=_pouvoirs_outils(outils, vide_puissant=True),
-                        actions=[mise_de_cote(f"agent:{origine}:{n_}", f"Agent {n_[:-3]}", origine, f)],
-                        preuves=[["Fichier", court(f), "mono"], ["Outils", outils or "Tous (aucune liste)", "" if outils else "warn"]])
+                trouves.append(("Agents", "agent", n_, fm.get("name") or n_[:-3], f, f, fm))
         co = os.path.join(base, "commands")
         for n_ in sorted(os.listdir(co)) if os.path.isdir(co) else []:
             f = os.path.join(co, n_)
             if n_.endswith(".md") and os.path.isfile(f):
-                fm = _frontmatter(f)
-                ajouter(id=f"cmd:{origine}:{n_}", couche="outils", cat="Commandes", origine=origine, nom="/" + n_[:-3],
-                        titre=f"Commande /{n_[:-3]}", sous="Commande " + ("personnelle" if origine == "poste" else "du dépôt"),
-                        desc=_court_texte(fm.get("description", "")), desc_source="en-tête de la commande" if fm.get("description") else "",
-                        pouvoirs=_pouvoirs_outils(fm.get("allowed-tools", "")),
-                        actions=[mise_de_cote(f"cmd:{origine}:{n_}", f"Commande /{n_[:-3]}", origine, f)],
-                        preuves=[["Fichier", court(f), "mono"]])
+                trouves.append(("Commandes", "cmd", n_, n_[:-3], f, f, _frontmatter(f)))
+        for cat_, pre, n_, nom_cc, chemin, f, fm in trouves:
+            eid = f"{pre}:{origine}:{n_}"
+            agent = pre == "agent"
+            libelle = {"skill": f"Skill {n_}", "agent": f"Agent {fm.get('name') or n_[:-3]}", "cmd": f"Commande /{n_[:-3]}"}[pre]
+            regle = f"Agent({nom_cc})"
+            off_moi = (regle in deny_loc) if agent else so_loc.get(nom_cc) == "off"
+            fx_ret = [{"element": eid, "type": "ret", "lab": "- " + libelle}]
+            fx_maj = [{"element": eid, "type": "maj", "lab": "+ " + libelle}]
+            act, etats = [], []
+            if dossier:
+                if off_moi:
+                    op = ({"op": "retirer_liste", "chemin": ["permissions", "deny"], "valeur": regle} if agent
+                          else {"op": "retirer_cle", "chemin": ["skillOverrides", nom_cc]})
+                    act.append(_grp("moi", correction(f"mettre-moi:{eid}", "Remettre pour moi", "local", op,
+                                                      f"{libelle} est de nouveau disponible pour toi dans ce projet", fx_maj)))
+                else:
+                    op = ({"op": "ajouter_liste", "chemin": ["permissions", "deny"], "valeur": regle} if agent
+                          else {"op": "fusion", "ajout": {"skillOverrides": {nom_cc: "off"}}})
+                    act.append(_grp("moi", correction(
+                        f"retirer-moi:{eid}", "Retirer pour moi", "local", op,
+                        f"{libelle} n'est plus utilisé par Claude pour toi dans ce projet "
+                        + ("(règle deny dans tes réglages personnels)" if agent else "(masqué par skillOverrides dans tes réglages personnels)")
+                        + ("" if origine == "poste" else " ; l'équipe le garde"), fx_ret)))
+                etats.append(["moi", "Retiré pour toi" if off_moi else "Disponible"])
+            if origine == "depot":
+                if git:
+                    c = mise_de_cote(eid, libelle, origine, chemin)
+                    c.update(id="retirer-equipe:" + eid, libelle="Retirer pour l'équipe")
+                    act.append(_grp("equipe", c))
+                    etats.append(["equipe", "Dans le dépôt (.claude/)"])
+            else:
+                if dossier and git:
+                    sous_dossier = {"skill": "skills", "agent": "agents", "cmd": "commands"}[pre]
+                    cible = os.path.join(src["depot_dir"], sous_dossier, n_)
+                    if os.path.exists(cible):
+                        etats.append(["equipe", "Une copie existe déjà dans le dépôt"])
+                    else:
+                        act.append(_grp("equipe", correction(
+                            f"mettre-equipe:{eid}", "Mettre pour l'équipe", "depot", {"op": "copier", "source": chemin, "cible": cible},
+                            f"{libelle} est copié dans {court(cible)} (à pousser en MR) ; ta version du PC ne bouge pas", fx_maj, cible=cible)))
+                        etats.append(["equipe", "Pas dans le dépôt"])
+                c = mise_de_cote(eid, libelle, origine, chemin)
+                c.update(id="retirer-pc:" + eid, libelle="Retirer de tout le PC")
+                act.append(_grp("pc", c))
+                etats.append(["pc", "Dans ~/.claude"])
+            e = ajouter(id=eid, couche="outils", cat=cat_, origine=origine, nom={"skill": n_, "agent": n_[:-3], "cmd": "/" + n_[:-3]}[pre],
+                        titre=libelle,
+                        sous={"skill": "Skill ", "agent": "Agent ", "cmd": "Commande "}[pre]
+                        + ({"skill": "personnelle", "agent": "personnel", "cmd": "personnelle"}[pre] if origine == "poste" else "du dépôt"),
+                        desc=_court_texte(fm.get("description", "")),
+                        desc_source=({"skill": "en-tête de SKILL.md", "agent": "en-tête de l'agent", "cmd": "en-tête de la commande"}[pre]
+                                     if fm.get("description") else ""),
+                        actions=act, etats=etats, off=off_moi)
+            if pre == "agent":
+                outils = fm.get("tools", "")
+                e["pouvoirs"] = _pouvoirs_outils(outils, vide_puissant=True)
+                e["preuves"] = [["Fichier", court(f), "mono"], ["Outils", outils or "Tous (aucune liste)", "" if outils else "warn"]]
+            else:
+                e["pouvoirs"] = _pouvoirs_outils(fm.get("allowed-tools", ""))
+                e["preuves"] = [["Fichier", court(f), "mono"]]
+                if pre == "skill":
+                    e["preuves"] += [["Taille", f"{_lignes(f)} lignes", ""], ["Origine", "Hors marketplace", ""]]
+                if fm.get("allowed-tools"):
+                    e["preuves"].append(["Outils autorisés", fm["allowed-tools"], "mono"])
+            e["preuves"] += [[LIB_GROUPE[g], t, ""] for g, t in etats]
+            if off_moi:
+                e["preuves"].append(["Activé", "Non (retiré pour toi)", ""])
 
     # ---------------- connecteurs MCP
-    desactives = set()
-    for o in ("depot", "local"):
-        desactives |= set((R.get(o) or {}).get("disabledMcpjsonServers") or [])
+    off_equipe = set(_liste((R.get("depot") or {}).get("disabledMcpjsonServers")))
+    off_moi_dep = set(_liste((R.get("local") or {}).get("disabledMcpjsonServers")))
     serveurs = []
     for nom_, conf in ((mcp_json or {}).get("mcpServers") or {}).items():
         serveurs.append(("depot", nom_, conf, court(src["mcp"])))
@@ -505,7 +649,9 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
         distant = typ in ("http", "sse") or bool(conf.get("url"))
         signature = " ".join([nom_, str(conf.get("command", "")), " ".join(map(str, conf.get("args", []) or [])), str(conf.get("url", ""))])
         ecrit = bool(RE_ECRIT.search(signature))
-        off = origine == "depot" and nom_ in desactives
+        off = origine == "depot" and (nom_ in off_equipe or nom_ in off_moi_dep)
+        regle_mcp = "mcp__" + nom_
+        off = off or (origine != "depot" and regle_mcp in deny_loc)
         eid = f"mcp:{origine}:{nom_}"
         preuves = [["Configuré dans", ou, "mono"], ["Type", "service hébergé (" + typ + ")" if distant else "programme local", ""]]
         if ecrit:
@@ -522,17 +668,58 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
         lance = _court_texte(str(conf.get("command", "")) + " " + " ".join(map(str, conf.get("args", []) or [])), 90)
         quoi = f"Service hébergé : {hote}" if conf.get("url") else f"Programme local lancé avec « {lance} »"
         pv = (["Peut écrire (nom ou commande du connecteur)"] if ecrit else []) + (["Ce qu'il reçoit sort du PC"] if distant else [])
-        act = []
-        if origine == "depot":
-            act.append(correction("retirer-equipe:" + eid, "Retirer pour l'équipe", "depot",
-                                  {"op": "retirer_cle", "chemin": ["mcpServers", nom_]}, f"{nom_} est retiré de .mcp.json (à pousser en MR)",
-                                  [{"element": eid, "type": "ret", "lab": "- " + nom_}], cible=src["mcp"]))
-        elif origine in ("poste", "local"):
-            act.append(correction("retirer:" + eid, "Retirer", origine,
-                                  {"op": "commande", "args": ["mcp", "remove", nom_, "-s", "user" if origine == "poste" else "local"]},
-                                  f"{nom_} est retiré de ~/.claude.json", [{"element": eid, "type": "ret", "lab": "- " + nom_}]))
+        act, etats = [], []
+        fx_ret = [{"element": eid, "type": "ret", "lab": "- " + nom_}]
+        fx_maj = [{"element": eid, "type": "maj", "lab": "+ " + nom_}]
+        if dossier:
+            if origine == "depot":
+                moi_off = nom_ in off_moi_dep
+                op = {"op": "retirer_liste" if moi_off else "ajouter_liste", "chemin": ["disabledMcpjsonServers"], "valeur": nom_}
+            elif origine == "poste":
+                moi_off = regle_mcp in deny_loc
+                op = {"op": "retirer_liste" if moi_off else "ajouter_liste", "chemin": ["permissions", "deny"], "valeur": regle_mcp}
+            if origine in ("depot", "poste"):
+                act.append(_grp("moi", correction(
+                    f"{'mettre' if moi_off else 'retirer'}-moi:{eid}", "Remettre pour moi" if moi_off else "Retirer pour moi", "local", op,
+                    f"{nom_} est de nouveau utilisable pour toi dans ce projet" if moi_off else
+                    f"{nom_} n'est plus utilisé pour toi dans ce projet"
+                    + (" ; l'équipe le garde" if origine == "depot" else " ; il reste sur tes autres projets"),
+                    fx_maj if moi_off else fx_ret)))
+                etats.append(["moi", "Retiré pour toi" if moi_off else "Utilisable"])
+            else:
+                act.append(_grp("moi", correction("retirer-moi:" + eid, "Retirer pour moi", "local",
+                                                  {"op": "commande", "args": ["mcp", "remove", nom_, "-s", "local"]},
+                                                  f"{nom_} est retiré de ~/.claude.json pour ce dossier", fx_ret)))
+                etats.append(["moi", "Configuré pour toi dans ce dossier"])
+        if origine == "depot" and git:
+            act.append(_grp("equipe", correction("retirer-equipe:" + eid, "Retirer pour l'équipe", "depot",
+                                                 {"op": "retirer_cle", "chemin": ["mcpServers", nom_]},
+                                                 f"{nom_} est retiré de .mcp.json (à pousser en MR)", fx_ret, cible=src["mcp"])))
+            etats.append(["equipe", "Dans .mcp.json" + (", désactivé par l'équipe" if nom_ in off_equipe else "")])
+        elif origine != "depot" and dossier and git:
+            deja = nom_ in ((mcp_json or {}).get("mcpServers") or {})
+            if deja:
+                etats.append(["equipe", "Un connecteur de ce nom est déjà dans .mcp.json"])
+            elif conf.get("headers"):
+                etats.append(["equipe", "Pas partageable tel quel : il porte des en-têtes (souvent un jeton)"])
+            else:
+                partage = {k: v for k, v in conf.items() if k != "env"}
+                if conf.get("env"):
+                    # jamais de valeur copiée dans le dépôt : chaque collègue fournit la sienne
+                    partage["env"] = {k: "${" + k + "}" for k in conf["env"]}
+                act.append(_grp("equipe", correction(
+                    "mettre-equipe:" + eid, "Mettre pour l'équipe", "depot", {"op": "fusion", "ajout": {"mcpServers": {nom_: partage}}},
+                    f"{nom_} est ajouté à .mcp.json (à pousser en MR)"
+                    + (" ; les variables y sont écrites ${NOM}, sans leur valeur" if conf.get("env") else ""), fx_maj, cible=src["mcp"])))
+                etats.append(["equipe", "Pas dans .mcp.json"])
+        if origine == "poste":
+            act.append(_grp("pc", correction("retirer-pc:" + eid, "Retirer de tout le PC", "poste",
+                                             {"op": "commande", "args": ["mcp", "remove", nom_, "-s", "user"]},
+                                             f"{nom_} est retiré de ~/.claude.json, pour tous tes projets", fx_ret)))
+            etats.append(["pc", "Dans ~/.claude.json"])
+        preuves += [[LIB_GROUPE[g], t, ""] for g, t in etats]
         el = ajouter(id=eid, couche="conn", cat="Connecteurs MCP", origine=origine, nom=nom_, desc=quoi, desc_source="configuration du connecteur",
-                     pouvoirs=pv, actions=act,
+                     pouvoirs=pv, actions=act, etats=etats, off=off,
                      titre=f"{nom_.capitalize()} peut écrire" if risque else f"Connecteur {nom_}",
                      sous="Connecteur " + _libelle_origine(origine, court=True), etat="warn" if risque else ("info" if off else "ok"),
                      rang=1, ecrit=ecrit and not off and not mode_client, sort=distant and not off, preuves=preuves)
@@ -542,11 +729,6 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
             c = corr_mode()
             c["fx"] = c["fx"] + [{"element": eid, "type": "dr", "lab": "lecture seule"}]
             el["corrections"].append(c)
-        if origine == "depot" and not off and dossier:
-            el["alt"] = correction("off:" + eid, f"Désactiver {nom_} pour moi", "local",
-                                   {"op": "ajouter_liste", "chemin": ["disabledMcpjsonServers"], "valeur": nom_},
-                                   f"{nom_} n'est plus chargé pour toi, l'équipe le garde",
-                                   [{"element": eid, "type": "ret", "lab": "- " + nom_}])
 
     # ---------------- instructions et réglages
     md = [("poste", src["poste_md"], "CLAUDE.md personnel")]
@@ -632,7 +814,7 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
                     key=lambda i: next((e.get("rang", 9) for e in elements if e["id"] == i), 9))
     return {"nature": nat, "lieu": dossier or src["poste_dir"], "elements": elements, "points": points,
             "lus": [{"libelle": x["libelle"], "chemin": court(x["chemin"]), "present": x["present"]} for x in lus],
-            "mode_client": mode_client, "installes_lus": bool(installes), "reglages": reglages,
+            "mode_client": mode_client, "installes_lus": bool(tous_installes), "installes_autres_dossiers": len(tous_installes) - len(installes), "reglages": reglages,
             "propositions": propositions}
 
 

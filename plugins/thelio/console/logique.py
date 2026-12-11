@@ -324,7 +324,11 @@ def ecrire_ops(chemin: str, ops: list[dict]) -> str:
             import time
             dest = os.path.join(os.path.expanduser("~"), ".thelio", "sauvegardes", time.strftime("%Y%m%d-%H%M%S"))
             os.makedirs(dest, exist_ok=True)
-            dest = os.path.join(dest, os.path.basename(chemin) + ".bak")
+            base = os.path.join(dest, os.path.basename(chemin) + ".bak")
+            dest, n = base, 1
+            while os.path.exists(dest):  # deux lots dans la même seconde : on garde les deux copies
+                n += 1
+                dest = f"{base}.{n}"
             shutil.copy2(chemin, dest)
             sauvegarde = ", copie .bak dans " + dest
         else:
@@ -497,6 +501,21 @@ def mettre_de_cote(chemin: str, home: str) -> str:
     return "mis de côté dans " + dest
 
 
+def copier(source: str, cible: str) -> str:
+    """Copie un fichier ou un dossier vers le dépôt ; ne remplace jamais ce qui existe."""
+    import shutil
+    if not os.path.exists(source):
+        raise FileNotFoundError(f"introuvable : {source}")
+    if os.path.exists(cible):
+        raise FileExistsError(f"existe déjà, rien n'est remplacé : {cible}")
+    os.makedirs(os.path.dirname(cible), exist_ok=True)
+    if os.path.isdir(source):
+        shutil.copytree(source, cible)
+    else:
+        shutil.copy2(source, cible)
+    return "copié dans " + cible
+
+
 def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
              rapport: Callable[[int, dict], None] = lambda i, r: None) -> list[dict]:
     """Exécute le plan dans l'ordre. S'arrête après l'échec d'une action « bloquant »
@@ -541,6 +560,9 @@ def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
                 r["ok"] = True
             elif a["type"] == "corbeille":
                 r["message"] = mettre_de_cote(a["chemin"], a["home"])
+                r["ok"] = True
+            elif a["type"] == "copier":
+                r["message"] = copier(a["source"], a["cible"])
                 r["ok"] = True
             else:
                 r["message"] = ecrire_fusion(a["fichier"], a["ajout"]) + " : " + a["fichier"]
