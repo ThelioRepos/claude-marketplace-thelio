@@ -93,7 +93,8 @@ def installes(dossier: str | None) -> list[dict]:
         except ValueError:
             data = json.loads(out.strip().splitlines()[-1])
         return [{"id": d.get("id", ""), "scope": d.get("scope", ""), "enabled": d.get("enabled", False),
-                 "version": d.get("version", ""), "installPath": d.get("installPath", "")} for d in data if isinstance(d, dict)]
+                 "version": d.get("version", ""), "installPath": d.get("installPath", ""),
+                 "projectPath": d.get("projectPath", "")} for d in data if isinstance(d, dict)]
     except Exception as e:  # noqa: BLE001
         DIAG["liste_plugins"] = f"{type(e).__name__} : {str(e)[:300]}"
         return []
@@ -193,6 +194,9 @@ def lot(corps: dict, catalogue: list[dict]) -> tuple[list[dict], list[str]]:
                     e = editions.setdefault(et["fichier"], {"type": "edition", "fichier": et["fichier"], "ops": [], "libs": []})
                     e["ops"].append({k: v for k, v in et.items() if k != "fichier"})
                     e["libs"].append(c["libelle"])
+        elif c["op"]["op"] == "copier":
+            commandes.append({"type": "copier", "libelle": c["libelle"] + " : " + os.path.basename(c["op"]["source"]),
+                              "source": c["op"]["source"], "cible": c["op"]["cible"]})
         elif c["op"]["op"] == "corbeille":
             commandes.append({"type": "corbeille", "libelle": c["libelle"] + " : " + os.path.basename(c["op"]["chemin"]),
                               "chemin": c["op"]["chemin"], "home": HOME})
@@ -237,6 +241,8 @@ def apercu(actions: list[dict]) -> dict:
             fichiers.append({**L.apercu_fichier(a["fichier"], [{"op": "fusion", "ajout": a["ajout"]}]), "libelle": a["libelle"]})
         elif a["type"] == "corbeille":
             commandes.append({"libelle": a["libelle"], "ligne": f"déplacer {a['chemin']} vers ~/.thelio/corbeille/ (rien n'est effacé)"})
+        elif a["type"] == "copier":
+            commandes.append({"libelle": a["libelle"], "ligne": f"copier {a['source']} vers {a['cible']}"})
         else:
             commandes.append({"libelle": a["libelle"], "ligne": " ".join([exe] + a["args"])})
     return {"fichiers": fichiers, "commandes": commandes, "claude": bool(claude())}

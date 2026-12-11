@@ -79,9 +79,14 @@ Un clic sur une couche du schéma zoome dessus : le plateau se met de face, **ce
 de droite reprend les deux groupes ; un clic sur un élément ouvre l'inspecteur.
 La couleur dit la portée (pour moi, l'équipe via le dépôt, tout le PC), un encadré corail
 signale des droits puissants (commandes, écriture, envoi hors du PC). L'inspecteur d'un
-élément dit ce qu'il fait et propose, sur demande, les actions de son type : activer,
-désactiver, désinstaller, mettre de côté (dans `~/.thelio/corbeille`, jamais effacé). Chaque
-action passe par le plan et son diff avant d'être appliquée.
+élément dit ce qu'il fait, son état à chaque niveau, et propose sur demande, pour chaque
+plugin, skill, agent, commande ou connecteur, les mêmes actions rangées en trois groupes :
+**pour moi** (mettre ou retirer dans ce projet, dans `.claude/settings.local.json`),
+**pour l'équipe** (mettre ou retirer dans les fichiers versionnés du dépôt) et **tout le PC**
+(retirer). Une skill, un agent ou une commande du PC se copie dans le dépôt pour l'équipe ;
+retiré du dépôt ou du PC, il va dans `~/.thelio/corbeille` (jamais effacé). Chaque action
+passe par le plan et son diff avant d'être appliquée. Un plugin installé pour un autre
+dossier n'apparaît pas ici.
 
 ![Zoom sur une couche](docs/captures/8-zoom.png)
 

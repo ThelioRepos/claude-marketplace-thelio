@@ -180,14 +180,15 @@ class Inventaire(Fixture):
         sk = self.el(s, "skill:poste:notes")
         self.assertEqual(sk["desc"], "Résume une réunion.")
         self.assertEqual(sk["pouvoirs"], ["Peut lancer des commandes (Bash)"])
-        self.assertEqual(sk["actions"][0]["op"], {"op": "corbeille", "chemin": os.path.join(self.home, ".claude", "skills", "notes")})
-        self.assertEqual(sk["actions"][0]["portee"], "poste")
+        pc = next(a for a in sk["actions"] if a["groupe"] == "pc")
+        self.assertEqual(pc["op"], {"op": "corbeille", "chemin": os.path.join(self.home, ".claude", "skills", "notes")})
+        self.assertEqual(pc["portee"], "poste")
         dbt = self.el(s, "plugin:dbt@thelio")
         self.assertEqual(dbt["desc"], "Modèles dbt.")
         self.assertIn("S'exécute automatiquement (hooks)", dbt["pouvoirs"])
         ids = {a["id"]: a for a in dbt["actions"]}
-        self.assertEqual(ids["desactiver-moi:dbt@thelio"]["portee"], "local")
-        self.assertEqual(ids["desinstaller:dbt@thelio"]["op"]["etapes"][1]["args"],
+        self.assertEqual(ids["retirer-moi:dbt@thelio"]["portee"], "local")
+        self.assertEqual(ids["retirer-equipe:dbt@thelio"]["op"]["etapes"][1]["args"],
                          ["plugin", "uninstall", "dbt@thelio", "--scope", "project", "--json"])
         self.assertIn("retirer-equipe:mcp:depot:snowflake", I.corrections(s))
         self.assertEqual(self.el(s, "agent:poste:relecteur.md")["pouvoirs"], ["Tous les outils de Claude (aucune liste d'outils)"])
@@ -210,7 +211,7 @@ class Inventaire(Fixture):
         self.assertEqual(s["points"], [])
         self.assertFalse(any(e["corrections"] for e in s["elements"]))
         # rien n'est proposé, mais chaque élément garde ses actions, à choisir explicitement
-        self.assertIn("desactiver-moi:dbt@thelio", [a["id"] for a in self.el(s, "plugin:dbt@thelio")["actions"]])
+        self.assertIn("retirer-moi:dbt@thelio", [a["id"] for a in self.el(s, "plugin:dbt@thelio")["actions"]])
         self.assertFalse(any(e.get("alt") or e["etat"] in ("warn", "maj") for e in s["elements"]))
         self.assertEqual(self.el(s, "refus")["titre"], "Liste de refus Thélio : absente")
         self.assertTrue(self.el(s, "mcp:depot:snowflake")["ecrit"])
@@ -292,8 +293,8 @@ class Corrections(Fixture):
         self.installes[1]["enabled"] = False  # « Activé : Non » selon claude plugin list, réglages du projet : oui
         s = I.scanner(self.dossier, self.home, self.installes, self.cat, REFUS)
         dbt = self.el(s, "plugin:dbt@thelio")
-        self.assertIn("Oui (d'après", json.dumps(dbt["preuves"], ensure_ascii=False))
-        a = next(x for x in dbt["actions"] if x["id"] == "desinstaller:dbt@thelio")
+        self.assertIn("Oui (réglage de l'équipe)", json.dumps(dbt["preuves"], ensure_ascii=False))
+        a = next(x for x in dbt["actions"] if x["id"] == "retirer-equipe:dbt@thelio")
         self.assertEqual(a["op"]["op"], "suite")
         self.assertEqual(a["op"]["etapes"][0]["chemin"], ["enabledPlugins", "dbt@thelio"])
         self.assertTrue(a["op"]["etapes"][1]["facultatif"])
@@ -312,6 +313,118 @@ class Corrections(Fixture):
                    {"type": "commande", "libelle": "maj2", "args": ["plugin", "update", "y@thelio"], "cwd": self.tmp, "bloquant": False}]
         r = L.executer(actions, lambda args, cwd, e=None: (1, "", "échec") if "x@thelio" in args else (0, "", ""))
         self.assertEqual([x["ok"] for x in r], [False, True])
+
+
+class Matrice(Fixture):
+    """Pour chaque élément : mettre ou retirer pour moi, pour l'équipe, ou de tout le PC."""
+
+    def acts(self, s, eid):
+        return {a["groupe"]: a for a in self.el(s, eid)["actions"] if a.get("groupe")}
+
+    def test_installation_d_un_autre_dossier_ignoree(self):
+        autre = os.path.join(self.tmp, "autre-mission")
+        self.installes += [{"id": "gitlab@claude-plugins-official", "scope": "project", "enabled": False, "projectPath": autre},
+                           {"id": "data@claude-plugins-official", "scope": "local", "enabled": False, "projectPath": autre}]
+        s = self.scan()
+        ids = [e["id"] for e in s["elements"]]
+        self.assertNotIn("plugin:gitlab@claude-plugins-official", ids)
+        self.assertNotIn("plugin:data@claude-plugins-official", ids)
+        self.assertEqual(s["installes_autres_dossiers"], 2)
+
+    def test_installation_de_ce_dossier_gardee(self):
+        self.installes[1]["projectPath"] = self.dossier + os.sep
+        self.assertIn("plugin:dbt@thelio", [e["id"] for e in self.scan()["elements"]])
+
+    def test_plugin_de_l_equipe(self):
+        a = self.acts(self.scan(), "plugin:dbt@thelio")
+        self.assertEqual(a["moi"]["libelle"], "Retirer pour moi")
+        self.assertEqual(a["moi"]["op"], {"op": "fusion", "ajout": {"enabledPlugins": {"dbt@thelio": False}}})
+        self.assertEqual(a["equipe"]["libelle"], "Retirer pour l'équipe")
+        self.assertNotIn("pc", a)
+
+    def test_retire_pour_moi_puis_remis(self):
+        ecrire(os.path.join(self.dossier, ".claude", "settings.local.json"), {"enabledPlugins": {"dbt@thelio": False}})
+        s = self.scan()
+        e = self.el(s, "plugin:dbt@thelio")
+        self.assertTrue(e["off"])
+        self.assertIn(["moi", "Retiré pour toi"], e["etats"])
+        a = self.acts(s, "plugin:dbt@thelio")
+        self.assertEqual(a["moi"]["libelle"], "Mettre pour moi")
+        self.assertEqual(a["moi"]["op"]["etapes"][0]["ajout"], {"enabledPlugins": {"dbt@thelio": True}})
+
+    def test_retire_partout_n_apparait_plus(self):
+        # l'équipe l'a retiré, l'installation a été nettoyée, il ne reste que « retiré pour moi »
+        ecrire(os.path.join(self.dossier, ".claude", "settings.json"), {"enabledPlugins": {}})
+        ecrire(os.path.join(self.dossier, ".claude", "settings.local.json"), {"enabledPlugins": {"dbt@thelio": False}})
+        self.assertNotIn("plugin:dbt@thelio", [e["id"] for e in I.scanner(self.dossier, self.home, self.installes[:1], self.cat, REFUS)["elements"]])
+
+    def test_plugin_pour_moi_seulement(self):
+        ecrire(os.path.join(self.dossier, ".claude", "settings.local.json"), {"enabledPlugins": {"outil@x": True}})
+        self.installes.append({"id": "outil@x", "scope": "local", "enabled": True, "projectPath": self.dossier})
+        s = self.scan()
+        self.assertEqual(self.el(s, "plugin:outil@x")["origine"], "local")
+        a = self.acts(s, "plugin:outil@x")
+        self.assertEqual([x["op"] for x in a["moi"]["op"]["etapes"]],
+                         ["retirer_cle", "commande"])
+        self.assertEqual(a["moi"]["op"]["etapes"][1]["args"][3:5], ["--scope", "local"])
+        self.assertEqual(a["equipe"]["libelle"], "Mettre pour l'équipe")
+        self.assertEqual(a["equipe"]["portee"], "depot")
+
+    def test_plugin_du_pc(self):
+        self.installes.append({"id": "outil@x", "scope": "user", "enabled": True})
+        a = self.acts(self.scan(), "plugin:outil@x")
+        self.assertEqual(a["moi"]["op"], {"op": "fusion", "ajout": {"enabledPlugins": {"outil@x": False}}})
+        self.assertEqual(a["pc"]["op"]["args"], ["plugin", "uninstall", "outil@x", "--scope", "user", "--json"])
+
+    def test_skill_et_agent(self):
+        ecrire(os.path.join(self.dossier, ".claude", "agents", "revue.md"), "---\nname: revue\n---\n")
+        ecrire(os.path.join(self.dossier, ".claude", "settings.local.json"), {"skillOverrides": {"notes": "off"}})
+        s = self.scan()
+        sk = self.acts(s, "skill:poste:notes")
+        self.assertEqual(sk["moi"]["libelle"], "Remettre pour moi")
+        self.assertEqual(sk["moi"]["op"], {"op": "retirer_cle", "chemin": ["skillOverrides", "notes"]})
+        self.assertEqual(sk["equipe"]["op"], {"op": "copier", "source": os.path.join(self.home, ".claude", "skills", "notes"),
+                                              "cible": os.path.join(self.dossier, ".claude", "skills", "notes")})
+        self.assertTrue(self.el(s, "skill:poste:notes")["off"])
+        ag = self.acts(s, "agent:depot:revue.md")
+        self.assertEqual(ag["moi"]["op"], {"op": "ajouter_liste", "chemin": ["permissions", "deny"], "valeur": "Agent(revue)"})
+        self.assertEqual(ag["equipe"]["op"]["op"], "corbeille")
+        self.assertNotIn("pc", ag)
+
+    def test_connecteurs(self):
+        cj = json.loads(lire(os.path.join(self.home, ".claude.json")))
+        cj["projects"][self.dossier]["mcpServers"] = {"base": {"command": "uvx", "args": ["base-mcp"], "env": {"JETON": "valeur-secrete"}}}
+        ecrire(os.path.join(self.home, ".claude.json"), cj)
+        s = self.scan()
+        loc = self.acts(s, "mcp:local:base")
+        self.assertEqual(loc["moi"]["op"]["args"], ["mcp", "remove", "base", "-s", "local"])
+        self.assertEqual(loc["equipe"]["op"]["ajout"]["mcpServers"]["base"]["env"], {"JETON": "${JETON}"})
+        self.assertNotIn("valeur-secrete", json.dumps(s))
+        dep = self.acts(s, "mcp:depot:snowflake")
+        self.assertEqual(dep["moi"]["op"], {"op": "ajouter_liste", "chemin": ["disabledMcpjsonServers"], "valeur": "snowflake"})
+        self.assertEqual(dep["equipe"]["op"], {"op": "retirer_cle", "chemin": ["mcpServers", "snowflake"]})
+        pc = self.acts(s, "mcp:poste:github")
+        self.assertEqual(pc["moi"]["op"]["valeur"], "mcp__github")
+        self.assertEqual(pc["pc"]["op"]["args"], ["mcp", "remove", "github", "-s", "user"])
+        self.assertEqual(pc["equipe"]["op"]["ajout"]["mcpServers"]["github"]["url"], "https://exemple.invalid/mcp")
+
+    def test_connecteur_avec_en_tetes_pas_partage(self):
+        cj = json.loads(lire(os.path.join(self.home, ".claude.json")))
+        cj["mcpServers"]["github"]["headers"] = {"Authorization": "Bearer jeton-secret"}
+        ecrire(os.path.join(self.home, ".claude.json"), cj)
+        s = self.scan()
+        self.assertNotIn("equipe", self.acts(s, "mcp:poste:github"))
+        self.assertNotIn("jeton-secret", json.dumps(s))
+
+    def test_copier_ne_remplace_rien(self):
+        src = os.path.join(self.home, ".claude", "skills", "notes")
+        cible = os.path.join(self.dossier, ".claude", "skills", "notes")
+        r = L.executer([{"type": "copier", "libelle": "c", "source": src, "cible": cible}], lambda *a: (0, "", ""))
+        self.assertTrue(r[0]["ok"])
+        self.assertTrue(os.path.isfile(os.path.join(cible, "SKILL.md")))
+        self.assertTrue(os.path.isdir(src))
+        r = L.executer([{"type": "copier", "libelle": "c", "source": src, "cible": cible}], lambda *a: (0, "", ""))
+        self.assertFalse(r[0]["ok"])
 
 
 if __name__ == "__main__":
