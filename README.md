@@ -71,6 +71,13 @@ origine), l'effet attendu et la correction proposée. Exemples : un connecteur q
 
 ![Inspecteur](docs/captures/3-inspecteur.png)
 
+Le bouton **Inventaire** donne la liste en clair de ce que Claude Code a et peut faire ici :
+plugins, skills, agents, connecteurs, `CLAUDE.md`, mode par défaut, règles autorisées,
+demandées ou interdites avec le fichier qui les définit, hooks. Elle se copie en texte ou
+s'exporte en JSON, par exemple pour la joindre à une demande d'aide.
+
+![Inventaire](docs/captures/7-inventaire.png)
+
 ### 4. Comparer « Actuel » et « Après changements »
 
 Un bouton bascule le schéma entre l'état actuel et l'état après les corrections
