@@ -209,6 +209,15 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
         return {"id": cid, "libelle": libelle, "portee": portee_fichier(origine, nat), "fichier": f,
                 "fichier_court": court(f), "op": op, "effet": effet, "fx": fx}
 
+    def mise_de_cote(eid, nom, origine, chemin):
+        """Retirer un fichier ou dossier : déplacé dans ~/.thelio/corbeille, jamais effacé."""
+        return {"id": "corbeille:" + eid, "libelle": "Mettre de côté" + (" (retire pour l'équipe)" if origine == "depot" else ""),
+                "portee": portee_fichier(origine, nat), "fichier": chemin, "fichier_court": court(chemin),
+                "op": {"op": "corbeille", "chemin": chemin},
+                "effet": f"{nom} n'est plus chargé ; il est déplacé dans ~/.thelio/corbeille, à remettre en place à la main si besoin"
+                         + (" (suppression à pousser en MR)" if origine == "depot" else ""),
+                "fx": [{"element": eid, "type": "ret", "lab": "- " + nom}]}
+
     couches_lues = [(o, R.get(o)) for o in ("it", "poste", "depot", "local") if R.get(o) is not None]
 
     # ---------------- mode client
@@ -290,6 +299,7 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
             if regle in ALLOW_LARGES:
                 eid = f"allow:{o}:{regle}"
                 el = ajouter(id=eid, couche="socle", cat="Autorisations", origine=o, nom=regle,
+                             desc=f"Claude utilise {regle} sans te demander la permission.", pouvoirs=["Agit sans demander : " + regle],
                              titre=f"{regle} laisse tout passer", sous="Autorisation", etat="warn" if o != "it" else "info", rang=2,
                              preuves=[["Configuré dans", court(fichier(o)), "mono"], ["Règle", "permissions.allow", "mono"],
                                       ["S'applique à", _libelle_origine(o), "warn" if o == "poste" else ""]],
@@ -304,6 +314,7 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
         if perms.get("defaultMode") == "bypassPermissions":
             eid = f"bypass:{o}"
             el = ajouter(id=eid, couche="socle", cat="Autorisations", origine=o, nom="bypassPermissions",
+                         desc="Claude ne demande jamais la permission, pour aucun outil.", pouvoirs=["Agit sans jamais demander"],
                          titre="Toutes les permissions sont contournées", sous="Mode par défaut", etat="warn" if o != "it" else "info", rang=2,
                          preuves=[["Configuré dans", court(fichier(o)), "mono"], ["Règle", "permissions.defaultMode", "mono"],
                                   ["Valeur", "bypassPermissions", "warn"]],
@@ -324,6 +335,8 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
                     eid = f"hook:{o}:{evenement}:{cmd}"
                     nom = os.path.basename(script) if script else cmd[:40]
                     el = ajouter(id=eid, couche="socle", cat="Hooks", origine=o, nom=nom,
+                                 desc=f"Commande lancée automatiquement par Claude Code à l'événement {evenement}.",
+                                 pouvoirs=["S'exécute automatiquement, sans demander"],
                                  titre=f"Hook {nom}" if o == "it" else "Un hook hors marketplace s'exécute",
                                  sous=f"Hook {evenement}", etat="info" if o == "it" else "warn", rang=3,
                                  preuves=[["Déclaré dans", court(fichier(o)), "mono"], ["Événement", evenement, ""],
@@ -365,9 +378,44 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
                               "" if mp == MARKETPLACE or synchro else "warn"],
                              ["Portée", _libelle_scope(p.get("scope")), ""], ["Activé", "Oui" if p.get("enabled") else "Non", ""],
                              ["Version", version or "non publiée par le plugin", ""]])
+        man = _manifeste(p.get("installPath", ""))
+        e["desc"] = _court_texte(man.get("description") or (cat or {}).get("description", ""))
+        e["desc_source"] = "plugin.json du plugin" if man.get("description") else ("catalogue thelio" if cat else "")
+        contenu = [f"{man[k]} {un if man[k] == 1 else plus}" for k, un, plus in
+                   (("skills", "skill", "skills"), ("agents", "agent", "agents"), ("commandes", "commande", "commandes")) if man.get(k)]
+        if man.get("hooks"):
+            contenu.append("des hooks")
+            e["pouvoirs"] = ["S'exécute automatiquement (hooks)"]
+        if man.get("mcp"):
+            contenu.append("des connecteurs MCP")
+            e.setdefault("pouvoirs", []).append("Ajoute des connecteurs MCP")
+        if contenu:
+            e["preuves"].append(["Contient", ", ".join(contenu), ""])
         if cat and cat.get("ecrit"):
             e["preuves"].append(["Capacité", "Peut écrire hors du poste", "warn"])
             e["ecrit"] = True
+            e.setdefault("pouvoirs", []).append("Peut écrire hors du PC (Git distant, base, cloud)")
+        scope_cc = {"poste": "user", "depot": "project", "local": "local"}.get(org)
+        if not synchro and scope_cc and (org == "poste" or dossier):
+            actif = bool(p.get("enabled"))
+            mot = "Désactiver" if actif else "Activer"
+            cle = "desactiver" if actif else "activer"
+            fx = [{"element": e["id"], "type": "ret" if actif else "maj", "lab": ("- " if actif else "+ ") + nom}]
+            if org == "depot":
+                e["actions"] = [correction(f"{cle}-moi:{pid}", f"{mot} pour moi", "local",
+                                           {"op": "fusion", "ajout": {"enabledPlugins": {pid: not actif}}},
+                                           f"{nom} {'n est plus chargé' if actif else 'est chargé'} pour toi, l'équipe garde son réglage".replace("n est", "n'est"), fx),
+                                correction(f"{cle}-equipe:{pid}", f"{mot} pour l'équipe", "depot",
+                                           {"op": "fusion", "ajout": {"enabledPlugins": {pid: not actif}}},
+                                           f"Change le réglage partagé du dépôt (à pousser en MR)", fx)]
+            else:
+                e["actions"] = [correction(f"{cle}:{pid}", mot, org,
+                                           {"op": "fusion", "ajout": {"enabledPlugins": {pid: not actif}}},
+                                           f"{nom} {'n est plus chargé' if actif else 'est chargé'}".replace("n est", "n'est"), fx)]
+            e["actions"].append(correction(f"desinstaller:{pid}", "Désinstaller" + (" pour l'équipe" if org == "depot" else ""), org,
+                                           {"op": "commande", "args": ["plugin", "uninstall", pid, "--scope", scope_cc]},
+                                           f"{nom} est retiré" + (" du dépôt (à pousser en MR)" if org == "depot" else ""),
+                                           [{"element": e["id"], "type": "ret", "lab": "- " + nom}]))
         if cat and version and version_tuple(cat.get("version")) > version_tuple(version):
             e.update(etat="maj", av=[p.get("version", ""), "Version installée"], ap=[cat["version"], "Relue par Thélio"])
             e["preuves"].append(["Dernière version", cat["version"], "ok"])
@@ -375,7 +423,7 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
                                                {"op": "commande", "args": ["plugin", "update", pid]},
                                                "Version relue par Thélio, après redémarrage de Claude Code",
                                                [{"element": e["id"], "type": "maj", "lab": f"{nom} {cat['version']}"}]))
-        if p.get("enabled") and not synchro and org in ("poste", "depot", "local") and (org != "depot" or dossier):
+        if p.get("enabled") and not synchro and not e.get("actions") and org in ("poste", "depot", "local") and (org != "depot" or dossier):
             e["alt"] = correction("off:" + pid, f"Désactiver {nom}", org,
                                   {"op": "fusion", "ajout": {"enabledPlugins": {pid: False}}},
                                   f"{nom} n'est plus chargé", [{"element": e["id"], "type": "ret", "lab": "- " + nom}])
@@ -388,9 +436,14 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
         for n_ in sorted(os.listdir(sk)) if os.path.isdir(sk) else []:
             f = os.path.join(sk, n_, "SKILL.md")
             if os.path.isfile(f):
+                fm = _frontmatter(f)
                 ajouter(id=f"skill:{origine}:{n_}", couche="outils", cat="Skills", origine=origine, nom=n_, titre=f"Skill {n_}",
                         sous="Skill " + ("personnelle" if origine == "poste" else "du dépôt"),
-                        preuves=[["Fichier", court(f), "mono"], ["Taille", f"{_lignes(f)} lignes", ""], ["Origine", "Hors marketplace", ""]])
+                        desc=_court_texte(fm.get("description", "")), desc_source="en-tête de SKILL.md" if fm.get("description") else "",
+                        pouvoirs=_pouvoirs_outils(fm.get("allowed-tools", "")),
+                        actions=[mise_de_cote(f"skill:{origine}:{n_}", f"Skill {n_}", origine, os.path.join(sk, n_))],
+                        preuves=[["Fichier", court(f), "mono"], ["Taille", f"{_lignes(f)} lignes", ""], ["Origine", "Hors marketplace", ""]]
+                        + ([["Outils autorisés", fm["allowed-tools"], "mono"]] if fm.get("allowed-tools") else []))
         ag = os.path.join(base, "agents")
         for n_ in sorted(os.listdir(ag)) if os.path.isdir(ag) else []:
             f = os.path.join(ag, n_)
@@ -399,13 +452,20 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
                 outils = fm.get("tools", "")
                 ajouter(id=f"agent:{origine}:{n_}", couche="outils", cat="Agents", origine=origine, nom=n_[:-3],
                         titre=f"Agent {fm.get('name') or n_[:-3]}", sous="Agent " + ("personnel" if origine == "poste" else "du dépôt"),
+                        desc=_court_texte(fm.get("description", "")), desc_source="en-tête de l'agent" if fm.get("description") else "",
+                        pouvoirs=_pouvoirs_outils(outils, vide_puissant=True),
+                        actions=[mise_de_cote(f"agent:{origine}:{n_}", f"Agent {n_[:-3]}", origine, f)],
                         preuves=[["Fichier", court(f), "mono"], ["Outils", outils or "Tous (aucune liste)", "" if outils else "warn"]])
         co = os.path.join(base, "commands")
         for n_ in sorted(os.listdir(co)) if os.path.isdir(co) else []:
             f = os.path.join(co, n_)
             if n_.endswith(".md") and os.path.isfile(f):
+                fm = _frontmatter(f)
                 ajouter(id=f"cmd:{origine}:{n_}", couche="outils", cat="Commandes", origine=origine, nom="/" + n_[:-3],
                         titre=f"Commande /{n_[:-3]}", sous="Commande " + ("personnelle" if origine == "poste" else "du dépôt"),
+                        desc=_court_texte(fm.get("description", "")), desc_source="en-tête de la commande" if fm.get("description") else "",
+                        pouvoirs=_pouvoirs_outils(fm.get("allowed-tools", "")),
+                        actions=[mise_de_cote(f"cmd:{origine}:{n_}", f"Commande /{n_[:-3]}", origine, f)],
                         preuves=[["Fichier", court(f), "mono"]])
 
     # ---------------- connecteurs MCP
@@ -441,7 +501,21 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
         if off:
             preuves.append(["État", "Désactivé dans les réglages", ""])
         risque = ecrit and not mode_client and not off
-        el = ajouter(id=eid, couche="conn", cat="Connecteurs MCP", origine=origine, nom=nom_,
+        hote = re.sub(r"^https?://([^/]+).*$", r"\1", str(conf.get("url", "")))
+        lance = _court_texte(str(conf.get("command", "")) + " " + " ".join(map(str, conf.get("args", []) or [])), 90)
+        quoi = f"Service hébergé : {hote}" if conf.get("url") else f"Programme local lancé avec « {lance} »"
+        pv = (["Peut écrire (nom ou commande du connecteur)"] if ecrit else []) + (["Ce qu'il reçoit sort du PC"] if distant else [])
+        act = []
+        if origine == "depot":
+            act.append(correction("retirer-equipe:" + eid, "Retirer pour l'équipe", "depot",
+                                  {"op": "retirer_cle", "chemin": ["mcpServers", nom_]}, f"{nom_} est retiré de .mcp.json (à pousser en MR)",
+                                  [{"element": eid, "type": "ret", "lab": "- " + nom_}], cible=src["mcp"]))
+        elif origine in ("poste", "local"):
+            act.append(correction("retirer:" + eid, "Retirer", origine,
+                                  {"op": "commande", "args": ["mcp", "remove", nom_, "-s", "user" if origine == "poste" else "local"]},
+                                  f"{nom_} est retiré de ~/.claude.json", [{"element": eid, "type": "ret", "lab": "- " + nom_}]))
+        el = ajouter(id=eid, couche="conn", cat="Connecteurs MCP", origine=origine, nom=nom_, desc=quoi, desc_source="configuration du connecteur",
+                     pouvoirs=pv, actions=act,
                      titre=f"{nom_.capitalize()} peut écrire" if risque else f"Connecteur {nom_}",
                      sous="Connecteur " + _libelle_origine(origine, court=True), etat="warn" if risque else ("info" if off else "ok"),
                      rang=1, ecrit=ecrit and not off and not mode_client, sort=distant and not off, preuves=preuves)
@@ -465,11 +539,13 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
     for origine, f, titre in md:
         if os.path.isfile(f):
             ajouter(id="md:" + f, couche="ref", cat="Instructions", origine=origine, nom=os.path.basename(f), titre=titre,
+                    desc="Instructions lues par Claude au début de chaque session " + ("sur tout le PC." if origine == "poste" else "dans ce projet."),
                     sous="Instructions", etat="ok", preuves=[["Fichier", court(f), "mono"], ["Taille", f"{_taille(f)}, {_lignes(f)} lignes", ""]])
     for item in lus:
         if item["role"] in ("poste", "depot", "local", "it"):
             tele = _telemetrie(R.get(item["role"]))
-            ajouter(sort=bool(tele), id="fichier:" + item["role"], couche="ref", cat="Réglages", origine=item["role"],
+            ajouter(sort=bool(tele), pouvoirs=["Envoie de la télémétrie hors du PC"] if tele else [],
+                    desc="Réglages Claude Code : autorisations, hooks, plugins activés, variables.", id="fichier:" + item["role"], couche="ref", cat="Réglages", origine=item["role"],
                     nom=os.path.basename(item["chemin"]), titre=item["libelle"], sous=court(item["chemin"]),
                     etat="warn" if item["erreur"] else ("ok" if item["present"] else "info"), absent=not item["present"],
                     preuves=[["Fichier", court(item["chemin"]), "mono"],
@@ -507,6 +583,16 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
             "autres": sorted(k for k in d.keys() if k not in ("permissions", "hooks", "env", "enabledPlugins", "$schema")),
         })
 
+    for e in elements:
+        # actions disponibles sur demande (jamais proposées) : les corrections connues, puis les actions du type
+        vus, acts = set(), []
+        for c in (e.get("corrections") or []) + ([e["alt"]] if e.get("alt") else []) + (e.get("actions") or []):
+            if c["id"] not in vus:
+                vus.add(c["id"])
+                acts.append(c)
+        e["actions"] = acts
+        e.setdefault("pouvoirs", [])
+        e.setdefault("desc", "")
     if not propositions:
         for e in elements:
             for k in ("corrections", "av", "ap", "enc", "rang"):
@@ -547,6 +633,45 @@ def _telemetrie(d: Optional[dict]) -> list[str]:
     return sorted(k for k in env if TELEMETRIE.match(str(k))) if isinstance(env, dict) else []
 
 
+OUTILS_FORTS = (("Bash", "Peut lancer des commandes (Bash)"), ("Write", "Peut créer ou modifier des fichiers"),
+                ("Edit", "Peut créer ou modifier des fichiers"), ("WebFetch", "Peut lire des pages web"))
+
+
+def _pouvoirs_outils(liste: str, vide_puissant: bool = False) -> list[str]:
+    """Pouvoirs d'une skill ou d'un agent d'après sa liste d'outils (allowed-tools, tools)."""
+    if not liste:
+        return ["Tous les outils de Claude (aucune liste d'outils)"] if vide_puissant else []
+    res = []
+    for cle, texte in OUTILS_FORTS:
+        if re.search(r"\b" + cle + r"\b", liste) and texte not in res:
+            res.append(texte)
+    return res
+
+
+def _manifeste(chemin: str) -> dict:
+    """Ce qu'un plugin installé contient, lu dans son dossier (installPath)."""
+    if not chemin or not os.path.isdir(chemin):
+        return {}
+    d = _json(os.path.join(chemin, ".claude-plugin", "plugin.json")) or {}
+    if "_erreur" in d:
+        d = {}
+
+    def nb(sous: str, fichier_ok) -> int:
+        p = os.path.join(chemin, sous)
+        return sum(1 for n in os.listdir(p) if fichier_ok(os.path.join(p, n), n)) if os.path.isdir(p) else 0
+    hooks = bool(d.get("hooks")) or os.path.isfile(os.path.join(chemin, "hooks", "hooks.json"))
+    mcp = bool(d.get("mcpServers")) or os.path.isfile(os.path.join(chemin, ".mcp.json"))
+    return {"description": str(d.get("description") or "").strip(),
+            "skills": nb("skills", lambda p, n: os.path.isfile(os.path.join(p, "SKILL.md"))),
+            "agents": nb("agents", lambda p, n: n.endswith(".md")),
+            "commandes": nb("commands", lambda p, n: n.endswith(".md")), "hooks": hooks, "mcp": mcp}
+
+
+def _court_texte(t: str, n: int = 240) -> str:
+    t = " ".join(str(t or "").split())
+    return t if len(t) <= n else t[:n - 3].rstrip() + "..."
+
+
 def _origine_scope(scope: Optional[str]) -> str:
     return {"user": "poste", "project": "depot", "local": "local"}.get(scope or "", "poste")
 
@@ -567,6 +692,6 @@ def corrections(scan: dict) -> dict:
     """Toutes les corrections d'un scan, par identifiant (une seule fois chacune)."""
     res = {}
     for e in scan.get("elements", []):
-        for c in e.get("corrections", []) + ([e["alt"]] if e.get("alt") else []):
+        for c in e.get("corrections", []) + ([e["alt"]] if e.get("alt") else []) + e.get("actions", []):
             res.setdefault(c["id"], c)
     return res

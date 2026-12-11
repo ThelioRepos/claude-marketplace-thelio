@@ -182,6 +182,9 @@ def lot(corps: dict, catalogue: list[dict]) -> tuple[list[dict], list[str]]:
             erreurs.append(f"correction inconnue : {cid}")
         elif c["portee"] != portee:
             erreurs.append(f"{c['libelle']} : appartient à un autre lot")
+        elif c["op"]["op"] == "corbeille":
+            commandes.append({"type": "corbeille", "libelle": c["libelle"] + " : " + os.path.basename(c["op"]["chemin"]),
+                              "chemin": c["op"]["chemin"], "home": HOME})
         elif c["op"]["op"] == "commande":
             commandes.append({"type": "commande", "libelle": c["libelle"], "args": c["op"]["args"],
                               "cwd": dossier or HOME, "bloquant": False})
@@ -221,6 +224,8 @@ def apercu(actions: list[dict]) -> dict:
             fichiers.append({**L.apercu_fichier(a["fichier"], a["ops"]), "libelle": a["libelle"]})
         elif a["type"] == "fusion":
             fichiers.append({**L.apercu_fichier(a["fichier"], [{"op": "fusion", "ajout": a["ajout"]}]), "libelle": a["libelle"]})
+        elif a["type"] == "corbeille":
+            commandes.append({"libelle": a["libelle"], "ligne": f"déplacer {a['chemin']} vers ~/.thelio/corbeille/ (rien n'est effacé)"})
         else:
             commandes.append({"libelle": a["libelle"], "ligne": " ".join([exe] + a["args"])})
     return {"fichiers": fichiers, "commandes": commandes, "claude": bool(claude())}

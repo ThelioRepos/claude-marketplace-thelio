@@ -112,7 +112,7 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .pied-scene b{font-size:15px}
 .pied-scene .leg{display:flex;gap:16px;margin-left:auto;font-size:13px;color:#dcebf5;flex-wrap:wrap}
 .pied-scene .leg span{display:inline-flex;align-items:center;gap:6px}
-.pied-scene .leg i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.pied-scene .leg i{width:12px;height:10px;border-radius:3px;display:inline-block}.pied-scene .leg i.fort{background:transparent;border:2.5px solid #ED6A58;width:14px;height:12px}.pied-scene .leg{flex-wrap:wrap;row-gap:4px}
 /* inspecteur */
 .insp{background:var(--surf);border:1px solid var(--rule);border-radius:16px;position:sticky;top:90px;max-height:calc(100vh - 220px);overflow:auto}
 .onglets{display:none;gap:4px;padding:10px 12px 0;border-bottom:1px solid var(--rule);overflow-x:auto}
@@ -156,6 +156,10 @@ dl.preuves dd.warn{color:var(--warn)}dl.preuves dd.ok{color:var(--ok)}
 .items .t{font-weight:600;font-size:14px;line-height:1.3}
 .items .o{display:block;font-size:12px;color:var(--mut);font-weight:400}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mut)}
+.items button.fort{box-shadow:inset 0 0 0 2px #ED6A58}
+.desc{margin:0;font-size:15px}.desc small{display:block;color:var(--mut);font-size:12.5px;margin-top:4px}
+.pouv{margin:0;padding-left:18px;color:#b3412f;font-size:14px}.pouv li{margin-bottom:3px}
+.actions{display:grid;gap:8px}.actions .act{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--rule);border-radius:8px;padding:8px 10px}.actions .act small{display:block;color:var(--mut);font-size:12.5px}.actions .act .btn{flex:none;white-space:nowrap}
 .dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.maj{background:var(--act)}.dot.info{background:#8aa3b3}.dot.ch{background:var(--act);box-shadow:0 0 0 3px var(--infobg)}
 .consent{border:1.5px solid var(--act);border-radius:10px;padding:12px 14px;margin-top:12px}
 .consent h3{margin:0 0 6px;font-size:15px}
@@ -275,7 +279,7 @@ dialog .df{padding:12px 26px 24px;display:flex;gap:10px;justify-content:flex-end
    <div class="bascule" role="group" aria-label="Schéma"><button type="button" id="vActuel" aria-pressed="true">Actuel</button><button type="button" id="vApres" aria-pressed="false" disabled>Après changements</button></div></div>
   <div class="dessin"><svg class="art" id="art" viewBox="0 0 780 540" role="img" aria-labelledby="art-t"><title id="art-t">Couches de configuration</title></svg><button class="pause" type="button" id="pause" aria-pressed="false">Arrêter la rotation</button><button class="pause dezoom" type="button" id="dezoom" hidden>← Toutes les couches</button></div>
   <div class="scan" id="scan"></div>
-  <div class="pied-scene"><span class="eyebrow" id="pied-g">Lecture seule</span><b id="pied-b">Aucun fichier modifié</b><span class="leg" aria-hidden="true"><span><i style="background:#7fa9c2"></i>En place</span><span><i style="background:#fff"></i>Ajout prévu</span><span><i style="background:#F28B7C"></i>Peut écrire ou envoyer hors du PC</span></span></div>
+  <div class="pied-scene"><span class="eyebrow" id="pied-g">Lecture seule</span><b id="pied-b">Aucun fichier modifié</b><span class="leg"><span><i style="background:#3fa58b"></i>Pour moi</span><span><i style="background:#8a7fd0"></i>L'équipe (dépôt)</span><span><i style="background:#5d9cc0"></i>Tout le PC</span><span><i style="background:#5d9cc0;opacity:.38"></i>Désactivé</span><span><i style="background:#fff"></i>Ajout prévu</span><span><i class="fort"></i>Droits puissants</span></span></div>
  </main>
  <aside class="insp" id="insp" aria-label="Inspecteur" tabindex="-1"><div class="onglets" id="onglets" role="tablist" aria-label="Couches"></div><div id="insp-c"></div></aside>
 </div>
@@ -317,8 +321,12 @@ let D={catalogue:[],lancement:'',detection:null,home:''},BY={};
 let S={zoom:null,type:'dossier',chemin:'',ref:null,scan:null,etape:-1,log:[],sel:null,plan:[],apres:false,pourAjout:'local',fam:'',q:'',appliques:0};
 const fini=()=>S.etape===99&&!!S.scan;
 const els=()=>S.scan?S.scan.elements:[];
-const corr=id=>{for(const e of els()){for(const c of [...e.corrections,...(e.alt?[e.alt]:[])])if(c.id===id)return c}return null};
-const prevu=e=>S.plan.find(p=>p.corr&&([...e.corrections,...(e.alt?[e.alt]:[])].some(c=>c.id===p.k)));
+const toutes=e=>[...e.corrections,...(e.alt?[e.alt]:[]),...(e.actions||[])];
+const corr=id=>{for(const e of els()){for(const c of toutes(e))if(c.id===id)return c}return null};
+/* couleur = portée, encadré corail = droits puissants */
+const COUL={local:'#3fa58b',depot:'#8a7fd0',poste:'#5d9cc0',it:'#5d9cc0'};
+const puissant=e=>!!(e.ecrit||e.sort||(e.pouvoirs&&e.pouvoirs.length));
+const prevu=e=>S.plan.find(p=>p.corr&&toutes(e).some(c=>c.id===p.k));
 const points=()=>els().filter(e=>e.etat==='warn').sort((a,b)=>(a.rang||9)-(b.rang||9));
 const ouverts=()=>points().filter(e=>!prevu(e));
 const installes=()=>new Set(els().filter(e=>e.plugin).map(e=>e.plugin));
@@ -365,7 +373,7 @@ const pEnCours=k=>S.etape>=0&&S.etape<99&&ETAPES[S.etape]?.[2]===k;
 
 /* ---------- schéma ---------- */
 const CX=270,W=190,H=72,T=14;
-let cx=270,cxC=270,zz=1,zzC=1,thetaC=null,theta=0.0001,ecart=102,ecartCible=102,vbY=0,vbYc=0,vbH=540,vbHc=540,pause=reduit,tAvant=0;
+let aAjuster=false,cx=270,cxC=270,zz=1,zzC=1,thetaC=null,theta=0.0001,ecart=102,ecartCible=102,vbY=0,vbYc=0,vbH=540,vbHc=540,pause=reduit,tAvant=0;
 const proj=(u,v)=>{const a=u-.5,b=v-.5,c=Math.cos(theta),s=Math.sin(theta);const a2=a*c-b*s,b2=a*s+b*c;return [cx+(a2+b2)*W*zz,(b2-a2)*H*zz]};
 const pts=a=>a.map(([u,v])=>proj(u,v).map(n=>n.toFixed(1)).join(',')).join(' ');
 const COINS=[[0,0],[1,0],[1,1],[0,1]];
@@ -384,7 +392,7 @@ const geo=()=>{const svg=$('#art');
 const boucle=t=>{const dt=Math.min(64,t-(tAvant||t));tAvant=t;
  const k=reduit?1:Math.min(1,dt/260);
  if(thetaC!==null){let d=((thetaC-theta)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;theta+=d*k}else if(!pause)theta+=dt*(2*Math.PI/90000);
- cx+=(cxC-cx)*k;zz+=(zzC-zz)*k;ecart+=(ecartCible-ecart)*k;vbY+=(vbYc-vbY)*k;vbH+=(vbHc-vbH)*k;geo();anim(t);requestAnimationFrame(boucle)};
+ cx+=(cxC-cx)*k;zz+=(zzC-zz)*k;ecart+=(ecartCible-ecart)*k;vbY+=(vbYc-vbY)*k;vbH+=(vbHc-vbH)*k;geo();anim(t);if(aAjuster&&Math.abs(zz-zzC)<.004&&Math.abs(theta-(thetaC??theta))<.004){aAjuster=false;ajuste()}requestAnimationFrame(boucle)};
 /* le balayage suit la durée totale du scan : il ne repart pas à chaque fichier lu */
 const anim=t=>{if(!(S.etape>=0&&S.etape<99))return;const p=progScan(),pc=Math.round(p*100);
  const r=document.querySelector('#art .radar');if(r)r.setAttribute('transform',`rotate(${reduit?0:(t/2400*360)%360})`);
@@ -399,11 +407,11 @@ const artZoom=()=>{const k=S.zoom,p=PL.find(x=>x.k===k),xs=els().filter(e=>e.cou
  const tous=[...xs,...ajouts];
  const pj=tous.filter(e=>PROJET.includes(e.origine)),pc=tous.filter(e=>!PROJET.includes(e.origine)),idSel=S.sel&&S.sel.k==='item'?S.sel.id:null;
  const active=e=>S.plan.some(p=>p.on&&p.on===e.plugin);
- const coul=e=>e.neuf?'#ffffff':e.etat==='warn'||e.ecrit||e.sort?'#F28B7C':desactive(e)&&!active(e)?'#2f5d78':'#5d9cc0';
+ const coul=e=>e.neuf?'#ffffff':COUL[e.origine]||'#5d9cc0',opa=e=>!e.neuf&&desactive(e)&&!active(e)?.38:1;
  const court=(t,n)=>t.length>n?t.slice(0,Math.max(4,n-1))+'…':t;
  const n=Math.max(pj.length,pc.length),pas=n>9?.088:n>7?.105:.125,h=pas*.8,lignes=Math.floor(.88/pas);
  const cartes=(arr,u0)=>{const max=arr.length>lignes?lignes-1:lignes;let o=arr.slice(0,max).map((e,i)=>{const v=.07+i*pas,on=e.id===idSel,nom=e.titre||e.nom,ty=e.neuf?e.type:active(e)?TYPEZ(e).split(' · ')[0]+' · activation prévue':TYPEZ(e),det=e.neuf?'ajout prévu, '+PORTEE[e.origine==='poste'?'poste':e.origine].t:detailZ(e);
-   return `<g class="zl${on?' on':''}" tabindex="0" role="button" ${e.neuf?`data-retire="${esc(e.retire)}"`:`data-item="${esc(e.id)}"`} aria-label="${esc(nom+' : '+det)}${e.neuf?', cliquer pour retirer du plan':''}"><title>${esc(nom+'\n'+det)}</title><polygon class="tuile" data-u="${u0}" data-v="${v}" data-w=".42" data-h="${h}" fill="${coul(e)}" stroke="${on?'#fff':e.etat==='warn'||e.neuf?'#ffc2b6':'#bfe3f7'}" stroke-opacity="${on?1:.55}" stroke-width="${on?2.4:1.2}" ${e.etat==='warn'||e.absent||e.neuf?'stroke-dasharray="4 3"':''}/><text class="tt${e.neuf?' sombre':''}" data-u="${u0}" data-v="${v+h/2}">${esc(court(nom,Math.max(12,44-ty.length)))}</text><text class="tr${e.neuf?' sombre':''}" data-u="${u0+.42}" data-v="${v+h/2}">${esc(ty)}</text></g>`}).join('');
+   return `<g class="zl${on?' on':''}" tabindex="0" role="button" ${e.neuf?`data-retire="${esc(e.retire)}"`:`data-item="${esc(e.id)}"`} aria-label="${esc(nom+' : '+det)}${e.neuf?', cliquer pour retirer du plan':''}"><title>${esc(nom+'\n'+det)}</title><polygon class="tuile" data-u="${u0}" data-v="${v}" data-w=".42" data-h="${h}" fill="${coul(e)}" fill-opacity="${opa(e)}" stroke="${puissant(e)?'#ED6A58':on?'#fff':e.etat==='warn'||e.neuf?'#ffc2b6':'#bfe3f7'}" stroke-opacity="${on||puissant(e)?1:.55}" stroke-width="${puissant(e)?(on?3.4:2.6):on?2.4:1.2}" ${e.etat==='warn'||e.absent||e.neuf?'stroke-dasharray="4 3"':''}/><text class="tt${e.neuf?' sombre':''}" data-u="${u0}" data-v="${v+h/2}">${esc(court(nom,60))}</text><text class="tr${e.neuf?' sombre':''}" data-u="${u0+.42}" data-v="${v+h/2}">${esc(ty)}</text></g>`}).join('');
   if(arr.length>max)o+=`<g class="zl" tabindex="0" role="button" data-liste="${k}"><text class="tt plus" data-u="${u0}" data-v="${.07+max*pas+h/2}">+ ${arr.length-max} autres : voir la liste complète</text></g>`;
   if(!arr.length)o+=`<text class="tc vide" data-u="${u0+.21}" data-v=".5">Rien à ce niveau</text>`;return o};
  const haut=k==='socle'?'#0e6a9c':k==='ref'?'rgba(255,255,255,.06)':'url(#verre)';
@@ -415,7 +423,11 @@ const artZoom=()=>{const k=S.zoom,p=PL.find(x=>x.k===k),xs=els().filter(e=>e.cou
   <text class="tc zone" data-u=".75" data-v="-.2" style="fill:#a8e0ff">TOUT LE PC · ${pc.length}</text><text class="tc zsous" data-u=".75" data-v="-.09">s'applique à tous tes projets</text>
   ${cartes(pj,.04)}${cartes(pc,.54)}</g>`;
  vbHc=480;
- $('#art').innerHTML=`<title id="art-t">${esc(p.t)} : ${pj.length} élément(s) pour ce projet, ${pc.length} pour tout le PC</title>`+s;geo()};
+ $('#art').innerHTML=`<title id="art-t">${esc(p.t)} : ${pj.length} ${pj.length>1?'éléments':'élément'} pour ce projet, ${pc.length} pour tout le PC</title>`+s;geo();aAjuster=true};
+/* raccourcit les noms qui débordent de leur case, une fois le zoom posé */
+const ajuste=()=>{document.querySelectorAll('#art .zl').forEach(g=>{const p=g.querySelector('.tuile'),t=g.querySelector('.tt'),r=g.querySelector('.tr');if(!p||!t)return;
+ const dispo=p.getBBox().width-(r?r.getComputedTextLength():0)-30;let txt=t.dataset.plein||t.textContent;t.dataset.plein=txt;t.textContent=txt;
+ while(t.getComputedTextLength()>dispo&&txt.length>4){txt=txt.slice(0,-1);t.textContent=txt.trimEnd()+'…'}})};
 const art=()=>{const its=els(),fp=S.apres?fxPlan():[];
  const z=S.zoom&&fini();$('#dezoom').hidden=!z;$('#pause').hidden=!!z||reduit;
  cxC=z?390:270;zzC=z?2.55:1;thetaC=z?Math.PI/4:null;
@@ -423,10 +435,10 @@ const art=()=>{const its=els(),fp=S.apres?fxPlan():[];
  ecartCible=fini()?86:102;vbYc=fini()?50:0;vbHc=fini()?460:540;
  const tuiles=k=>{let xs=its.filter(e=>e.couche===k&&!e.absent&&e.id!=='socle').map(e=>{const f=fp.find(f=>f.element===e.id);
    if(f&&f.type==='ret')return {f:'none',dash:1,lab:f.lab,cl:'ret'};if(f&&f.type==='dr')return {f:'#62C49A',lab:f.lab,cl:'dr'};if(f&&f.type==='maj')return {f:'#7fa9c2',lab:f.lab};
-   return {f:e.ecrit||e.sort?'#F28B7C':'#7fa9c2',pb:e.etat==='warn'}});
+   return {f:COUL[e.origine]||'#7fa9c2',op:desactive(e)?.4:1,fort:puissant(e),pb:e.etat==='warn'}});
   if(S.apres)xs=[...xs,...fp.filter(f=>f.type==='add'&&f.couche===k).map(f=>({f:'#ffffff',neuf:1,lab:f.lab}))];
   let nl=0;return xs.slice(0,16).map((x,i)=>{const r=Math.floor(i/4),c=i%4,u=.1+c*.21,v=.1+r*.21;const lab=x.lab&&nl<1?(nl++,`<text class="tl ${x.cl||''}" data-u="${u+.15}" data-v="${v+.07}">${esc(x.lab)}</text>`):'';
-   return `<polygon class="tuile" data-u="${u}" data-v="${v}" fill="${x.f}" stroke="${x.dash||x.pb?'#ffc2b6':'#fff'}" stroke-opacity="${x.neuf||x.dash||x.pb?1:.4}" stroke-width="${x.neuf?2:1.2}" ${x.dash||x.pb?'stroke-dasharray="4 3"':''}/>${lab}`}).join('')};
+   return `<polygon class="tuile" data-u="${u}" data-v="${v}" fill="${x.f}" fill-opacity="${x.op||1}" stroke="${x.fort?'#ED6A58':x.dash||x.pb?'#ffc2b6':'#fff'}" stroke-opacity="${x.fort||x.neuf||x.dash||x.pb?1:.4}" stroke-width="${x.fort?2.6:x.neuf?2:1.2}" ${x.dash||x.pb?'stroke-dasharray="4 3"':''}/>${lab}`}).join('')};
  const resume=k=>{const xs=its.filter(e=>e.couche===k&&!e.absent),w=its.filter(e=>e.couche===k&&e.etat==='warn');
   if(!pFaite(k))return [pEnCours(k)?'Lecture...':S.etape<0?'':'En attente',''];
   if(S.apres){const fs=fp.filter(f=>f.couche===k||(f.element&&its.find(e=>e.id===f.element)?.couche===k));if(!fs.length)return ['Aucun changement prévu',''];
@@ -537,7 +549,7 @@ const scene=()=>{const n=ETAPES.length,e=$('#etat-scan'),scanne=S.etape>=0&&S.et
 const ETAT={ok:['ok','En ordre'],warn:['warn','Point à vérifier'],maj:['maj','Mise à jour'],info:['info','Info']};
 const desactive=e=>(e.preuves.find(q=>q[0]==='Activé')||[])[1]==='Non';
 const statut=e=>prevu(e)||S.plan.some(p=>p.on&&p.on===e.plugin)?['ch','Dans le plan']:desactive(e)?['info','Désactivé']:e.sort&&!e.absent?['warn','Envoie hors du PC']:e.ecrit&&!e.absent?['warn','Peut écrire']:e.absent&&e.etat==='info'?['info','Absent']:S.scan&&S.scan.propositions===false&&!e.absent?['ok','En place']:ETAT[e.etat]||ETAT.info;
-const ligne=e=>{const [cl,lb]=statut(e);return `<li><button type="button" data-item="${esc(e.id)}"><span class="dot ${cl}" aria-hidden="true"></span><span><span class="t">${esc(e.titre)}</span><span class="o">${esc(ORIG[e.origine]||e.origine)} · ${esc(e.cat)}</span></span><span class="pill ${cl}">${lb}</span></button></li>`};
+const ligne=e=>{const [cl,lb]=statut(e);return `<li><button type="button" data-item="${esc(e.id)}" class="${puissant(e)?'fort':''}" ${puissant(e)?`title="Droits puissants : ${esc(e.pouvoirs.join(', ')||'peut écrire ou envoyer hors du PC')}"`:''}><span class="dot" style="background:${COUL[e.origine]||'#8aa3b3'};${desactive(e)?'opacity:.4':''}" aria-hidden="true"></span><span><span class="t">${esc(e.titre)}</span><span class="o">${esc(ORIG[e.origine]||e.origine)} · ${esc(e.cat)}</span></span><span class="pill ${cl}">${lb}</span></button></li>`};
 const onglets=()=>{const el=$('#onglets');if(!fini()){el.innerHTML='';return}
  el.innerHTML=PL.map(p=>{const w=els().filter(e=>e.couche===p.k&&e.etat==='warn').length;const on=S.sel&&(S.sel.couche===p.k||(S.sel.k==='item'&&els().find(e=>e.id===S.sel.id)?.couche===p.k));
   return `<button type="button" role="tab" aria-selected="${!!on}" data-plaque="${p.k}">${esc(p.court)}<small class="${w?'':'k'}">${w||'✓'}</small></button>`}).join('')};
@@ -547,6 +559,9 @@ const insp=()=>{const el=$('#insp-c');onglets();
  if(sel.k==='item'){const e=its.find(x=>x.id===sel.id);if(!e){S.sel={k:'vue'};return insp()}
   const p=PL.find(x=>x.k===e.couche),[cl,lb]=statut(e),pv=prevu(e),pts=points();const c0=e.corrections[0];
   el.innerHTML=`<div class="h"><span class="eyebrow">${p.n} / Inspecteur · ${esc(p.t)}</span><div class="l1"><h2 id="i-t">${esc(e.titre)}</h2><span class="pill ${cl}">${lb}</span></div><p>${esc(e.sous)} · ${esc(ORIG[e.origine]||e.origine)}</p></div><div class="b">
+  ${e.desc?`<section><span class="eyebrow">Ce que c'est</span><p class="desc">${esc(e.desc)}${e.desc_source?`<small>D'après ${esc(e.desc_source)}</small>`:''}</p></section>`:''}
+  ${puissant(e)?`<section><span class="eyebrow" style="color:#b3412f">Droits puissants</span><ul class="pouv">${(e.pouvoirs.length?e.pouvoirs:[e.sort?'Envoie des données hors du PC':'Peut écrire hors du PC']).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}
+  ${S.scan.propositions===false&&(e.actions||[]).length?`<section><span class="eyebrow">Actions possibles</span><div class="actions">${e.actions.map(a=>{const dans=S.plan.some(p=>p.k===a.id);return `<div class="act"><span><b>${esc(a.libelle)}</b><small>${esc(PORTEE[a.portee].t)} · ${esc(a.effet)}</small></span>${dans?`<button class="btn p s" type="button" data-retire="${esc(a.id)}" aria-label="Retirer du plan : ${esc(a.libelle)}">Dans le plan ✓</button>`:`<button class="btn s" type="button" data-fix="${esc(a.id)}" aria-label="Ajouter au plan : ${esc(a.libelle)}">Ajouter</button>`}</div>`}).join('')}</div><p class="note" style="margin:6px 0 0">Rien n'est fait avant « Vérifier le plan », puis « Appliquer ». Un élément mis de côté va dans ~/.thelio/corbeille, il n'est pas effacé.</p></section>`:''}
   <section><span class="eyebrow">Preuves du scan</span><dl class="preuves">${e.preuves.map(([a,b,c])=>`<dt>${esc(a)}</dt><dd class="${c}">${esc(b)}</dd>`).join('')}</dl></section>
   ${e.av?`<section><span class="eyebrow">Effet attendu</span><div class="effet"><div class="av"><span class="eyebrow">Actuel</span><b>${esc(e.av[0])}</b><small>${esc(e.av[1])}</small></div><div class="ap"><span class="eyebrow">Après application</span><b>${esc(e.ap[0])}</b><small>${esc(e.ap[1])}</small></div></div>${e.enc?`<div class="encadre"><b>${esc(e.enc[0])}</b>${esc(e.enc[1])}</div>`:''}</section>`:''}
   <section>${c0?`<p class="note" style="margin:0 0 4px">${esc(c0.libelle)} · <b>${esc(PORTEE[c0.portee].t)}</b> · <code>${esc(c0.fichier_court||'commande claude')}</code></p>`:''}
@@ -569,8 +584,8 @@ const insp=()=>{const el=$('#insp-c');onglets();
 
 /* ---------- plan ---------- */
 const ajouterCorr=id=>{const c=corr(id);if(!c||S.plan.some(p=>p.k===id))return;
- const e=els().find(x=>[...x.corrections,...(x.alt?[x.alt]:[])].some(y=>y.id===id));if(e)S.plan=S.plan.filter(p=>!(p.corr&&[...e.corrections,...(e.alt?[e.alt]:[])].some(y=>y.id===p.k)));
- S.plan.push({k:id,corr:c,libelle:c.libelle,portee:c.portee,fichier:c.fichier_court||'commande claude'});say('Ajouté au plan : '+c.libelle)};
+ const e=els().find(x=>toutes(x).some(y=>y.id===id));if(e)S.plan=S.plan.filter(p=>!(p.corr&&toutes(e).some(y=>y.id===p.k)));
+ const nomE=e?(e.nom||e.titre):'';S.plan.push({k:id,corr:c,libelle:nomE&&!c.libelle.includes(nomE)?`${c.libelle} : ${nomE}`:c.libelle,portee:c.portee,fichier:c.fichier_court||'commande claude'});say('Ajouté au plan : '+c.libelle)};
 const ajouterOutil=(id,pour)=>{const a=BY[id];if(!a||S.plan.some(p=>p.add===id))return;const portee=S.ref.nature==='poste'?'poste':(pour||S.pourAjout);
  S.plan.push({k:'add:'+id,add:id,libelle:'Ajouter '+a.nom,portee,fichier:portee==='poste'?'~/.claude/settings.json':portee==='depot'?'.claude/settings.json':'.claude/settings.local.json'})};
 const plan=()=>{const el=$('#plan');if(!fini()){el.hidden=true;return}el.hidden=false;const ps=[...new Set(S.plan.map(p=>p.portee))];
