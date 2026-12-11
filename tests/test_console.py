@@ -157,6 +157,17 @@ class Inventaire(Fixture):
         self.assertNotIn("alt", sy)
         self.assertEqual(self.el(s, "plugin:revue@claude-plugins-official")["titre"], "revue")
 
+    def test_telemetrie_du_poste_signalee_sans_valeur(self):
+        self.reglages_poste["env"] = {"CLAUDE_CODE_ENABLE_TELEMETRY": "1", "OTEL_EXPORTER_OTLP_ENDPOINT": "https://collecte.invalid",
+                                      "AUTRE": "x"}
+        ecrire(os.path.join(self.home, ".claude", "settings.json"), self.reglages_poste)
+        s = I.scanner(self.dossier, self.home, self.installes, self.cat, REFUS)
+        p = self.el(s, "fichier:poste")
+        self.assertTrue(p["sort"])
+        self.assertIn("OTEL_EXPORTER_OTLP_ENDPOINT", json.dumps(p["preuves"]))
+        self.assertNotIn("collecte.invalid", json.dumps(s))
+        self.assertFalse(self.el(s, "fichier:depot")["sort"])
+
     def test_poste_seul_refus_sur_le_poste(self):
         c = I.corrections(self.scan(None))
         self.assertEqual(c["refus"]["portee"], "poste")

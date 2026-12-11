@@ -85,15 +85,15 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .art .plate.encours .face{stroke:#fff;stroke-width:2.6;animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{stroke-opacity:.3}}
 @keyframes clig{50%{opacity:.2}}
-.radar{animation:tour 2.4s linear infinite}
+
 @keyframes tour{to{transform:rotate(360deg)}}
-.faisceau{animation:balaye 2s ease-in-out infinite alternate}
+
 @keyframes balaye{from{transform:translateY(30px)}to{transform:translateY(470px)}}
-@media (prefers-reduced-motion:reduce){.radar,.faisceau,.art .plate.encours .face{animation:none}}
+@media (prefers-reduced-motion:reduce){.art .plate.encours .face{animation:none}}
 .pause{position:absolute;right:16px;bottom:10px;all:unset;cursor:pointer;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#a8d7f0;padding:6px 8px;border-radius:6px;right:20px;bottom:8px;position:absolute}
 .dezoom{right:auto;left:20px;bottom:auto;top:6px;font-size:12.5px;color:#fff;background:rgba(168,215,240,.16)}
 .art .zl{cursor:pointer}.art .zl:hover .tuile,.art .zl:focus-visible .tuile{stroke:#fff;stroke-opacity:1;stroke-width:2.4}.art .zl:focus-visible{outline:none}
-.art text.tt{font-size:13.5px;font-weight:600;fill:#fff;pointer-events:none}.art text.tt.plus{font-weight:400;fill:#a8d7f0;font-size:12.5px}.art text.tr{font-size:11.5px;fill:#d6ecf8;text-anchor:end;pointer-events:none}.art text.tc{text-anchor:middle}.art text.zsous{font-size:12px;fill:#a8d7f0}.art text.vide{font-size:13px;fill:#a8d7f0}
+.art text.tt{font-size:13.5px;font-weight:600;fill:#fff;pointer-events:none}.art text.tt.sombre,.art text.tr.sombre{fill:#084C73}.art text.tt.plus{pointer-events:auto;text-decoration:underline;font-weight:400;fill:#a8d7f0;font-size:12.5px}.art text.tr{font-size:11.5px;fill:#d6ecf8;text-anchor:end;pointer-events:none}.art text.tc{text-anchor:middle}.art text.zsous{font-size:12px;fill:#a8d7f0}.art text.vide{font-size:13px;fill:#a8d7f0}
 .art text.zh{font-family:Consolas,ui-monospace,monospace;font-size:13px;letter-spacing:.06em;fill:#a8d7f0;font-weight:600}
 .art text.n{font-size:15px;font-weight:600}.art text.s{font-size:12.5px;font-weight:400;fill:#a8d7f0}
 .art text.zone{font-family:Consolas,ui-monospace,monospace;font-size:12px;letter-spacing:.08em;font-weight:700;paint-order:stroke;stroke:#0b2233;stroke-width:4px}
@@ -102,7 +102,7 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .pause:hover{color:#fff}.pause:focus-visible{outline:3px solid #8CCBF0}
 .scan{padding:0 28px 14px}
 .barre{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
-.barre i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5DB3E6,#a8e0ff);border-radius:99px;transition:width .35s}
+.barre i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5DB3E6,#a8e0ff);border-radius:99px}
 .scan .lig{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;color:#cfe3f0;margin-top:8px;flex-wrap:wrap}
 .scan .lig code{color:#fff}
 .journal{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px;color:#9fbfd3;font-family:var(--mono)}
@@ -201,7 +201,7 @@ dialog .df{padding:12px 26px 24px;display:flex;gap:10px;justify-content:flex-end
 .choix small{display:block;color:var(--mut);font-size:13.5px}
 .champ{grid-column:2;display:flex;gap:8px;margin-top:6px}
 .champ input{flex:1;border:1px solid var(--rule);border-radius:6px;padding:8px 10px;background:var(--surf);font-family:var(--mono);font-size:13.5px;min-height:40px}
-.detect{margin-top:12px;border-radius:8px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
+.detect{margin-top:12px;border-radius:8px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:flex-start;min-height:64px}
 .detect.ok{background:var(--okbg)}.detect.ko{background:var(--warnbg);color:var(--warn)}
 .detect b{white-space:nowrap}
 .marche{width:min(1120px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
@@ -247,7 +247,6 @@ dialog .df{padding:12px 26px 24px;display:flex;gap:10px;justify-content:flex-end
  .grille{grid-template-columns:minmax(0,1fr)}
  .insp{position:static;max-height:none}
  .onglets{display:flex}
- body.fini .dessin{display:none}
  .plan .in{flex-wrap:wrap}.plan ol{flex-basis:100%;order:3}
  .chip{flex-basis:100%;order:3;max-width:none}.top .droite{margin-left:auto}
  .grille{padding-bottom:260px}
@@ -276,7 +275,7 @@ dialog .df{padding:12px 26px 24px;display:flex;gap:10px;justify-content:flex-end
    <div class="bascule" role="group" aria-label="Schéma"><button type="button" id="vActuel" aria-pressed="true">Actuel</button><button type="button" id="vApres" aria-pressed="false" disabled>Après changements</button></div></div>
   <div class="dessin"><svg class="art" id="art" viewBox="0 0 780 540" role="img" aria-labelledby="art-t"><title id="art-t">Couches de configuration</title></svg><button class="pause" type="button" id="pause" aria-pressed="false">Arrêter la rotation</button><button class="pause dezoom" type="button" id="dezoom" hidden>← Toutes les couches</button></div>
   <div class="scan" id="scan"></div>
-  <div class="pied-scene"><span class="eyebrow" id="pied-g">Lecture seule</span><b id="pied-b">Aucun fichier modifié</b><span class="leg" aria-hidden="true"><span><i style="background:#7fa9c2"></i>En place</span><span><i style="background:#fff"></i>Ajout prévu</span><span><i style="background:#F28B7C"></i>Peut écrire ou sortir du poste</span></span></div>
+  <div class="pied-scene"><span class="eyebrow" id="pied-g">Lecture seule</span><b id="pied-b">Aucun fichier modifié</b><span class="leg" aria-hidden="true"><span><i style="background:#7fa9c2"></i>En place</span><span><i style="background:#fff"></i>Ajout prévu</span><span><i style="background:#F28B7C"></i>Peut écrire ou envoyer hors du PC</span></span></div>
  </main>
  <aside class="insp" id="insp" aria-label="Inspecteur" tabindex="-1"><div class="onglets" id="onglets" role="tablist" aria-label="Couches"></div><div id="insp-c"></div></aside>
 </div>
@@ -305,8 +304,8 @@ const arret=()=>{if(arretee)return;arretee=true;document.body.insertAdjacentHTML
 
 /* ---------- constantes ---------- */
 const PL=[{k:'socle',n:'01',t:'Socle et garde-fous',court:'Socle'},{k:'outils',n:'02',t:'Outils, skills et agents',court:'Outils'},{k:'conn',n:'03',t:'Connecteurs',court:'Connecteurs'},{k:'ref',n:'04',t:'Instructions et réglages',court:'Réglages'}];
-const PORTEE={poste:{t:'Tout mon poste',c:'S\'applique à tous tes dossiers',court:'Poste',cl:'user'},depot:{t:'Ce dépôt, pour l\'équipe',c:'Fichiers versionnés : relis-les et pousse-les dans une MR',court:'Dépôt',cl:'project'},local:{t:'Ce dossier, pour moi',c:'Personne d\'autre ne le voit',court:'Moi',cl:'local'}};
-const ORIG={it:'Tout le PC, imposé par l\'IT',poste:'Tout le PC',depot:'Ce projet, partagé (dépôt)',local:'Ce projet, pour toi seulement'};
+const PORTEE={poste:{t:'Tout le PC',c:'S\'applique à tous tes projets',court:'Tout le PC',cl:'user'},depot:{t:'Ce projet, pour l\'équipe (dépôt)',c:'Fichiers versionnés : relis-les et pousse-les dans une MR',court:'Projet, équipe',cl:'project'},local:{t:'Ce projet, pour moi',c:'Personne d\'autre ne le voit, rien n\'est versionné',court:'Projet, pour moi',cl:'local'}};
+const ORIG={it:'Tout le PC, imposé par l\'IT',poste:'Tout le PC',depot:'Ce projet, pour l\'équipe (dépôt)',local:'Ce projet, pour moi'};
 const ETAPES=[['Règles de l\'IT','managed-settings.json','socle'],['Autorisations','settings.json','socle'],['Hooks','hooks des réglages','socle'],['Plugins','claude plugin list --json','outils'],['Skills et agents','skills et agents','outils'],['Connecteurs','.mcp.json et ~/.claude.json','conn'],['Instructions','CLAUDE.md','ref'],['Marketplace thelio','versions relues','ref']];
 const KITS=[
  {id:'client',t:'Mission chez un client, en lecture seule',d:'dbt, revue de sécurité, commits, et le mode lecture seule client.',p:['security-guidance','commit-commands','feature-dev','dbt'],fix:['mode-client']},
@@ -324,7 +323,7 @@ const points=()=>els().filter(e=>e.etat==='warn').sort((a,b)=>(a.rang||9)-(b.ran
 const ouverts=()=>points().filter(e=>!prevu(e));
 const installes=()=>new Set(els().filter(e=>e.plugin).map(e=>e.plugin));
 const coucheArticle=a=>a.type==='connecteurs'?'conn':a.type==='garde-fous'?'socle':'outils';
-const fxPlan=()=>{const fx=[];for(const p of S.plan){if(p.add){const a=BY[p.add];fx.push({type:'add',couche:coucheArticle(a),lab:'+ '+a.nom,w:a.ecrit})}else{for(const f of p.corr.fx)fx.push(f);if(p.k==='mode-client')els().filter(e=>e.couche==='conn'&&e.ecrit).forEach(e=>fx.push({element:e.id,type:'dr',lab:'lecture seule'}))}}return fx};
+const fxPlan=()=>{const fx=[];for(const p of S.plan){if(p.on){const e=els().find(x=>x.plugin===p.on);if(e)fx.push({element:e.id,type:'maj',lab:'activé'})}else if(p.add){const a=BY[p.add];fx.push({type:'add',couche:coucheArticle(a),lab:'+ '+a.nom,w:a.ecrit})}else{for(const f of p.corr.fx)fx.push(f);if(p.k==='mode-client')els().filter(e=>e.couche==='conn'&&e.ecrit).forEach(e=>fx.push({element:e.id,type:'dr',lab:'lecture seule'}))}}return fx};
 
 /* ---------- référentiel ---------- */
 const dRef=$('#dRef');let det=null,detMinuteur;
@@ -333,7 +332,7 @@ const renderRef=()=>{const d=det||{ok:false,message:'Vérification...'};
  <div class="db"><fieldset class="choix"><legend class="sr">Référentiel</legend>
  <label><input type="radio" name="t" value="dossier" ${S.type==='dossier'?'checked':''}><span><b>Un dossier</b><small>Local ou versionné.${D.lancement?' Pré-rempli avec le dossier d\'où tu as ouvert la console.':''}</small></span>
   ${S.type==='dossier'?`<span class="champ"><input id="chemin" type="text" spellcheck="false" aria-label="Chemin du dossier" value="${esc(S.chemin)}" placeholder="C:\\Users\\toi\\missions\\projet"><button class="btn s" type="button" id="parcourir">Parcourir</button></span>`:''}</label>
- <label><input type="radio" name="t" value="poste" ${S.type==='poste'?'checked':''}><span><b>Tout mon poste</b><small>Ce qui s'applique partout : ~/.claude.</small></span></label>
+ <label><input type="radio" name="t" value="poste" ${S.type==='poste'?'checked':''}><span><b>Tout le PC</b><small>Ce qui s'applique à tous tes projets : ~/.claude.</small></span></label>
  </fieldset><div class="detect ${d.ok?'ok':'ko'}" id="vd" role="status">${d.ok?`<b>${esc(d.titre)}</b>`:''}<span>${esc(d.message)}</span></div>
  <p class="note" style="margin:10px 0 0">Dépôt distant : prévu dans une prochaine version.</p></div>
  <div class="df">${S.scan?'<button class="btn q" value="annuler" type="submit">Annuler</button>':''}<button class="btn p" type="button" id="go" ${d.ok?'':'disabled'}>Scanner ce référentiel</button></div></form>`};
@@ -348,13 +347,14 @@ dRef.addEventListener('cancel',e=>{if(!S.scan)e.preventDefault()});
 const ouvrirRef=()=>{renderRef();verifier();dRef.showModal();setTimeout(()=>{const f=$('#chemin');if(f){f.focus();f.select()}},30)};
 
 /* ---------- scan ---------- */
-let minuteur;
-const scanner=async()=>{clearInterval(minuteur);S.etape=0;S.log=[];S.scan=S.scan&&S.scan.lieu===(S.ref.dossier||S.scan.lieu)?S.scan:null;document.body.classList.remove('fini');rendre();say('Scan de '+(S.ref.dossier||'ton poste')+' en cours.');
+let minuteur,scanT0=0;const PAS=()=>reduit?40:420;
+const progScan=()=>{const n=ETAPES.length;if(fini())return 1;if(S.etape<0)return 0;const t=(Date.now()-scanT0)/(PAS()*n);return Math.max(0,Math.min(t,(S.etape+1)/n,.99))};
+const scanner=async()=>{clearInterval(minuteur);S.etape=0;scanT0=Date.now();S.zoom=null;S.sel=null;S.log=[];S.scan=S.scan&&S.scan.lieu===(S.ref.dossier||S.scan.lieu)?S.scan:null;document.body.classList.remove('fini');rendre();say('Scan de '+(S.ref.dossier||'ton poste')+' en cours.');
  let recu=null,erreur=null;const t0=Date.now();
  api('scan',{dossier:S.ref.dossier}).then(r=>recu=r).catch(e=>erreur=e);
  await new Promise(res=>{minuteur=setInterval(()=>{if(erreur){clearInterval(minuteur);res();return}
   if(S.etape<ETAPES.length-1||recu){S.log.unshift(ETAPES[S.etape][1]);S.etape++}
-  if(S.etape>=ETAPES.length&&recu){clearInterval(minuteur);res();return}rendre()},reduit?40:(Date.now()-t0>4000?150:520))});
+  if(S.etape>=ETAPES.length&&recu){clearInterval(minuteur);res();return}rendre()},PAS())});
  if(erreur){S.etape=-1;S.scan=null;rendre();$('#insp-c').innerHTML=`<div class="h"><span class="eyebrow">Inspecteur</span><h2>Scan impossible</h2><p>${esc(erreur.erreur||(erreur.erreurs||[]).join(' ; ')||'Erreur inconnue')}</p></div>`;return}
  S.scan=recu;S.etape=99;document.body.classList.add('fini');
  const o=ouverts();S.sel=o.length?{k:'item',id:o[0].id}:{k:'vue'};
@@ -384,18 +384,27 @@ const geo=()=>{const svg=$('#art');
 const boucle=t=>{const dt=Math.min(64,t-(tAvant||t));tAvant=t;
  const k=reduit?1:Math.min(1,dt/260);
  if(thetaC!==null){let d=((thetaC-theta)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;theta+=d*k}else if(!pause)theta+=dt*(2*Math.PI/90000);
- cx+=(cxC-cx)*k;zz+=(zzC-zz)*k;ecart+=(ecartCible-ecart)*k;vbY+=(vbYc-vbY)*k;vbH+=(vbHc-vbH)*k;geo();requestAnimationFrame(boucle)};
+ cx+=(cxC-cx)*k;zz+=(zzC-zz)*k;ecart+=(ecartCible-ecart)*k;vbY+=(vbYc-vbY)*k;vbH+=(vbHc-vbH)*k;geo();anim(t);requestAnimationFrame(boucle)};
+/* le balayage suit la durée totale du scan : il ne repart pas à chaque fichier lu */
+const anim=t=>{if(!(S.etape>=0&&S.etape<99))return;const p=progScan(),pc=Math.round(p*100);
+ const r=document.querySelector('#art .radar');if(r)r.setAttribute('transform',`rotate(${reduit?0:(t/2400*360)%360})`);
+ const f=document.querySelector('#art .faisceau');if(f)f.setAttribute('transform',`translate(0,${(470-p*440).toFixed(1)})`);
+ const b=document.querySelector('#scan .barre');if(b){b.firstElementChild.style.width=pc+'%';b.setAttribute('aria-valuenow',pc);const x=$('#scan-pc');if(x)x.textContent=pc+' %'}};
 const PROJET=['depot','local'],LIBO={depot:'dépôt, pour l\'équipe',local:'pour toi seulement',poste:'tous tes projets',it:'imposé par l\'IT'};
 const detailZ=e=>{const g=n=>(e.preuves.find(p=>p[0]===n)||[])[1];const bits=[e.cat==='Plugins'||e.id==='socle'?'plugin':e.cat==='Connecteurs MCP'?'connecteur':e.cat==='Skills'?'skill':e.cat==='Agents'?'agent':e.cat==='Commandes'?'commande':e.cat==='Instructions'?'instructions':e.cat==='Hooks'?'hook':e.cat==='Autorisations'?'règle':e.cat==='Réglages'?'réglages':e.cat.toLowerCase(),LIBO[e.origine]];
  if(g('Activé')==='Non')bits.push('désactivé');if(e.ecrit)bits.push('peut écrire');if(e.absent)bits.push('absent');if(e.etat==='warn')bits.push('à vérifier');return bits.filter(Boolean).join(' · ')};
 const TYPEZ=e=>{const t=detailZ(e).split(' · ');return [t[0],...t.slice(2)].join(' · ')};
 const artZoom=()=>{const k=S.zoom,p=PL.find(x=>x.k===k),xs=els().filter(e=>e.couche===k&&(!e.absent||e.etat==='warn')&&e.id!=='git');
- const pj=xs.filter(e=>PROJET.includes(e.origine)),pc=xs.filter(e=>!PROJET.includes(e.origine)),idSel=S.sel&&S.sel.k==='item'?S.sel.id:null;
- const coul=e=>e.etat==='warn'?'#F28B7C':(e.preuves.find(q=>q[0]==='Activé')||[])[1]==='Non'?'#2f5d78':'#5d9cc0';
- const court=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
- const cartes=(arr,u0)=>{const max=arr.length>7?6:7;let o=arr.slice(0,max).map((e,i)=>{const v=.07+i*.125,on=e.id===idSel,nom=e.titre||e.nom;
-   return `<g class="zl${on?' on':''}" tabindex="0" role="button" data-item="${esc(e.id)}" aria-label="${esc(nom+' : '+detailZ(e))}"><title>${esc(nom+'\n'+detailZ(e))}</title><polygon class="tuile" data-u="${u0}" data-v="${v}" data-w=".42" data-h=".1" fill="${coul(e)}" stroke="${on?'#fff':e.etat==='warn'?'#ffc2b6':'#bfe3f7'}" stroke-opacity="${on?1:.55}" stroke-width="${on?2.4:1.2}" ${e.etat==='warn'||e.absent?'stroke-dasharray="4 3"':''}/><text class="tt" data-u="${u0}" data-v="${v+.05}">${esc(court(nom,30))}</text><text class="tr" data-u="${u0+.42}" data-v="${v+.05}">${esc(TYPEZ(e))}</text></g>`}).join('');
-  if(arr.length>max)o+=`<text class="tt plus" data-u="${u0}" data-v="${.07+max*.125+.05}">+ ${arr.length-max} autre(s), voir la liste à droite</text>`;
+ const ajouts=S.plan.filter(x=>x.add&&BY[x.add]&&coucheArticle(BY[x.add])===k).map(x=>({id:'plan:'+x.k,retire:x.k,titre:'+ '+BY[x.add].nom,neuf:1,ecrit:BY[x.add].ecrit,origine:x.portee==='poste'?'poste':x.portee,type:'ajout prévu'}));
+ const tous=[...xs,...ajouts];
+ const pj=tous.filter(e=>PROJET.includes(e.origine)),pc=tous.filter(e=>!PROJET.includes(e.origine)),idSel=S.sel&&S.sel.k==='item'?S.sel.id:null;
+ const active=e=>S.plan.some(p=>p.on&&p.on===e.plugin);
+ const coul=e=>e.neuf?'#ffffff':e.etat==='warn'||e.ecrit||e.sort?'#F28B7C':desactive(e)&&!active(e)?'#2f5d78':'#5d9cc0';
+ const court=(t,n)=>t.length>n?t.slice(0,Math.max(4,n-1))+'…':t;
+ const n=Math.max(pj.length,pc.length),pas=n>9?.088:n>7?.105:.125,h=pas*.8,lignes=Math.floor(.88/pas);
+ const cartes=(arr,u0)=>{const max=arr.length>lignes?lignes-1:lignes;let o=arr.slice(0,max).map((e,i)=>{const v=.07+i*pas,on=e.id===idSel,nom=e.titre||e.nom,ty=e.neuf?e.type:active(e)?TYPEZ(e).split(' · ')[0]+' · activation prévue':TYPEZ(e),det=e.neuf?'ajout prévu, '+PORTEE[e.origine==='poste'?'poste':e.origine].t:detailZ(e);
+   return `<g class="zl${on?' on':''}" tabindex="0" role="button" ${e.neuf?`data-retire="${esc(e.retire)}"`:`data-item="${esc(e.id)}"`} aria-label="${esc(nom+' : '+det)}${e.neuf?', cliquer pour retirer du plan':''}"><title>${esc(nom+'\n'+det)}</title><polygon class="tuile" data-u="${u0}" data-v="${v}" data-w=".42" data-h="${h}" fill="${coul(e)}" stroke="${on?'#fff':e.etat==='warn'||e.neuf?'#ffc2b6':'#bfe3f7'}" stroke-opacity="${on?1:.55}" stroke-width="${on?2.4:1.2}" ${e.etat==='warn'||e.absent||e.neuf?'stroke-dasharray="4 3"':''}/><text class="tt${e.neuf?' sombre':''}" data-u="${u0}" data-v="${v+h/2}">${esc(court(nom,Math.max(12,44-ty.length)))}</text><text class="tr${e.neuf?' sombre':''}" data-u="${u0+.42}" data-v="${v+h/2}">${esc(ty)}</text></g>`}).join('');
+  if(arr.length>max)o+=`<g class="zl" tabindex="0" role="button" data-liste="${k}"><text class="tt plus" data-u="${u0}" data-v="${.07+max*pas+h/2}">+ ${arr.length-max} autres : voir la liste complète</text></g>`;
   if(!arr.length)o+=`<text class="tc vide" data-u="${u0+.21}" data-v=".5">Rien à ce niveau</text>`;return o};
  const haut=k==='socle'?'#0e6a9c':k==='ref'?'rgba(255,255,255,.06)':'url(#verre)';
  let s=`<defs><pattern id="gr" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#acdfff" stroke-opacity=".08"/></pattern><linearGradient id="verre" x2="0" y2="1"><stop stop-color="#5fbde9" stop-opacity=".45"/><stop offset="1" stop-color="#1b79a9" stop-opacity=".12"/></linearGradient></defs><rect y="-100" width="780" height="740" fill="url(#gr)"/>`;
@@ -448,7 +457,7 @@ const art=()=>{const its=els(),fp=S.apres?fxPlan():[];
 /* ---------- inventaire lisible ---------- */
 const CATS={'Plugins':['plugin','plugins'],'Skills':['skill','skills'],'Agents':['agent','agents'],'Commandes':['commande','commandes'],'Connecteurs MCP':['connecteur','connecteurs'],'Instructions':['CLAUDE.md','CLAUDE.md'],'Réglages':['réglage','réglages'],'Garde-fous':['garde-fou','garde-fous'],'Autorisations':['règle','règles'],'Hooks':['hook','hooks']};
 const compte=xs=>{const n={};xs.filter(e=>e.id!=='git').forEach(e=>n[e.cat]=(n[e.cat]||0)+1);const b=Object.entries(n).map(([c,k])=>`${k} ${(CATS[c]||[c,c])[k>1?1:0]}`);
- let t=b[0]||'Rien ici';for(const x of b.slice(1)){if((t+', '+x).length>34){t+=', ...';break}t+=', '+x}return t};
+ let t=b[0]||'Rien ici';for(const x of b.slice(1)){if((t+', '+x).length>26){t+='...';break}t+=', '+x}return t};
 const MODES={'':'Demande avant chaque action sensible (mode normal)','default':'Demande avant chaque action sensible (mode normal)','acceptEdits':'Modifie les fichiers sans demander','plan':'Lit et propose un plan, sans rien modifier','bypassPermissions':'Ne demande jamais : toutes les permissions sont contournées','dontAsk':'Refuse tout ce qui n\'est pas autorisé d\'avance'};
 const ORDRE=['it','local','depot','poste'];
 const lieuR=r=>`${ORIG[r.origine]||r.origine} · ${r.fichier}`;
@@ -466,13 +475,14 @@ const inventaire=()=>{const sc=S.scan,xs=els().filter(e=>!e.absent),R=sc.reglage
   allow:regles('allow'),ask:regles('ask'),deny:R.flatMap(r=>r.deny.map(x=>({regle:x,ou:lieuR(r)}))),nThelio,
   hooks:R.flatMap(r=>r.hooks.map(h=>({...h,ou:lieuR(r)}))),env:R.flatMap(r=>r.env.map(v=>({v,ou:lieuR(r)}))),
   dossiers:R.flatMap(r=>r.dossiers.map(v=>({v,ou:lieuR(r)}))),ep:R.flatMap(r=>Object.entries(r.plugins).map(([id,on])=>({id,on,ou:lieuR(r)})))}};
+const nb=(n,un,plus)=>`${n||'aucun'} ${n>1?plus:un}`.replace(/^aucun règle/,'aucune règle');
 const tab=(cols,rows,vide)=>rows.length?`<table><thead><tr>${cols.map(c=>`<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td class="${c[2]&&r.w?'w':''}">${c[3]?'<code>'+esc(r[c[1]])+'</code>':esc(r[c[1]])}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<p class="vide">${esc(vide)}</p>`;
 const dInv=$('#dInv');
 const ouvrirInv=()=>{const v=inventaire(),sc=v.sc,dg=sc.diagnostic||{};const autres=v.deny.length-v.nThelio;
  dInv.innerHTML=`<div class="dh" style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><span class="eyebrow">Inventaire · lecture seule</span><h2 id="dI-t">Ce que Claude Code a et peut faire ici</h2><p><code>${esc(sc.lieu)}</code></p></div><button class="btn q s" type="button" id="fermeI">Fermer</button></div>
  <div class="db inv">
-  <div class="inv-bref"><p><b>${v.plugins.filter(p=>p.etat==='Actif').length} plugin(s) actif(s), ${v.outils.length} skill(s), agent(s) ou commande(s) hors plugins, ${v.conns.length} connecteur(s) MCP, ${v.instr.length} fichier(s) CLAUDE.md.</b></p>
-   <p>Par défaut : ${esc(v.mode.t)}. Sans demander : ${v.allow.length} règle(s). Toujours demander : ${v.ask.length}. Interdit : ${v.deny.length} règle(s)${v.nThelio?`, dont ${v.nThelio} de la liste Thélio`:''}. Hooks hors plugins : ${v.hooks.length}. Mode client : ${sc.mode_client?'actif':'absent'}.</p>
+  <div class="inv-bref"><p><b>${nb(v.plugins.length,'plugin','plugins')}${v.plugins.length?`, dont ${v.plugins.filter(p=>p.etat==='Actif').length} actif${v.plugins.filter(p=>p.etat==='Actif').length>1?'s':''}`:''} ; ${nb(v.outils.length,'skill, agent ou commande','skills, agents ou commandes')} hors plugins ; ${nb(v.conns.length,'connecteur MCP','connecteurs MCP')} ; ${nb(v.instr.length,'fichier CLAUDE.md','fichiers CLAUDE.md')}.</b></p>
+   <p>Par défaut : ${esc(v.mode.t)}. Autorisé sans demander : ${nb(v.allow.length,'règle','règles')}. Toujours demander : ${nb(v.ask.length,'règle','règles')}. Interdit : ${nb(v.deny.length,'règle','règles')}${v.nThelio?`, dont ${v.nThelio} de la liste Thélio`:''}. Hooks hors plugins : ${v.hooks.length}.${sc.mode_client?' Mode client Thélio (lecture seule chez le client) : actif.':''}</p>
    ${sc.installes_lus?'':`<p class="w">La liste des plugins n'a pas pu être lue (claude plugin list)${dg.liste_plugins?' : '+esc(dg.liste_plugins):''}. Les plugins ne sont donc pas affichés.</p>`}</div>
   <h3>Installé : plugins <small>${v.plugins.length}</small></h3>${tab([['Plugin','nom'],['Portée','ou'],['État','etat'],['Détail','det']],v.plugins,'Aucun plugin.')}
   <h3>Installé : skills, agents et commandes hors plugins <small>${v.outils.length}</small></h3>${tab([['Nom','nom'],['Origine','ou'],['Détail','det',0,1]],v.outils,'Aucun.')}
@@ -517,15 +527,16 @@ const scene=()=>{const n=ETAPES.length,e=$('#etat-scan'),scanne=S.etape>=0&&S.et
  $('#marche').disabled=!fini();$('#rescan').disabled=!fini();$('#inv').disabled=!fini();
  if(!S.plan.length)S.apres=false;
  $('#vActuel').setAttribute('aria-pressed',!S.apres);$('#vApres').setAttribute('aria-pressed',S.apres);$('#vApres').disabled=!fini()||!S.plan.length;
- const pc=fini()?100:S.etape<0?0:Math.round(Math.min(S.etape,n)/n*100);
- $('#scan').innerHTML=!scanne?'':`<div class="barre" role="progressbar" aria-label="Scan de la configuration" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></div>
-  <div class="lig"><span>Je lis : <code>${esc(ETAPES[Math.min(S.etape,n-1)]?.[1]||'')}</code></span><span>${pc} %</span></div><ul class="journal" aria-hidden="true">${S.log.slice(0,3).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
+ const pc=Math.round(progScan()*100);
+ if(!scanne)$('#scan').innerHTML='';else{if(!$('#scan .barre'))$('#scan').innerHTML=`<div class="barre" role="progressbar" aria-label="Scan de la configuration" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></div><div class="lig"><span>Je lis : <code id="scan-f"></code></span><span id="scan-pc">${pc} %</span></div><ul class="journal" aria-hidden="true"></ul>`;
+  $('#scan-f').textContent=ETAPES[Math.min(S.etape,n-1)]?.[1]||'';$('#scan .journal').innerHTML=S.log.slice(0,3).map(l=>`<li>${esc(l)}</li>`).join('')}
  $('#pied-g').textContent=S.ref?.nature==='poste'?'Lecture seule du poste':'Lecture seule du dossier';
  $('#pied-b').textContent=S.apres?'Aperçu : rien n\'est encore écrit':S.appliques?`${S.appliques} lot${S.appliques>1?'s':''} appliqué${S.appliques>1?'s':''} pendant cette session`:'Aucun fichier modifié'};
 
 /* ---------- inspecteur ---------- */
 const ETAT={ok:['ok','En ordre'],warn:['warn','Point à vérifier'],maj:['maj','Mise à jour'],info:['info','Info']};
-const statut=e=>prevu(e)?['ch','Dans le plan']:e.absent&&e.etat==='info'?['info','Absent']:S.scan&&S.scan.propositions===false&&!e.absent?['ok','En place']:ETAT[e.etat]||ETAT.info;
+const desactive=e=>(e.preuves.find(q=>q[0]==='Activé')||[])[1]==='Non';
+const statut=e=>prevu(e)||S.plan.some(p=>p.on&&p.on===e.plugin)?['ch','Dans le plan']:desactive(e)?['info','Désactivé']:e.sort&&!e.absent?['warn','Envoie hors du PC']:e.ecrit&&!e.absent?['warn','Peut écrire']:e.absent&&e.etat==='info'?['info','Absent']:S.scan&&S.scan.propositions===false&&!e.absent?['ok','En place']:ETAT[e.etat]||ETAT.info;
 const ligne=e=>{const [cl,lb]=statut(e);return `<li><button type="button" data-item="${esc(e.id)}"><span class="dot ${cl}" aria-hidden="true"></span><span><span class="t">${esc(e.titre)}</span><span class="o">${esc(ORIG[e.origine]||e.origine)} · ${esc(e.cat)}</span></span><span class="pill ${cl}">${lb}</span></button></li>`};
 const onglets=()=>{const el=$('#onglets');if(!fini()){el.innerHTML='';return}
  el.innerHTML=PL.map(p=>{const w=els().filter(e=>e.couche===p.k&&e.etat==='warn').length;const on=S.sel&&(S.sel.couche===p.k||(S.sel.k==='item'&&els().find(e=>e.id===S.sel.id)?.couche===p.k));
@@ -542,13 +553,13 @@ const insp=()=>{const el=$('#insp-c');onglets();
    <div class="acts">${c0?(pv?`<button class="btn p" type="button" data-retire="${esc(pv.k)}">Retirer du plan</button>`:`<button class="btn p" type="button" data-fix="${esc(c0.id)}">Préparer : ${esc(c0.libelle.charAt(0).toLowerCase()+c0.libelle.slice(1))}</button>`):''}${e.alt&&!pv?`<button class="btn w" type="button" data-fix="${esc(e.alt.id)}">${esc(e.alt.libelle)}</button>`:''}</div>
    ${pts.length?`<div class="suivant"><span>${pts.length} point${pts.length>1?'s':''} à vérifier</span><span><button class="btn q s" type="button" id="tous">Tous les points</button>${pts.length>1?'<button class="btn q s" type="button" id="suivantB">Point suivant</button>':''}</span></div>`:`<div class="suivant"><span></span><span><button class="btn q s" type="button" data-plaque="${p.k}">← ${esc(p.court)} : projet et PC</button><button class="btn q s" type="button" id="tous">Vue d'ensemble</button></span></div>`}
   </section></div>`;return}
- if(sel.k==='plaque'){const p=PL.find(x=>x.k===sel.couche),xs=its.filter(e=>e.couche===p.k&&e.id!=='git'),ad=S.apres?S.plan.filter(x=>x.add&&coucheArticle(BY[x.add])===p.k):[];
+ if(sel.k==='plaque'){const p=PL.find(x=>x.k===sel.couche),xs=its.filter(e=>e.couche===p.k&&e.id!=='git'),ad=S.plan.filter(x=>x.add&&coucheArticle(BY[x.add])===p.k);
   const la=xs.filter(e=>!e.absent||e.etat==='warn'),abs=xs.filter(e=>e.absent&&e.etat!=='warn');
-  const zone=(t,c,o)=>{const r=la.filter(e=>o.includes(e.origine));return `<section class="zone ${o[0]}"><div class="zt"><span class="eyebrow">${t} · ${r.length}</span><span class="note">${c}</span></div>${r.length?`<ul class="items">${r.map(ligne).join('')}</ul>`:'<p class="note" style="margin:0">Rien à ce niveau.</p>'}</section>`};
+  const ajZ=o=>ad.filter(x=>o.includes(x.portee)).map(x=>`<li><button type="button" data-retire="${esc(x.k)}"><span class="dot ch" aria-hidden="true"></span><span><span class="t">+ ${esc(BY[x.add].nom)}</span><span class="o">Ajout prévu · ${esc(PORTEE[x.portee].t)}</span></span><span class="pill ch">Retirer</span></button></li>`).join('');
+  const zone=(t,c,o)=>{const r=la.filter(e=>o.includes(e.origine)),a=ajZ(o);return `<section class="zone ${o[0]}"><div class="zt"><span class="eyebrow">${t} · ${r.length}</span><span class="note">${c}</span></div>${r.length||a?`<ul class="items">${r.map(ligne).join('')}${a}</ul>`:'<p class="note" style="margin:0">Rien à ce niveau.</p>'}</section>`};
   el.innerHTML=`<div class="h"><span class="eyebrow">${p.n} / Couche</span><h2 id="i-t">${esc(p.t)}</h2><p>${la.length} élément${la.length>1?'s':''} en place${S.zoom?'':' · clique la couche dans le schéma pour zoomer'}</p></div><div class="b">
   ${zone('Ce projet','S\'applique quand Claude travaille dans ce dossier.',PROJET)}${zone('Tout le PC','S\'applique à tous tes projets sur ce PC.',['poste','it'])}
   ${abs.length?`<section><details class="abs"><summary>Fichiers cherchés mais absents · ${abs.length}</summary><ul class="items">${abs.map(ligne).join('')}</ul></details></section>`:''}
-  ${ad.length?`<section><span class="eyebrow">Ajouts prévus</span><ul class="items">${ad.map(x=>`<li><button type="button" data-retire="${esc(x.k)}"><span class="dot ch" aria-hidden="true"></span><span><span class="t">${esc(BY[x.add].nom)}</span><span class="o">Marketplace thelio · ${esc(PORTEE[x.portee].t)}</span></span><span class="pill ch">Retirer</span></button></li>`).join('')}</ul></section>`:''}
   ${p.k==='outils'||p.k==='conn'?`<section><button class="btn" type="button" id="marche2" data-fam="${p.k==='conn'?'Connecteurs MCP':''}">${p.k==='conn'?'Ajouter un connecteur':'Ajouter un outil'}</button></section>`:''}</div>`;return}
  const w=points();
  el.innerHTML=`<div class="h"><span class="eyebrow">Inspecteur</span><h2 id="i-t">Vue d'ensemble</h2><p><code>${esc(S.ref.dossier||'~/.claude')}</code></p></div><div class="b">
@@ -568,15 +579,15 @@ const plan=()=>{const el=$('#plan');if(!fini()){el.hidden=true;return}el.hidden=
  ${ps.length>1?`<span class="mix">${ps.length} portées : ${ps.map(p=>PORTEE[p].court.toLowerCase()).join(', ')}. Elles s'appliquent en lots séparés.</span>`:''}
  <button class="btn p" type="button" id="voirPlan" ${S.plan.length?'':'disabled'}>Vérifier le plan</button></div>`};
 const dPlan=$('#dPlan');let APERCUS={},EN_COURS=null;
-const lotDe=p=>({portee:p,corrections:S.plan.filter(x=>x.portee===p&&x.corr).map(x=>x.k),ajouts:S.plan.filter(x=>x.portee===p&&x.add).map(x=>x.add)});
+const lotDe=p=>({portee:p,corrections:S.plan.filter(x=>x.portee===p&&x.corr).map(x=>x.k),ajouts:S.plan.filter(x=>x.portee===p&&x.add).map(x=>x.add),activer:S.plan.filter(x=>x.portee===p&&x.on).map(x=>x.on)});
 const ouvrirPlan=async()=>{APERCUS={};renderPlan();dPlan.showModal();
  for(const p of [...new Set(S.plan.map(x=>x.portee))]){try{APERCUS[p]=await api('apercu',lotDe(p))}catch(e){APERCUS[p]={erreur:(e.erreurs||[e.erreur]).join(' ; ')}}renderPlan()}};
 const diffHtml=l=>`<span class="${l.startsWith('+')?'p':l.startsWith('-')?'m':l.startsWith('@@')?'r':'c'}">${esc(l)}</span>`;
 const renderPlan=()=>{const lots=['depot','local','poste'].map(p=>[p,S.plan.filter(x=>x.portee===p)]).filter(([,xs])=>xs.length);
- dPlan.innerHTML=`<div class="dh" style="display:flex;justify-content:space-between;gap:12px"><div><span class="eyebrow">Plan de changements</span><h2 id="dP-t">Vérifier avant d'appliquer</h2><p>Un lot par portée, chacun avec son bouton. Le diff est calculé sur tes fichiers actuels.</p></div><button class="btn q" type="button" id="fermeP" ${EN_COURS?'disabled':''}>Fermer</button></div><div class="db">
- ${lots.length>1?`<p class="encadre" style="margin:0 0 14px;border-color:var(--warn)"><b style="color:var(--warn)">Ce plan touche ${lots.length} portées différentes.</b>${lots.some(([p])=>p==='poste')?'Le lot « Tout mon poste » change le comportement de Claude dans tous tes dossiers, pas seulement ici.':''}</p>`:''}
+ dPlan.innerHTML=`<div class="dh" style="display:flex;justify-content:space-between;gap:12px"><div><span class="eyebrow">Plan de changements</span><h2 id="dP-t">Vérifier avant d'appliquer</h2><p>Un lot par portée, chacun avec son bouton. Pour chaque lot : les fichiers modifiés (diff calculé sur tes fichiers actuels) et les commandes claude lancées, dans l'ordre. Rien n'est écrit avant « Appliquer ».</p>${/#(?!main$)[^#]+$/.test(D.source||'')?`<p class="encadre" style="margin:8px 0 0"><b>Source de la marketplace : <code>${esc(D.source)}</code></b>C'est une branche de travail, pas la version publiée (#main). Les outils viennent de cette branche.</p>`:''}</div><button class="btn q" type="button" id="fermeP" ${EN_COURS?'disabled':''}>Fermer</button></div><div class="db">
+ ${lots.length>1?`<p class="encadre" style="margin:0 0 14px;border-color:var(--warn)"><b style="color:var(--warn)">Ce plan touche ${lots.length} portées différentes.</b>${lots.some(([p])=>p==='poste')?'Le lot « Tout le PC » change le comportement de Claude dans tous tes dossiers, pas seulement ici.':''}</p>`:''}
  ${lots.map(([p,xs])=>{const P=PORTEE[p],a=APERCUS[p],r=EN_COURS?.p===p?EN_COURS:null;return `<div class="lot ${p}"><div class="lh"><span><b>${esc(P.t)}</b><small>${esc(P.c)}</small></span><code>--scope ${P.cl}</code></div>
-  <table><thead><tr><th>Action</th><th>Fichier</th><th>Effet</th></tr></thead><tbody>${xs.map(x=>`<tr><td>${esc(x.libelle)}</td><td><code>${esc(x.fichier)}</code></td><td>${esc(x.corr?x.corr.effet:(BY[x.add].ecrit?'Nouvel outil, peut écrire hors du poste':'Nouvel outil disponible'))}</td></tr>`).join('')}</tbody></table>
+  <table><thead><tr><th>Action</th><th>Fichier</th><th>Effet</th></tr></thead><tbody>${xs.map(x=>`<tr><td>${esc(x.libelle)}</td><td><code>${esc(x.fichier)}</code></td><td>${esc(x.corr?x.corr.effet:x.on?'Outil déjà installé, chargé à nouveau':(BY[x.add].ecrit?'Nouvel outil, peut écrire hors du PC':'Nouvel outil disponible'))}</td></tr>`).join('')}</tbody></table>
   <div style="padding:4px 14px 8px">${!a?'<p class="note">Calcul du diff...</p>':a.erreur?`<p class="alerte" style="color:var(--warn)">${esc(a.erreur)}</p>`:`${a.fichiers.map(f=>`<p class="note" style="margin:8px 0 2px"><code>${esc(f.fichier)}</code>${f.nouveau?' (nouveau fichier)':''}${f.inchange?' : déjà à jour':''}</p>${f.erreur?`<p class="alerte">${esc(f.erreur)}</p>`:f.diff.length?`<div class="diff">${f.diff.map(diffHtml).join('\n')}</div>`:''}`).join('')}${a.commandes.length?`<p class="note" style="margin:8px 0 2px">Commandes lancées, dans l'ordre</p><div class="diff">${a.commandes.map(c=>esc(c.ligne)).join('\n')}</div>`:''}${a.claude?'':'<p class="alerte">Commande claude introuvable : les commandes de ce lot échoueront.</p>'}`}</div>
   ${r?`<ul class="items" style="padding:0 14px 10px">${r.resultats.map(x=>`<li style="font-size:13.5px">${x.ok?'✓':x.non_lance?'·':'✗'} <b>${esc(x.libelle)}</b> <span class="note">${esc(x.message)}</span></li>`).join('')}</ul>`:''}
   <div class="lf">${p==='depot'?'<span class="note">Après application : relis le diff Git et pousse dans une MR.</span>':''}<button class="btn p" type="button" data-lot="${p}" ${EN_COURS||!a||a.erreur?'disabled':''}>${r?'Application...':`Appliquer ce lot (${xs.length})`}</button></div></div>`}).join('')||'<p class="note">Plan vide.</p>'}</div>`};
@@ -593,23 +604,24 @@ dPlan.addEventListener('cancel',e=>{if(EN_COURS)e.preventDefault()});
 
 /* ---------- marketplace ---------- */
 const dM=$('#dMarche');
-const renderM=()=>{const q=S.q.trim().toLowerCase(),deja=installes();const l=D.catalogue.filter(a=>a.type!=='r-et-d'&&!a.impose&&(!S.fam||a.categorie_libelle===S.fam)&&(!q||(a.nom+' '+a.description+' '+a.editeur).toLowerCase().includes(q)));
+const renderM=()=>{const q=S.q.trim().toLowerCase(),deja=installes(),off=new Set(els().filter(e=>e.plugin&&desactive(e)).map(e=>e.plugin));const l=D.catalogue.filter(a=>a.type!=='r-et-d'&&!a.impose&&(!S.fam||a.categorie_libelle===S.fam)&&(!q||(a.nom+' '+a.description+' '+a.editeur).toLowerCase().includes(q)));
  const pris=id=>S.plan.some(x=>x.add===id);const fams=[...new Set(D.catalogue.filter(a=>a.type!=='r-et-d'&&!a.impose).map(a=>a.categorie_libelle))];const git=S.ref.nature==='git',poste=S.ref.nature==='poste';
  const kits=KITS.map(k=>({...k,p:k.p.filter(id=>BY[id])}));
- dM.innerHTML=`<div class="dh" style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><span class="eyebrow">Marketplace thelio</span><h2 id="dM-t">Compléter la configuration</h2><p>Ce que tu ajoutes va dans le plan et apparaît en blanc, avec son nom, dans la vue « Après changements ».</p></div><button class="btn q" type="button" id="fermeM">Fermer</button></div>
- <div class="db">${poste?'':`<div class="mbarre"><span class="eyebrow">Les ajouts sont pour</span><div class="seg" role="radiogroup" aria-label="Portée des ajouts"><label><input type="radio" name="pa" value="local" ${S.pourAjout==='local'?'checked':''}> Moi, ce dossier</label>${git?`<label><input type="radio" name="pa" value="depot" ${S.pourAjout==='depot'?'checked':''}> L'équipe, ce dépôt</label>`:''}<label><input type="radio" name="pa" value="poste" ${S.pourAjout==='poste'?'checked':''}> Tout mon poste</label></div></div>`}
+ dM.innerHTML=`<div class="dh" style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><span class="eyebrow">Marketplace thelio</span><h2 id="dM-t">Compléter la configuration</h2><p>Ce que tu ajoutes va dans le plan et apparaît en blanc, avec son nom, dans la vue « Après changements ». En rouge : l'outil peut modifier des fichiers ou des services hors de ton PC (Git distant, base de données, cloud).</p></div><button class="btn q" type="button" id="fermeM">Fermer</button></div>
+ <div class="db">${poste?'':`<div class="mbarre"><span class="eyebrow">Les ajouts sont pour</span><div class="seg" role="radiogroup" aria-label="Portée des ajouts"><label><input type="radio" name="pa" value="local" ${S.pourAjout==='local'?'checked':''}> Ce projet, pour moi</label>${git?`<label><input type="radio" name="pa" value="depot" ${S.pourAjout==='depot'?'checked':''}> Ce projet, pour l'équipe</label>`:''}<label><input type="radio" name="pa" value="poste" ${S.pourAjout==='poste'?'checked':''}> Tout le PC</label></div></div>`}
  ${!S.q&&!S.fam?`<div class="kits">${kits.map(k=>{const reste=k.p.filter(id=>!deja.has(id)&&!pris(id));const fix=(k.fix||[]).filter(f=>corr(f)&&!S.plan.some(x=>x.k===f));return `<div class="kit"><b>${esc(k.t)}</b><p>${esc(k.d)}</p><span class="note">${reste.length||fix.length?(reste.length+' outil'+(reste.length>1?'s':'')+' à ajouter'+(fix.length?', plus le mode client':'')):'Déjà en place ou dans le plan'}</span><button class="btn s" type="button" data-kit="${k.id}" ${reste.length||fix.length?'':'disabled'}>Ajouter au plan</button></div>`}).join('')}</div>`:''}
  <div class="mbarre"><input type="search" id="q" value="${esc(S.q)}" placeholder="dbt, Power BI, Snowflake, revue de PR..." aria-label="Rechercher"><span class="note" role="status">${l.length} résultat${l.length>1?'s':''}</span></div>
  <div class="fams" role="group" aria-label="Familles"><button type="button" data-fam="" aria-pressed="${!S.fam}">Tout</button>${fams.map(f=>`<button type="button" data-fam="${esc(f)}" aria-pressed="${S.fam===f}">${esc(f)}</button>`).join('')}</div>
- <div class="cartes">${l.map(a=>`<div class="carte ${deja.has(a.id)?'deja':''}"><div class="l1"><b>${esc(a.nom)}</b></div><p>${esc(a.description)}</p><span class="m">${esc(a.editeur||'')}${a.editeur?' · ':''}${esc(a.version)}${a.ecrit?' · <span class="w">peut écrire</span>':''}${a.config.some(c=>c.sensible)?' · secret à saisir dans Claude Code':''}</span>${deja.has(a.id)?'<span class="pill ok" style="align-self:flex-start">Déjà installé</span>':`<button class="btn s ${pris(a.id)?'p':''}" type="button" data-add="${esc(a.id)}" aria-pressed="${pris(a.id)}">${pris(a.id)?'Dans le plan ✓':'Ajouter au plan'}</button>`}</div>`).join('')||'<p class="note">Rien ne correspond.</p>'}</div></div>
+ <div class="cartes">${l.map(a=>`<div class="carte ${deja.has(a.id)?'deja':''}"><div class="l1"><b>${esc(a.nom)}</b></div><p>${esc(a.description)}</p><span class="m">${esc(a.editeur||'')}${a.editeur?' · ':''}${esc(a.version)}${a.ecrit?' · <span class="w" title="Peut modifier des fichiers ou des services hors de ton PC (Git distant, base de données, cloud)">peut écrire hors du PC</span>':''}${a.config.some(c=>c.sensible)?' · secret à saisir dans Claude Code':''}</span>${off.has(a.id)?`<span class="note">Installé mais désactivé</span><button class="btn s ${S.plan.some(x=>x.on===a.id)?'p':''}" type="button" data-on="${esc(a.id)}">${S.plan.some(x=>x.on===a.id)?'Activation dans le plan ✓':'Activer pour ce projet'}</button>`:deja.has(a.id)?'<span class="pill ok" style="align-self:flex-start">Déjà installé et actif</span>':`<button class="btn s ${pris(a.id)?'p':''}" type="button" data-add="${esc(a.id)}" aria-pressed="${pris(a.id)}">${pris(a.id)?'Dans le plan ✓':'Ajouter au plan'}</button>`}</div>`).join('')||'<p class="note">Rien ne correspond.</p>'}</div></div>
  <div class="df"><span class="note" style="flex:1;align-self:center">${S.plan.length} action${S.plan.length>1?'s':''} dans le plan</span><button class="btn p" type="button" id="finM">Voir l'effet sur le schéma</button></div>`};
 const ouvrirM=fam=>{S.fam=fam||'';S.q='';renderM();dM.showModal();setTimeout(()=>$('#q')?.focus(),30)};
 dM.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;const p=e.target.selectionStart;renderM();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
 dM.addEventListener('change',e=>{if(e.target.name==='pa')S.pourAjout=e.target.value});
 dM.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='fermeM'){dM.close();return}
- if(b.id==='finM'){if(S.plan.length)S.apres=true;dM.close();return}
+ if(b.id==='finM'){if(S.plan.length){S.apres=true;const d=[...S.plan].reverse().find(x=>x.add||x.on);if(d){const k=d.add?coucheArticle(BY[d.add]):(els().find(e=>e.plugin===d.on)||{}).couche;if(k){S.zoom=k;S.sel={k:'plaque',couche:k}}}}dM.close();rendre();return}
  if(b.dataset.fam!==undefined){S.fam=b.dataset.fam;renderM();dM.querySelector(`[data-fam="${CSS.escape(S.fam)}"]`)?.focus();return}
+ if(b.dataset.on){const id=b.dataset.on;if(S.plan.some(x=>x.on===id))S.plan=S.plan.filter(x=>x.on!==id);else{const portee=S.ref.nature==='poste'?'poste':S.pourAjout;S.plan.push({k:'on:'+id,on:id,libelle:'Activer '+(BY[id]?.nom||id),portee,fichier:portee==='poste'?'~/.claude/settings.json':portee==='depot'?'.claude/settings.json':'.claude/settings.local.json'})}renderM();dM.querySelector(`[data-on="${CSS.escape(id)}"]`)?.focus();rendre();return}
  if(b.dataset.add){const id=b.dataset.add;if(S.plan.some(x=>x.add===id))S.plan=S.plan.filter(x=>x.add!==id);else ajouterOutil(id);renderM();dM.querySelector(`[data-add="${CSS.escape(id)}"]`)?.focus();rendre();return}
  if(b.dataset.kit){const k=KITS.find(x=>x.id===b.dataset.kit),deja=installes();const pour=k.pour&&S.ref.nature==='git'?k.pour:null;k.p.forEach(id=>{if(BY[id]&&!deja.has(id))ajouterOutil(id,pour)});(k.fix||[]).forEach(f=>{if(corr(f))ajouterCorr(f)});renderM();rendre();say('Kit ajouté au plan.')}});
 dM.addEventListener('close',()=>{rendre();$('#marche').focus()});
@@ -617,7 +629,7 @@ dM.addEventListener('close',()=>{rendre();$('#marche').focus()});
 /* ---------- rendu et événements ---------- */
 const rendre=()=>{art();scene();insp();plan()};
 const voir=sel=>{S.sel=sel;rendre();$('#insp').scrollTop=0;if(etroit.matches&&fini())$('#insp').scrollIntoView({block:'start'});$('#insp').focus({preventScroll:etroit.matches})};
-document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-plaque],[data-item]');if(!b||b.closest('dialog'))return;
+document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-plaque],[data-item],[data-liste],#art [data-retire]');if(!b||b.closest('dialog'))return;
  if(b.id==='changer'){ouvrirRef();return}
  if(b.id==='rescan'){scanner();return}
  if(b.id==='marche'){ouvrirM();return}
@@ -633,9 +645,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
  if(b.dataset.fix){ajouterCorr(b.dataset.fix);S.apres=true;rendre();$('#insp').focus();return}
  if(b.dataset.retire){S.plan=S.plan.filter(x=>x.k!==b.dataset.retire);rendre();say('Retiré du plan.');return}
  if(b.dataset.plaque){if(!fini())return;const k=b.dataset.plaque;const dans=!!b.closest('#art');S.zoom=dans&&S.zoom===k?null:k;voir({k:'plaque',couche:k});say(S.zoom?'Zoom sur la couche '+PL.find(x=>x.k===k).t+' : ce projet à gauche, tout le PC à droite.':'Toutes les couches.');return}
+ if(b.dataset.liste){S.sel={k:'plaque',couche:b.dataset.liste};rendre();$('#insp').scrollIntoView({block:'nearest'});say('Liste complète de la couche dans le panneau.');return}
  if(b.id==='dezoom'){S.zoom=null;rendre();say('Toutes les couches.');return}
  if(b.dataset.item){voir({k:'item',id:b.dataset.item});return}});
-$('#art').addEventListener('keydown',e=>{const g=e.target.closest('[data-plaque],[data-item]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+$('#art').addEventListener('keydown',e=>{const g=e.target.closest('[data-plaque],[data-item],[data-liste],[data-retire]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 $('#onglets').addEventListener('keydown',e=>{const t=[...$('#onglets').children],i=t.indexOf(document.activeElement);if(i<0)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const n=t[(i+(e.key==='ArrowRight'?1:t.length-1))%t.length];n.click();setTimeout(()=>$('#onglets').querySelector(`[data-plaque="${n.dataset.plaque}"]`)?.focus(),0)}});
 if(reduit)$('#pause').hidden=true;
 rendre();requestAnimationFrame(boucle);
