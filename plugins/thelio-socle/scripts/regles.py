@@ -370,7 +370,14 @@ def textes_ecrits(outil: str, entree: dict) -> list[str]:
         return [str(e.get("new_string", "")) for e in entree.get("edits", []) if isinstance(e, dict)]
     if outil == "NotebookEdit":
         return [str(entree.get("new_source", ""))]
+    if outil == "apply_patch":
+        return [lignes_ajoutees(str(entree.get("command") or entree.get("input") or ""))]
     return []
+
+
+def lignes_ajoutees(patch: str) -> str:
+    """Codex apply_patch : seules les lignes ajoutées (« + ») sont écrites."""
+    return "\n".join(l[1:] for l in patch.splitlines() if l.startswith("+") and not l.startswith("+++"))
 
 
 # ------------------------------------------------------------------- MCP
@@ -416,7 +423,7 @@ def evaluer(outil: str, entree: dict, mode: str = "dev") -> Optional[Decision]:
         if fichier_secret(str(entree.get("file_path", ""))):
             return refus("K1")
         return None
-    if outil in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
+    if outil in ("Write", "Edit", "MultiEdit", "NotebookEdit", "apply_patch"):
         if any(contient_secret(t) for t in textes_ecrits(outil, entree)):
             return refus("K2")
         return None
@@ -440,7 +447,7 @@ def mode_courant(cwd: str, environ: Optional[dict] = None) -> str:
         chemin = os.path.join(cwd, ".claude", "thelio.json")
         try:
             import json
-            with open(chemin, encoding="utf-8") as f:
+            with open(chemin, encoding="utf-8-sig") as f:
                 if str(json.load(f).get("mode", "")).lower() == "client":
                     return "client"
         except (OSError, ValueError, AttributeError):

@@ -4,14 +4,21 @@
     "name": "Thélio"
   },
   "metadata": {
-    "description": "Marketplace Claude Code de Thélio : socle imposé, sélection d'outils généraux et packs par stack, activables par mission."
+    "description": "Marketplace Claude Code de Thélio : la console (plugin thelio), le socle de garde-fous optionnel, une sélection d'outils généraux et des packs par stack, activables par mission."
   },
   "plugins": [
     {
+      "name": "thelio",
+      "source": "./plugins/thelio",
+      "version": "0.5.0",
+      "description": "Console Thélio : scan de la configuration Claude Code (projet et PC), schéma par couches, inventaire et marketplace. Aucun hook ni garde-fou.",
+      "category": "console"
+    },
+    {
       "name": "thelio-socle",
       "source": "./plugins/thelio-socle",
-      "version": "0.3.0",
-      "description": "Garde-fous Thélio : garde PreToolUse, anonymisation en alerte, liste de refus, normes, boutique d'installation.",
+      "version": "0.6.0",
+      "description": "Garde-fous Thélio, optionnels : garde PreToolUse, anonymisation, liste de refus, skill normes-thelio.",
       "category": "socle"
     },
     {

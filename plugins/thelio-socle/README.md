@@ -1,6 +1,6 @@
 # thelio-socle
 
-Garde-fous Thélio pour Claude Code, imposés à tous les consultants. Deux couches qui
+Garde-fous Thélio pour Claude Code, optionnels : ils s'ajoutent depuis la console (`/thelio:console`) ou à la main. Deux couches qui
 échouent en sens opposés, plus une alerte d'anonymisation.
 
 | Couche | Fichier | Si elle plante |
@@ -52,7 +52,9 @@ Activé par `THELIO_MODE=client`, ou par un fichier `.claude/thelio.json` du pro
 
 Avant `WebFetch`, `WebSearch` et tout outil MCP, le hook cherche des noms de clients et
 des identifiants (email, IBAN, NIR, SIRET, téléphone, clés d'API). Il affiche une alerte
-sans recopier la valeur. `THELIO_ANONYMISATION=demander` demande une confirmation.
+sans recopier la valeur. Un nom de client demande une confirmation avant l'envoi ; les
+autres identifiants alertent sans bloquer. `THELIO_ANONYMISATION=demander` demande une
+confirmation pour tout, `THELIO_ANONYMISATION=alerte` n'en demande jamais.
 
 Les noms de clients viennent d'un fichier local, hors dépôt : `THELIO_CLIENTS_FICHIER`,
 sinon `~/.thelio/clients.txt` (un nom par ligne). Aucun nom de client dans ce dépôt.
@@ -71,22 +73,26 @@ modèle pour sa revue, et ses hooks s'appuient sur `bash` (Git Bash sous Windows
 - La détection de production repose sur les mots `prod`, `prd`, `production` dans la
   commande : une cible de prod nommée autrement n'est pas reconnue.
 - `git push` sans argument depuis `main` n'est pas reconnu (la branche courante n'est pas lue).
-- L'anonymisation ne fait qu'alerter, ne lit pas les réponses des outils, et ne connaît
+- L'anonymisation ne bloque jamais seule (alerte, ou confirmation pour un nom de client), ne lit pas les réponses des outils, et ne connaît
   que les noms listés dans le fichier local.
 - Un mod installé par l'utilisateur peut contourner les hooks de plugin. Seul
   `allowManagedModsOnly` dans les réglages gérés ferme cette porte.
 - La correspondance de la liste de refus est faite par Claude Code ; nos tests l'approchent
   par préfixe et ne remplacent pas un essai réel.
 
-## Boutique d'installation
+## Console
 
-`boutique/serveur.py` sert une page locale (127.0.0.1, jeton à usage unique, arrêt après
-30 minutes d'inactivité) pour choisir et installer les éléments de la marketplace.
+La console n'est plus dans le socle : elle est dans le plugin léger `thelio`
+(`/thelio:console`, voir [`plugins/thelio/README.md`](../thelio/README.md)). Le socle est
+désormais optionnel : il s'ajoute depuis la console, comme les autres plugins.
 
-- S'ouvre une seule fois, au premier démarrage de Claude Code après l'installation du socle
-  (hook `SessionStart`, repère dans `CLAUDE_PLUGIN_DATA`). `THELIO_BOUTIQUE=non` la coupe.
-- Se rouvre avec `/thelio-socle:boutique`.
-- Rien n'est écrit avant le clic sur « Installer ». Chaque fichier de réglages existant est
-  copié en `.bak`. Les secrets des connecteurs se saisissent dans Claude Code, jamais ici.
-- Limite : en portée dépôt ou dossier, la configuration d'un connecteur ne s'applique que si
-  le dossier a déjà été déclaré de confiance dans Claude Code.
+## Codex
+
+- Installation : `codex plugin marketplace add ThelioRepos/claude-marketplace-thelio`, puis
+  `codex plugin add thelio-socle@thelio`.
+- Les hooks de plugin doivent être relus et approuvés une fois dans Codex (`/hooks` en CLI,
+  Settings > Hooks dans l'app) avant de s'exécuter.
+- Seul le socle est proposé dans Codex (manifeste `.codex-plugin/plugin.json` : skill
+  normes-thelio, garde et alerte d'anonymisation via `hooks/hooks.codex.json`). Ni la
+  boutique ni la liste de refus (`permissions.deny`, propre à Claude Code) n'y sont
+  disponibles.

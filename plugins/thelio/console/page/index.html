@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Console Thélio</title>
+<link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE poste de contrôle calme et précis : chaque affirmation a sa preuve, chaque bouton dit ce qu'il touche
+   IDEA un radar au scan, un poste de travail après : on comprend l'état, puis on compare Actuel et Après avant d'appliquer
+   PICTURE l'empilement isométrique qui tourne lentement sur lui-même, se compacte après le scan et montre les changements prévus
+   COLOUR scène marine #0b2233, bleu #5DB3E6 pour l'action, blanc réservé aux ajouts prévus, corail #F28B7C pour impact à vérifier, vert #62C49A pour en ordre
+   TYPE Poppins pour lire, mono en capitales espacées pour les étiquettes et les chemins
+   LAYOUT barre haute (référentiel, marketplace, relancer) ; scène et inspecteur côte à côte ; plan par portée en bas ; en demi-fenêtre, onglets de couches au-dessus de l'inspecteur */
+:root{color-scheme:light dark;
+--bg:light-dark(#EEF4F8,#0a1620);--surf:light-dark(#ffffff,#122230);--surf2:light-dark(#EAF3F9,#18303f);--ink:light-dark(#1d2a33,#E8EEF2);--mut:light-dark(#55656f,#A9B8C3);
+--rule:light-dark(#D7E2EA,#24394a);--navy:light-dark(#084C73,#8CCBF0);--act:light-dark(#0f5f8e,#5DB3E6);--onact:light-dark(#ffffff,#0a1620);
+--warn:light-dark(#A93A2A,#F28B7C);--warnbg:light-dark(#fdeeea,#3a1d18);--ok:light-dark(#0B7A53,#62C49A);--okbg:light-dark(#e3f4ec,#12382a);--infobg:light-dark(#e8f2f9,#16324a);
+--stage:#0b2233;--focus:light-dark(#166FA3,#8CCBF0);--mono:Consolas,"Cascadia Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 Poppins,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+code,.mono{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:6px 16px;border-radius:7px;border:1.5px solid var(--rule);background:var(--surf);color:var(--ink);font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--act)}
+.btn.p{background:var(--act);border-color:var(--act);color:var(--onact)}
+.btn.q{border-color:transparent;background:transparent;padding:6px 8px;color:var(--act)}
+.btn.s{min-height:36px;padding:3px 12px;font-size:14px}
+.btn.w{color:var(--warn)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+/* barre haute */
+.top{background:var(--surf);border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:5}
+.top .in{display:flex;align-items:center;gap:16px;min-height:68px;padding:0 24px;flex-wrap:wrap;max-width:1560px;margin:0 auto}
+.top img{height:30px;background:#fff;border-radius:4px;padding:3px 6px}
+.top .nom{font-weight:700;font-size:20px;color:var(--navy);padding-left:16px;border-left:1px solid var(--rule)}
+.chip{flex:1;display:flex;align-items:center;gap:14px;background:var(--surf2);border:1px solid var(--rule);border-radius:8px;padding:4px 4px 4px 14px;max-width:640px;margin:0 auto}
+.chip .eyebrow{white-space:nowrap}
+.chip code{flex:1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .nat{font-size:12px;font-weight:600;color:var(--navy);white-space:nowrap}
+.top .droite{display:flex;gap:10px}
+/* grille */
+.grille{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:20px;padding:22px 24px 150px;max-width:1560px;margin:0 auto;align-items:start}
+.scene{background:var(--stage);color:#fff;border-radius:16px;overflow:hidden;position:relative}
+.scene .tete{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:22px 28px 6px;flex-wrap:wrap}
+.scene .eyebrow{color:#8fd0b6}
+.scene .eyebrow .pt{display:inline-block;width:8px;height:8px;border-radius:50%;background:#62C49A;margin-right:8px;vertical-align:1px}
+.scene .eyebrow.lit{color:#a8d7f0}.scene .eyebrow.lit .pt{background:#a8d7f0;animation:clig 1s steps(2) infinite}
+.scene h1{font-size:clamp(26px,2.6vw,36px);margin:4px 0 0;letter-spacing:-.01em;line-height:1.1}
+.bascule{display:flex;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:4px}
+.bascule button{all:unset;cursor:pointer;padding:7px 16px;border-radius:7px;font-weight:600;font-size:14.5px;color:#dcebf5}
+.bascule button[aria-pressed=true]{background:#cdeeff;color:#06263a}
+.bascule button:focus-visible{outline:3px solid #8CCBF0}
+.bascule button:disabled{opacity:.4;cursor:not-allowed}
+.dessin{position:relative}
+.art{width:100%;height:clamp(300px,calc(100vh - 400px),620px);display:block}
+#dInv .db{max-height:calc(100vh - 230px);overflow:auto}
+.inv-bref{background:var(--surf2);border:1px solid var(--rule);border-radius:10px;padding:12px 16px;margin:0 0 6px}
+.inv-bref p{margin:2px 0}
+.inv h3{font-size:16px;margin:18px 0 6px;display:flex;gap:8px;align-items:baseline}
+.inv h3 small{font-weight:400;color:var(--mut);font-size:13px}
+.inv table{width:100%;border-collapse:collapse;font-size:13.5px}
+.inv th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;border-bottom:1px solid var(--rule)}
+.inv td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top;overflow-wrap:anywhere}
+.inv td code{font-size:12.5px}
+.inv .vide{color:var(--mut);font-size:13.5px;margin:0}
+.inv .w{color:var(--warn);font-weight:600}
+.art text{font-family:Poppins,"Segoe UI",sans-serif;fill:#fff;font-size:17px;font-weight:600}
+.art text.ey{font-family:Consolas,ui-monospace,monospace;font-size:12.5px;letter-spacing:.06em;fill:#a8d7f0;font-weight:600}
+.art text.w{fill:#ffc2b6}
+.art text.tl{font-size:12.5px;font-weight:600;paint-order:stroke;stroke:#0b2233;stroke-width:4px;stroke-linejoin:round}
+.art text.tl.ret{fill:#ffc2b6}.art text.tl.dr{fill:#9ee6c4}
+.art .plate{cursor:pointer;transition:opacity .5s}
+.art .plate .face{transition:fill .5s,stroke .3s}
+.art .plate:hover .face,.art .plate:focus-visible .face,.art .plate.sel .face{stroke:#fff;stroke-width:2.6}
+.art .plate:focus-visible{outline:none}
+.art .plate.attente{opacity:.25}
+.art .plate.encours .face{stroke:#fff;stroke-width:2.6;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{stroke-opacity:.3}}
+@keyframes clig{50%{opacity:.2}}
+
+@keyframes tour{to{transform:rotate(360deg)}}
+
+@keyframes balaye{from{transform:translateY(30px)}to{transform:translateY(470px)}}
+@media (prefers-reduced-motion:reduce){.art .plate.encours .face{animation:none}}
+.pause{position:absolute;right:16px;bottom:10px;all:unset;cursor:pointer;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#a8d7f0;padding:6px 8px;border-radius:6px;right:20px;bottom:8px;position:absolute}
+.dezoom{right:auto;left:20px;bottom:auto;top:6px;font-size:12.5px;color:#fff;background:rgba(168,215,240,.16)}
+.art .zl{cursor:pointer}.art .zl:hover .tuile,.art .zl:focus-visible .tuile{stroke:#fff;stroke-opacity:1;stroke-width:2.4}.art .zl:focus-visible{outline:none}
+.art text.tt{font-size:13.5px;font-weight:600;fill:#fff;pointer-events:none}.art text.tt.sombre,.art text.tr.sombre{fill:#084C73}.art text.tt.plus{pointer-events:auto;text-decoration:underline;font-weight:400;fill:#a8d7f0;font-size:12.5px}.art text.tr{font-size:11.5px;fill:#d6ecf8;text-anchor:end;pointer-events:none}.art text.tc{text-anchor:middle}.art text.zsous{font-size:12px;fill:#a8d7f0}.art text.vide{font-size:13px;fill:#a8d7f0}
+.art text.zh{font-family:Consolas,ui-monospace,monospace;font-size:13px;letter-spacing:.06em;fill:#a8d7f0;font-weight:600}
+.art text.n{font-size:15px;font-weight:600}.art text.s{font-size:12.5px;font-weight:400;fill:#a8d7f0}
+.art text.zone{font-family:Consolas,ui-monospace,monospace;font-size:12px;letter-spacing:.08em;font-weight:700;paint-order:stroke;stroke:#0b2233;stroke-width:4px}
+.pause[hidden]{display:none}
+#insp .zone .zt{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}#insp .zone.depot{border-left:3px solid #ED6A58;padding-left:12px}#insp .zone.poste{border-left:3px solid #1A83C0;padding-left:12px}#insp details.abs summary{cursor:pointer;font-size:13px;color:#5b6b78}#insp details.abs ul{margin-top:8px}
+.pause:hover{color:#fff}.pause:focus-visible{outline:3px solid #8CCBF0}
+.scan{padding:0 28px 14px}
+.barre{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.barre i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5DB3E6,#a8e0ff);border-radius:99px}
+.scan .lig{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;color:#cfe3f0;margin-top:8px;flex-wrap:wrap}
+.scan .lig code{color:#fff}
+.journal{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px;color:#9fbfd3;font-family:var(--mono)}
+.journal li::before{content:"✓ ";color:#62C49A}
+.pied-scene{display:flex;gap:22px;align-items:center;flex-wrap:wrap;padding:14px 28px 20px;border-top:1px solid rgba(255,255,255,.12);margin:0 28px 0;padding-left:0;padding-right:0}
+.pied-scene .eyebrow{color:#a8d7f0}
+.pied-scene b{font-size:15px}
+.pied-scene .leg{display:flex;gap:16px;margin-left:auto;font-size:13px;color:#dcebf5;flex-wrap:wrap}
+.pied-scene .leg span{display:inline-flex;align-items:center;gap:6px}
+.pied-scene .leg i{width:12px;height:10px;border-radius:3px;display:inline-block}.pied-scene .leg i.fort{background:transparent;border:2.5px solid #ED6A58;width:14px;height:12px}.pied-scene .leg{flex-wrap:wrap;row-gap:4px}
+/* inspecteur */
+.insp{background:var(--surf);border:1px solid var(--rule);border-radius:16px;position:sticky;top:90px;max-height:calc(100vh - 220px);overflow:auto}
+.onglets{display:none;gap:4px;padding:10px 12px 0;border-bottom:1px solid var(--rule);overflow-x:auto}
+.onglets button{all:unset;cursor:pointer;padding:9px 12px;font-weight:600;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.onglets button[aria-selected=true]{border-color:var(--act);color:var(--navy)}
+.onglets button:focus-visible{outline:3px solid var(--focus)}
+.onglets small{font-size:11.5px;font-weight:700;padding:0 6px;border-radius:99px;background:var(--warnbg);color:var(--warn)}
+.onglets small.k{background:var(--okbg);color:var(--ok)}
+.insp .h{padding:20px 24px 14px;border-bottom:1px solid var(--rule)}
+.insp .h .l1{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-top:6px}
+.insp h2{font-size:26px;margin:0;line-height:1.15;letter-spacing:-.01em}
+.insp .h p{margin:4px 0 0;color:var(--mut)}
+.insp .b{padding:4px 24px 20px}
+.insp section{padding:14px 0;border-bottom:1px solid var(--rule)}
+.insp section:last-of-type{border-bottom:0}
+.insp section>.eyebrow{display:block;margin-bottom:8px}
+.pill{flex:none;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:7px;white-space:nowrap}
+.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.ok{background:var(--okbg);color:var(--ok)}.pill.maj{background:var(--infobg);color:var(--act)}.pill.info{background:var(--surf2);color:var(--mut)}.pill.ch{background:var(--act);color:var(--onact)}
+dl.preuves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px 14px;margin:0;font-size:14.5px}
+dl.preuves dt{color:var(--mut)}dl.preuves dd{margin:0;font-weight:600}
+dl.preuves dd.mono{font-weight:500}
+dl.preuves dd.warn{color:var(--warn)}dl.preuves dd.ok{color:var(--ok)}
+.effet{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.effet div{border-radius:10px;padding:12px 14px;border:1px solid}
+.effet .av{background:var(--warnbg);border-color:color-mix(in srgb,var(--warn) 30%,transparent)}
+.effet .ap{background:var(--okbg);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+.effet .eyebrow{display:block}
+.effet b{display:block;font-size:17px;margin:4px 0 2px;line-height:1.25}
+.effet .av b{color:var(--warn)}.effet .ap b{color:var(--ok)}
+.effet small{color:var(--mut);font-size:13px}
+.encadre{background:var(--surf2);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;font-size:14px;margin-top:10px}
+.encadre b{display:block}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts .btn{flex:1 1 auto;white-space:normal;text-align:center}
+.envoi{font-size:13px;color:var(--mut);margin-top:12px}
+.suivant{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;color:var(--mut);margin-top:6px}
+.items{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.items button{all:unset;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;border:1px solid var(--rule);width:100%;box-sizing:border-box}
+.items button:hover{border-color:var(--act)}
+.items button:focus-visible{outline:3px solid var(--focus)}
+.items .t{font-weight:600;font-size:14px;line-height:1.3}
+.items .o{display:block;font-size:12px;color:var(--mut);font-weight:400}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mut)}
+.items button.fort{box-shadow:inset 0 0 0 2px #ED6A58}
+.desc{margin:0;font-size:15px}.desc small{display:block;color:var(--mut);font-size:12.5px;margin-top:4px}
+.pouv{margin:0;padding-left:18px;color:#b3412f;font-size:14px}.pouv li{margin-bottom:3px}
+.actions{display:grid;gap:8px}.actions .act{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--rule);border-radius:8px;padding:8px 10px}.actions .act small{display:block;color:var(--mut);font-size:12.5px}.actions .act .btn{flex:none;white-space:nowrap}.actions .grp{display:grid;gap:6px}.actions .grp+.grp{border-top:1px solid var(--rule);padding-top:10px}.actions .gt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.actions .gt .dot{width:10px;height:10px;border-radius:50%;flex:none}.actions .gt .note{margin:0}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.maj{background:var(--act)}.dot.info{background:#8aa3b3}.dot.ch{background:var(--act);box-shadow:0 0 0 3px var(--infobg)}
+.consent{border:1.5px solid var(--act);border-radius:10px;padding:12px 14px;margin-top:12px}
+.consent h3{margin:0 0 6px;font-size:15px}
+.consent ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}
+.consent label{display:flex;gap:8px;align-items:flex-start;font-size:13.5px}
+.consent input{accent-color:var(--act);margin-top:4px}
+.consent p{margin:6px 0;font-size:13.5px}
+.claude{margin-top:12px;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.claude .ct{display:flex;align-items:center;gap:8px;background:var(--surf2);padding:8px 12px;font-weight:600;font-size:13.5px}
+.claude .ct svg{color:#D97757}
+.claude .cb{padding:10px 12px;font-size:14px;white-space:pre-wrap}
+.claude .cb .cur{display:inline-block;width:7px;height:1em;background:var(--act);vertical-align:-2px;animation:clig 1s steps(2) infinite}
+.note{color:var(--mut);font-size:13.5px}
+/* plan */
+.plan{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:0 24px 14px;pointer-events:none}
+.plan .in{pointer-events:auto;max-width:1512px;margin:0 auto;background:var(--surf);border:1px solid var(--rule);border-radius:16px;box-shadow:0 10px 30px rgba(8,40,60,.16);padding:14px 20px;display:flex;align-items:center;gap:18px}
+.plan .tt{flex:none}
+.plan .tt b{display:block;font-size:22px;line-height:1.15}
+.plan ol{list-style:none;margin:0;padding:0;display:flex;gap:10px;flex:1;overflow-x:auto}
+.plan li{background:var(--surf2);border-radius:10px;padding:8px 8px 8px 14px;display:flex;gap:8px;align-items:flex-start;flex:none;max-width:300px}
+.plan li b{display:block;font-size:14.5px;line-height:1.3}
+.plan li code{font-size:12px;color:var(--mut)}
+.plan li.poste{box-shadow:inset 4px 0 0 var(--warn)}
+.plan li.depot{box-shadow:inset 4px 0 0 var(--act)}
+.plan li.local{box-shadow:inset 4px 0 0 #8aa3b3}
+.plan li button{all:unset;cursor:pointer;width:24px;height:24px;text-align:center;border-radius:50%;color:var(--mut)}
+.plan li button:hover{background:var(--rule)}
+.plan .mix{font-size:13px;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:8px;padding:6px 10px;flex:none;max-width:220px}
+.plan .rien{color:var(--mut);flex:1}
+/* dialogues */
+dialog{border:none;border-radius:16px;padding:0;background:var(--surf);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);width:min(640px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(6,25,38,.72);backdrop-filter:blur(3px)}
+dialog .dh{padding:24px 26px 6px}
+dialog h2{margin:2px 0 4px;font-size:24px;line-height:1.2}
+dialog .dh p{margin:0;color:var(--mut)}
+dialog .db{padding:14px 26px}
+dialog .df{padding:12px 26px 24px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.choix{display:grid;gap:8px;margin:0;padding:0;border:0}
+.choix label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;border:2px solid var(--rule);border-radius:10px;padding:12px 14px;cursor:pointer}
+.choix label:has(input:checked){border-color:var(--act);background:var(--infobg)}
+.choix input{margin-top:5px;accent-color:var(--act);width:18px;height:18px}
+.choix b{display:block}
+.choix small{display:block;color:var(--mut);font-size:13.5px}
+.champ{grid-column:2;display:flex;gap:8px;margin-top:6px}
+.champ input{flex:1;border:1px solid var(--rule);border-radius:6px;padding:8px 10px;background:var(--surf);font-family:var(--mono);font-size:13.5px;min-height:40px}
+.detect{margin-top:12px;border-radius:8px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:flex-start;min-height:64px}
+.detect.ok{background:var(--okbg)}.detect.ko{background:var(--warnbg);color:var(--warn)}
+.detect b{white-space:nowrap}
+.marche{width:min(1120px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+.marche[open]{display:flex;flex-direction:column}
+.marche .db{overflow:auto;flex:1}
+.mbarre{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.mbarre input[type=search]{flex:1;min-width:200px;border:1px solid var(--rule);border-radius:6px;padding:8px 12px;background:var(--surf);min-height:42px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg label{border:1.5px solid var(--rule);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:13.5px}
+.seg label:has(input:checked){border-color:var(--act);background:var(--infobg);font-weight:600}
+.seg input{accent-color:var(--act)}
+.fams{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fams button{all:unset;cursor:pointer;font-size:13px;font-weight:600;padding:4px 12px;border-radius:99px;background:var(--surf2)}
+.fams button[aria-pressed=true]{background:var(--act);color:var(--onact)}
+.fams button:focus-visible{outline:3px solid var(--focus)}
+.kits{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:16px}
+.kit,.carte{border:1px solid var(--rule);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.kit b{font-size:15px}.kit p,.carte p{margin:0;font-size:13.5px;color:var(--mut);flex:1}
+.cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.carte .l1{display:flex;gap:8px;align-items:center}
+.carte .l1 b{flex:1;font-size:14.5px;line-height:1.3}
+.carte .m{font-size:12px;color:var(--mut)}
+.carte .m .w{color:var(--warn);font-weight:600}
+.carte.deja{background:var(--surf2)}
+.lot{border:2px solid var(--rule);border-radius:12px;margin:0 0 14px;overflow:hidden}
+.lot .lh{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 14px;flex-wrap:wrap}
+.lot.poste{border-color:var(--warn)}.lot.poste .lh{background:var(--warnbg)}
+.lot.depot{border-color:var(--act)}.lot.depot .lh{background:var(--infobg)}
+.lot.local .lh{background:var(--surf2)}
+.lot .lh b{font-size:16px;display:block}
+.lot .lh small{color:var(--mut);font-size:13px}
+.lot table{width:100%;border-collapse:collapse;font-size:13.5px}
+.lot th{text-align:left;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:8px 14px 4px;font-weight:600}
+.lot td{padding:8px 14px;border-top:1px solid var(--rule);vertical-align:top}
+.lot td:first-child{font-weight:600}
+.lot details{padding:4px 14px 12px}
+.lot summary{cursor:pointer;font-weight:600;color:var(--act);font-size:13.5px;padding:4px 0}
+.diff{font-family:var(--mono);font-size:12.5px;background:var(--surf2);border-radius:8px;padding:10px 12px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.resultats li.ko b{color:var(--warn)}
+.diff .p{color:var(--ok)}.diff .m{color:var(--warn)}.diff .c{color:var(--mut)}.diff .r{color:var(--mut);font-style:italic}
+.lot .lf{display:flex;justify-content:flex-end;gap:10px;padding:0 14px 14px;align-items:center;flex-wrap:wrap}
+.foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;letter-spacing:.05em;color:var(--mut);max-width:1560px;margin:-130px auto 0;padding:0 24px 140px}
+@media (max-width:1100px){
+ .grille{grid-template-columns:minmax(0,1fr)}
+ .insp{position:static;max-height:none}
+ .onglets{display:flex}
+ .plan .in{flex-wrap:wrap}.plan ol{flex-basis:100%;order:3}
+ .chip{flex-basis:100%;order:3;max-width:none}.top .droite{margin-left:auto}
+ .grille{padding-bottom:260px}
+}
+@media (max-height:800px) and (min-width:1101px){
+ .top .in{min-height:56px}.grille{padding-top:12px}
+ .scene .tete{padding:12px 24px 0}.scene h1{font-size:24px}.scene .tete .eyebrow[style]{display:none}
+ .pied-scene{padding:8px 0 10px}
+ .plan{padding-bottom:8px}.plan .in{padding:8px 16px}
+ .art{height:clamp(280px,calc(100vh - 310px),620px)}
+ .insp{top:70px;max-height:calc(100vh - 160px)}
+}
+@media (max-width:640px){.top .in{padding:8px 12px;gap:10px}.top .droite{width:100%}.top .droite .btn{flex:1}.chip{flex-basis:100%;order:3}.chip .eyebrow,.chip .nat{display:none}.grille{padding:12px 10px 200px}.scene .tete,.scan{padding-left:16px;padding-right:16px}.pied-scene{margin:0 16px}.effet{grid-template-columns:1fr}.plan{padding:0 8px 8px}.insp .h,.insp .b{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+ <img src="/logo.png" alt="Thélio"><span class="nom">Console</span>
+ <div class="chip" id="chip"><span class="eyebrow">Référentiel</span><code id="chip-lieu">à choisir</code><span class="nat" id="chip-nat"></span><button class="btn s" type="button" id="changer">Changer</button></div>
+ <div class="droite"><button class="btn" type="button" id="inv" disabled>Inventaire</button><button class="btn" type="button" id="marche" disabled>Marketplace</button><button class="btn p" type="button" id="rescan" disabled>Relancer le scan</button></div>
+</div></header>
+
+<div class="grille">
+ <main class="scene" aria-labelledby="t-scene">
+  <div class="tete"><div><span class="eyebrow" id="etat-scan"><span class="pt"></span>En attente</span><h1 id="t-scene">Configuration Claude</h1><span class="eyebrow" style="color:#a8d7f0">Vue par couche · clique une couche pour zoomer</span></div>
+   <div class="bascule" role="group" aria-label="Schéma"><button type="button" id="vActuel" aria-pressed="true">Actuel</button><button type="button" id="vApres" aria-pressed="false" disabled>Après changements</button></div></div>
+  <div class="dessin"><svg class="art" id="art" viewBox="0 0 780 540" role="img" aria-labelledby="art-t"><title id="art-t">Couches de configuration</title></svg><button class="pause" type="button" id="pause" aria-pressed="false">Arrêter la rotation</button><button class="pause dezoom" type="button" id="dezoom" hidden>← Toutes les couches</button></div>
+  <div class="scan" id="scan"></div>
+  <div class="pied-scene"><span class="eyebrow" id="pied-g">Lecture seule</span><b id="pied-b">Aucun fichier modifié</b><span class="leg"><span><i style="background:#3fa58b"></i>Pour moi</span><span><i style="background:#8a7fd0"></i>L'équipe (dépôt)</span><span><i style="background:#5d9cc0"></i>Tout le PC</span><span><i style="background:#5d9cc0;opacity:.38"></i>Désactivé</span><span><i style="background:#fff"></i>Ajout prévu</span><span><i class="fort"></i>Droits puissants</span></span></div>
+ </main>
+ <aside class="insp" id="insp" aria-label="Inspecteur" tabindex="-1"><div class="onglets" id="onglets" role="tablist" aria-label="Couches"></div><div id="insp-c"></div></aside>
+</div>
+<div class="foot"><span>Console Thélio · marketplace thelio</span><span><button class="btn q s" type="button" id="quitter">Fermer la console</button></span></div>
+
+<div class="plan" id="plan" role="region" aria-label="Plan de changements" hidden></div>
+
+<dialog id="dRef" aria-labelledby="dRef-t"></dialog>
+<dialog id="dMarche" class="marche" aria-labelledby="dM-t"></dialog>
+<dialog id="dInv" aria-labelledby="dI-t" style="width:min(1000px,calc(100vw - 24px))"></dialog>
+<dialog id="dPlan" aria-labelledby="dP-t" style="width:min(940px,calc(100vw - 24px))"></dialog>
+<p class="sr" id="annonce" role="status" aria-atomic="true"></p>
+
+<script>
+{
+const J=location.hash.slice(1);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=t=>{$('#annonce').textContent='';setTimeout(()=>$('#annonce').textContent=t,40)};
+const reduit=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const etroit=matchMedia('(max-width:1100px)');
+let arretee=false;
+const api=async(r,b={})=>{let x;try{x=await fetch('/api/'+r,{method:'POST',headers:{'Content-Type':'application/json','X-Thelio-Jeton':J},body:JSON.stringify(b)})}catch(e){arret();throw {erreur:'Console injoignable'}}
+ if(x.status===403){arret();throw {erreur:'Accès refusé'}}const d=await x.json().catch(()=>({}));if(!x.ok)throw d;return d};
+const arret=()=>{if(arretee)return;arretee=true;document.body.insertAdjacentHTML('afterbegin','<div role="alert" style="background:#fdeeea;color:#A93A2A;padding:12px 24px;font-weight:600">La console ne répond plus (arrêtée après 30 minutes sans activité, ou adresse incomplète). Relance-la avec /thelio:console dans Claude Code.</div>')};
+
+/* ---------- constantes ---------- */
+const PL=[{k:'socle',n:'01',t:'Socle et garde-fous',court:'Socle'},{k:'outils',n:'02',t:'Outils, skills et agents',court:'Outils'},{k:'conn',n:'03',t:'Connecteurs',court:'Connecteurs'},{k:'ref',n:'04',t:'Instructions et réglages',court:'Réglages'}];
+const PORTEE={poste:{t:'Tout le PC',c:'S\'applique à tous tes projets',court:'Tout le PC',cl:'user'},depot:{t:'Ce projet, pour l\'équipe (dépôt)',c:'Fichiers versionnés : relis-les et pousse-les dans une MR',court:'Projet, équipe',cl:'project'},local:{t:'Ce projet, pour moi',c:'Personne d\'autre ne le voit, rien n\'est versionné',court:'Projet, pour moi',cl:'local'}};
+const ORIG={it:'Tout le PC, imposé par l\'IT',poste:'Tout le PC',depot:'Ce projet, pour l\'équipe (dépôt)',local:'Ce projet, pour moi'};
+const ETAPES=[['Règles de l\'IT','managed-settings.json','socle'],['Autorisations','settings.json','socle'],['Hooks','hooks des réglages','socle'],['Plugins','claude plugin list --json','outils'],['Skills et agents','skills et agents','outils'],['Connecteurs','.mcp.json et ~/.claude.json','conn'],['Instructions','CLAUDE.md','ref'],['Marketplace thelio','versions relues','ref']];
+const KITS=[
+ {id:'client',t:'Mission chez un client, en lecture seule',d:'dbt, revue de sécurité, commits, et le mode lecture seule client.',p:['security-guidance','commit-commands','feature-dev','dbt'],fix:['mode-client']},
+ {id:'bi',t:'Mission BI Power BI',d:'Création Power BI, Fabric, lecture des modèles, documents.',p:['security-guidance','powerbi-authoring','fabric-skills','mcp-powerbi-modeling','document-skills']},
+ {id:'equipe',t:'Équiper un dépôt d\'équipe',d:'Revue de code et commits, partagés par le dépôt après relecture en MR.',p:['security-guidance','commit-commands','code-review','feature-dev'],pour:'depot'}];
+
+/* ---------- état ---------- */
+let D={catalogue:[],lancement:'',detection:null,home:''},BY={};
+let S={zoom:null,type:'dossier',chemin:'',ref:null,scan:null,etape:-1,log:[],sel:null,plan:[],apres:false,pourAjout:'local',fam:'',q:'',appliques:0};
+const fini=()=>S.etape===99&&!!S.scan;
+const els=()=>S.scan?S.scan.elements:[];
+const toutes=e=>[...e.corrections,...(e.alt?[e.alt]:[]),...(e.actions||[])];
+const corr=id=>{for(const e of els()){for(const c of toutes(e))if(c.id===id)return c}return null};
+/* couleur = portée, encadré corail = droits puissants */
+const COUL={local:'#3fa58b',depot:'#8a7fd0',poste:'#5d9cc0',it:'#5d9cc0'};
+const puissant=e=>!!(e.ecrit||e.sort||(e.pouvoirs&&e.pouvoirs.length));
+const prevu=e=>S.plan.find(p=>p.corr&&toutes(e).some(c=>c.id===p.k));
+const points=()=>els().filter(e=>e.etat==='warn').sort((a,b)=>(a.rang||9)-(b.rang||9));
+const ouverts=()=>points().filter(e=>!prevu(e));
+const installes=()=>new Set(els().filter(e=>e.plugin).map(e=>e.plugin));
+const coucheArticle=a=>a.type==='connecteurs'?'conn':a.type==='garde-fous'?'socle':'outils';
+const fxPlan=()=>{const fx=[];for(const p of S.plan){if(p.on){const e=els().find(x=>x.plugin===p.on);if(e)fx.push({element:e.id,type:'maj',lab:'activé'})}else if(p.add){const a=BY[p.add];fx.push({type:'add',couche:coucheArticle(a),lab:'+ '+a.nom,w:a.ecrit})}else{for(const f of p.corr.fx)fx.push(f);if(p.k==='mode-client')els().filter(e=>e.couche==='conn'&&e.ecrit).forEach(e=>fx.push({element:e.id,type:'dr',lab:'lecture seule'}))}}return fx};
+
+/* ---------- référentiel ---------- */
+const dRef=$('#dRef');let det=null,detMinuteur;
+const renderRef=()=>{const d=det||{ok:false,message:'Vérification...'};
+ dRef.innerHTML=`<form method="dialog"><div class="dh"><span class="eyebrow">Référentiel</span><h2 id="dRef-t">Où veux-tu te placer ?</h2><p>La console lit la configuration Claude qui s'applique ici. Le scan ne fait que lire.</p></div>
+ <div class="db"><fieldset class="choix"><legend class="sr">Référentiel</legend>
+ <label><input type="radio" name="t" value="dossier" ${S.type==='dossier'?'checked':''}><span><b>Un dossier</b><small>Local ou versionné.${D.lancement?' Pré-rempli avec le dossier d\'où tu as ouvert la console.':''}</small></span>
+  ${S.type==='dossier'?`<span class="champ"><input id="chemin" type="text" spellcheck="false" aria-label="Chemin du dossier" value="${esc(S.chemin)}" placeholder="C:\\Users\\toi\\missions\\projet"><button class="btn s" type="button" id="parcourir">Parcourir</button></span>`:''}</label>
+ <label><input type="radio" name="t" value="poste" ${S.type==='poste'?'checked':''}><span><b>Tout le PC</b><small>Ce qui s'applique à tous tes projets : ~/.claude.</small></span></label>
+ </fieldset><div class="detect ${d.ok?'ok':'ko'}" id="vd" role="status">${d.ok?`<b>${esc(d.titre)}</b>`:''}<span>${esc(d.message)}</span></div>
+ <p class="note" style="margin:10px 0 0">Dépôt distant : prévu dans une prochaine version.</p></div>
+ <div class="df">${S.scan?'<button class="btn q" value="annuler" type="submit">Annuler</button>':''}<button class="btn p" type="button" id="go" ${d.ok?'':'disabled'}>Scanner ce référentiel</button></div></form>`};
+const majDetect=()=>{const d=det||{ok:false,message:'Vérification...'},v=$('#vd');if(!v)return;v.className='detect '+(d.ok?'ok':'ko');v.innerHTML=`${d.ok?`<b>${esc(d.titre)}</b>`:''}<span>${esc(d.message)}</span>`;$('#go').disabled=!d.ok};
+const verifier=()=>{clearTimeout(detMinuteur);det=null;majDetect();detMinuteur=setTimeout(async()=>{try{det=await api('detecter',{dossier:S.type==='poste'?null:S.chemin.trim()})}catch(e){det={ok:false,message:e.erreur||'Vérification impossible'}}majDetect()},250)};
+dRef.addEventListener('change',e=>{if(e.target.name==='t'){S.type=e.target.value;renderRef();verifier();($('#chemin')||dRef.querySelector('input:checked')).focus()}});
+dRef.addEventListener('input',e=>{if(e.target.id==='chemin'){S.chemin=e.target.value;verifier()}});
+dRef.addEventListener('click',async e=>{if(e.target.id==='parcourir'){const b=e.target;b.disabled=true;b.textContent='Fenêtre ouverte...';try{const r=await api('parcourir');if(r.dossier){S.chemin=r.dossier;$('#chemin').value=r.dossier;verifier()}}finally{b.disabled=false;b.textContent='Parcourir'}}
+ if(e.target.id==='go'&&det?.ok){S.ref={dossier:S.type==='poste'?null:S.chemin.trim(),...det};S.plan=[];S.apres=false;S.sel=null;S.pourAjout=det.nature==='poste'?'poste':'local';dRef.close();scanner()}});
+dRef.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chemin'){e.preventDefault();$('#go').click()}});
+dRef.addEventListener('cancel',e=>{if(!S.scan)e.preventDefault()});
+const ouvrirRef=()=>{renderRef();verifier();dRef.showModal();setTimeout(()=>{const f=$('#chemin');if(f){f.focus();f.select()}},30)};
+
+/* ---------- scan ---------- */
+let minuteur,scanT0=0;const PAS=()=>reduit?40:420;
+const progScan=()=>{const n=ETAPES.length;if(fini())return 1;if(S.etape<0)return 0;const t=(Date.now()-scanT0)/(PAS()*n);return Math.max(0,Math.min(t,(S.etape+1)/n,.99))};
+const scanner=async()=>{clearInterval(minuteur);S.etape=0;scanT0=Date.now();S.zoom=null;S.sel=null;S.log=[];S.scan=S.scan&&S.scan.lieu===(S.ref.dossier||S.scan.lieu)?S.scan:null;document.body.classList.remove('fini');rendre();say('Scan de '+(S.ref.dossier||'ton poste')+' en cours.');
+ let recu=null,erreur=null;const t0=Date.now();
+ api('scan',{dossier:S.ref.dossier}).then(r=>recu=r).catch(e=>erreur=e);
+ await new Promise(res=>{minuteur=setInterval(()=>{if(erreur){clearInterval(minuteur);res();return}
+  if(S.etape<ETAPES.length-1||recu){S.log.unshift(ETAPES[S.etape][1]);S.etape++}
+  if(S.etape>=ETAPES.length&&recu){clearInterval(minuteur);res();return}rendre()},PAS())});
+ if(erreur){S.etape=-1;S.scan=null;rendre();$('#insp-c').innerHTML=`<div class="h"><span class="eyebrow">Inspecteur</span><h2>Scan impossible</h2><p>${esc(erreur.erreur||(erreur.erreurs||[]).join(' ; ')||'Erreur inconnue')}</p></div>`;return}
+ S.scan=recu;S.etape=99;document.body.classList.add('fini');
+ const o=ouverts();S.sel=o.length?{k:'item',id:o[0].id}:{k:'vue'};
+ if(S.ref.nature!=='poste'&&S.pourAjout==='poste')S.pourAjout='local';
+ rendre();$('#insp').scrollTop=0;say(`Scan terminé. ${els().length} éléments lus, ${points().length} points à vérifier.${o.length?' Premier point : '+o[0].titre+'.':''}`)};
+const pFaite=k=>fini()||(S.etape>0&&ETAPES.slice(0,S.etape).some(e=>e[2]===k)&&!ETAPES.slice(S.etape).some(e=>e[2]===k));
+const pEnCours=k=>S.etape>=0&&S.etape<99&&ETAPES[S.etape]?.[2]===k;
+
+/* ---------- schéma ---------- */
+const CX=270,W=190,H=72,T=14;
+let aAjuster=false,cx=270,cxC=270,zz=1,zzC=1,thetaC=null,theta=0.0001,ecart=102,ecartCible=102,vbY=0,vbYc=0,vbH=540,vbHc=540,pause=reduit,tAvant=0;
+const proj=(u,v)=>{const a=u-.5,b=v-.5,c=Math.cos(theta),s=Math.sin(theta);const a2=a*c-b*s,b2=a*s+b*c;return [cx+(a2+b2)*W*zz,(b2-a2)*H*zz]};
+const pts=a=>a.map(([u,v])=>proj(u,v).map(n=>n.toFixed(1)).join(',')).join(' ');
+const COINS=[[0,0],[1,0],[1,1],[0,1]];
+const geo=()=>{const svg=$('#art');
+ svg.setAttribute('viewBox',`0 ${vbY.toFixed(1)} 780 ${vbH.toFixed(1)}`);
+ svg.querySelectorAll('[data-y]').forEach(g=>g.setAttribute('transform',`translate(0,${(+g.dataset.base-(+g.dataset.y)*ecart).toFixed(1)})`));
+ svg.querySelectorAll('.face').forEach(p=>p.setAttribute('points',pts(COINS)));
+ svg.querySelectorAll('.side').forEach(p=>{const e=+p.dataset.e,A=proj(...COINS[e]),B=proj(...COINS[(e+1)%4]);const vis=(A[1]+B[1])/2>0.5;p.style.display=vis?'':'none';if(vis)p.setAttribute('points',[A,B,[B[0],B[1]+T],[A[0],A[1]+T]].map(q=>q.map(n=>n.toFixed(1)).join(',')).join(' '));p.setAttribute('opacity',B[0]-A[0]>0?.9:.7)});
+ svg.querySelectorAll('.tuile').forEach(p=>{const u=+p.dataset.u,v=+p.dataset.v,w=+(p.dataset.w||.15),h=+(p.dataset.h||.15);p.setAttribute('points',pts([[u,v],[u+w,v],[u+w,v+h],[u,v+h]]))});
+ svg.querySelectorAll('.tt,.tr,.tc').forEach(t=>{const [x,y]=proj(+t.dataset.u,+t.dataset.v),d=t.classList.contains('tt')?10:t.classList.contains('tr')?-10:0;t.setAttribute('x',(x+d).toFixed(1));t.setAttribute('y',(y+4.5).toFixed(1))});
+ svg.querySelectorAll('.tl').forEach(t=>{const [x,y]=proj(+t.dataset.u,+t.dataset.v);t.setAttribute('x',(x+14).toFixed(1));t.setAttribute('y',(y+4).toFixed(1))});
+ svg.querySelectorAll('.zp').forEach(p=>p.setAttribute('points',pts([[0,0],[.5,0],[.5,1],[0,1]])));
+ svg.querySelectorAll('.sep').forEach(l=>{const [x1,y1]=proj(.5,0),[x2,y2]=proj(.5,1);l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',x2);l.setAttribute('y2',y2)});
+ svg.querySelectorAll('.chk').forEach(p=>p.setAttribute('points',pts([[.42,.52],[.5,.62],[.66,.4]])));
+ svg.querySelectorAll('.ctr').forEach(t=>{const [x,y]=proj(.5,.5);t.setAttribute('x',x);t.setAttribute('y',y+5)})};
+const boucle=t=>{const dt=Math.min(64,t-(tAvant||t));tAvant=t;
+ const k=reduit?1:Math.min(1,dt/260);
+ if(thetaC!==null){let d=((thetaC-theta)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;theta+=d*k}else if(!pause)theta+=dt*(2*Math.PI/90000);
+ cx+=(cxC-cx)*k;zz+=(zzC-zz)*k;ecart+=(ecartCible-ecart)*k;vbY+=(vbYc-vbY)*k;vbH+=(vbHc-vbH)*k;geo();anim(t);if(aAjuster&&Math.abs(zz-zzC)<.004&&Math.abs(theta-(thetaC??theta))<.004){aAjuster=false;ajuste()}requestAnimationFrame(boucle)};
+/* le balayage suit la durée totale du scan : il ne repart pas à chaque fichier lu */
+const anim=t=>{if(!(S.etape>=0&&S.etape<99))return;const p=progScan(),pc=Math.round(p*100);
+ const r=document.querySelector('#art .radar');if(r)r.setAttribute('transform',`rotate(${reduit?0:(t/2400*360)%360})`);
+ const f=document.querySelector('#art .faisceau');if(f)f.setAttribute('transform',`translate(0,${(470-p*440).toFixed(1)})`);
+ const b=document.querySelector('#scan .barre');if(b){b.firstElementChild.style.width=pc+'%';b.setAttribute('aria-valuenow',pc);const x=$('#scan-pc');if(x)x.textContent=pc+' %'}};
+const PROJET=['depot','local'],LIBO={depot:'dépôt, pour l\'équipe',local:'pour toi seulement',poste:'tous tes projets',it:'imposé par l\'IT'};
+const detailZ=e=>{const g=n=>(e.preuves.find(p=>p[0]===n)||[])[1];const bits=[e.cat==='Plugins'||e.id==='socle'?'plugin':e.cat==='Connecteurs MCP'?'connecteur':e.cat==='Skills'?'skill':e.cat==='Agents'?'agent':e.cat==='Commandes'?'commande':e.cat==='Instructions'?'instructions':e.cat==='Hooks'?'hook':e.cat==='Autorisations'?'règle':e.cat==='Réglages'?'réglages':e.cat.toLowerCase(),LIBO[e.origine]];
+ if(g('Activé')==='Non')bits.push('désactivé');if(e.ecrit)bits.push('peut écrire');if(e.absent)bits.push('absent');if(e.etat==='warn')bits.push('à vérifier');return bits.filter(Boolean).join(' · ')};
+const TYPEZ=e=>{const t=detailZ(e).split(' · ');return [t[0],...t.slice(2)].join(' · ')};
+const artZoom=()=>{const k=S.zoom,p=PL.find(x=>x.k===k),xs=els().filter(e=>e.couche===k&&(!e.absent||e.etat==='warn')&&e.id!=='git');
+ const ajouts=S.plan.filter(x=>x.add&&BY[x.add]&&coucheArticle(BY[x.add])===k).map(x=>({id:'plan:'+x.k,retire:x.k,titre:'+ '+BY[x.add].nom,neuf:1,ecrit:BY[x.add].ecrit,origine:x.portee==='poste'?'poste':x.portee,type:'ajout prévu'}));
+ const tous=[...xs,...ajouts];
+ const pj=tous.filter(e=>PROJET.includes(e.origine)),pc=tous.filter(e=>!PROJET.includes(e.origine)),idSel=S.sel&&S.sel.k==='item'?S.sel.id:null;
+ const active=e=>S.plan.some(p=>p.on&&p.on===e.plugin);
+ const coul=e=>e.neuf?'#ffffff':COUL[e.origine]||'#5d9cc0',opa=e=>!e.neuf&&desactive(e)&&!active(e)?.38:1;
+ const court=(t,n)=>t.length>n?t.slice(0,Math.max(4,n-1))+'…':t;
+ const n=Math.max(pj.length,pc.length),pas=n>9?.088:n>7?.105:.125,h=pas*.8,lignes=Math.floor(.88/pas);
+ const cartes=(arr,u0)=>{const max=arr.length>lignes?lignes-1:lignes;let o=arr.slice(0,max).map((e,i)=>{const v=.07+i*pas,on=e.id===idSel,nom=e.titre||e.nom,ty=e.neuf?e.type:active(e)?TYPEZ(e).split(' · ')[0]+' · activation prévue':TYPEZ(e),det=e.neuf?'ajout prévu, '+PORTEE[e.origine==='poste'?'poste':e.origine].t:detailZ(e);
+   return `<g class="zl${on?' on':''}" tabindex="0" role="button" ${e.neuf?`data-retire="${esc(e.retire)}"`:`data-item="${esc(e.id)}"`} aria-label="${esc(nom+' : '+det)}${e.neuf?', cliquer pour retirer du plan':''}"><title>${esc(nom+'\n'+det)}</title><polygon class="tuile" data-u="${u0}" data-v="${v}" data-w=".42" data-h="${h}" fill="${coul(e)}" fill-opacity="${opa(e)}" stroke="${puissant(e)?'#ED6A58':on?'#fff':e.etat==='warn'||e.neuf?'#ffc2b6':'#bfe3f7'}" stroke-opacity="${on||puissant(e)?1:.55}" stroke-width="${puissant(e)?(on?3.4:2.6):on?2.4:1.2}" ${e.etat==='warn'||e.absent||e.neuf?'stroke-dasharray="4 3"':''}/><text class="tt${e.neuf?' sombre':''}" data-u="${u0}" data-v="${v+h/2}">${esc(court(nom,60))}</text><text class="tr${e.neuf?' sombre':''}" data-u="${u0+.42}" data-v="${v+h/2}">${esc(ty)}</text></g>`}).join('');
+  if(arr.length>max)o+=`<g class="zl" tabindex="0" role="button" data-liste="${k}"><text class="tt plus" data-u="${u0}" data-v="${.07+max*pas+h/2}">+ ${arr.length-max} autres : voir la liste complète</text></g>`;
+  if(!arr.length)o+=`<text class="tc vide" data-u="${u0+.21}" data-v=".5">Rien à ce niveau</text>`;return o};
+ const haut=k==='socle'?'#0e6a9c':k==='ref'?'rgba(255,255,255,.06)':'url(#verre)';
+ let s=`<defs><pattern id="gr" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#acdfff" stroke-opacity=".08"/></pattern><linearGradient id="verre" x2="0" y2="1"><stop stop-color="#5fbde9" stop-opacity=".45"/><stop offset="1" stop-color="#1b79a9" stop-opacity=".12"/></linearGradient></defs><rect y="-100" width="780" height="740" fill="url(#gr)"/>`;
+ s+=`<text class="ey" x="390" y="88" text-anchor="middle" style="font-size:12px">${p.n} / ${esc(p.t.toUpperCase())}</text>`;
+ s+=`<g data-y="0" data-base="300"><g class="plate sel" data-plaque="${k}" aria-label="${esc(p.t)} : revenir à toutes les couches">${[0,1,2,3].map(e=>`<polygon class="side" data-e="${e}" fill="${k==='socle'?'#063a59':'#0d4f74'}"/>`).join('')}<polygon class="face" fill="${haut}" stroke="#8bd0f1" stroke-width="1.8"/></g>
+  <polygon class="zp" fill="#ffd0c6" fill-opacity=".10"/><line class="sep" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text class="tc zone" data-u=".25" data-v="-.2" style="fill:#ffd0c6">CE PROJET · ${pj.length}</text><text class="tc zsous" data-u=".25" data-v="-.09">s'applique dans ce dossier</text>
+  <text class="tc zone" data-u=".75" data-v="-.2" style="fill:#a8e0ff">TOUT LE PC · ${pc.length}</text><text class="tc zsous" data-u=".75" data-v="-.09">s'applique à tous tes projets</text>
+  ${cartes(pj,.04)}${cartes(pc,.54)}</g>`;
+ vbHc=480;
+ $('#art').innerHTML=`<title id="art-t">${esc(p.t)} : ${pj.length} ${pj.length>1?'éléments':'élément'} pour ce projet, ${pc.length} pour tout le PC</title>`+s;geo();aAjuster=true};
+/* raccourcit les noms qui débordent de leur case, une fois le zoom posé */
+const ajuste=()=>{document.querySelectorAll('#art .zl').forEach(g=>{const p=g.querySelector('.tuile'),t=g.querySelector('.tt'),r=g.querySelector('.tr');if(!p||!t)return;
+ const dispo=p.getBBox().width-(r?r.getComputedTextLength():0)-30;let txt=t.dataset.plein||t.textContent;t.dataset.plein=txt;t.textContent=txt;
+ while(t.getComputedTextLength()>dispo&&txt.length>4){txt=txt.slice(0,-1);t.textContent=txt.trimEnd()+'…'}})};
+const art=()=>{const its=els(),fp=S.apres?fxPlan():[];
+ const z=S.zoom&&fini();$('#dezoom').hidden=!z;$('#pause').hidden=!!z||reduit;
+ cxC=z?390:270;zzC=z?2.55:1;thetaC=z?Math.PI/4:null;
+ if(z){ecartCible=0;vbYc=20;return artZoom()}
+ ecartCible=fini()?86:102;vbYc=fini()?50:0;vbHc=fini()?460:540;
+ const tuiles=k=>{let xs=its.filter(e=>e.couche===k&&!e.absent&&e.id!=='socle').map(e=>{const f=fp.find(f=>f.element===e.id);
+   if(f&&f.type==='ret')return {f:'none',dash:1,lab:f.lab,cl:'ret'};if(f&&f.type==='dr')return {f:'#62C49A',lab:f.lab,cl:'dr'};if(f&&f.type==='maj')return {f:'#7fa9c2',lab:f.lab};
+   return {f:COUL[e.origine]||'#7fa9c2',op:desactive(e)?.4:1,fort:puissant(e),pb:e.etat==='warn'}});
+  if(S.apres)xs=[...xs,...fp.filter(f=>f.type==='add'&&f.couche===k).map(f=>({f:'#ffffff',neuf:1,lab:f.lab}))];
+  let nl=0;return xs.slice(0,16).map((x,i)=>{const r=Math.floor(i/4),c=i%4,u=.1+c*.21,v=.1+r*.21;const lab=x.lab&&nl<1?(nl++,`<text class="tl ${x.cl||''}" data-u="${u+.15}" data-v="${v+.07}">${esc(x.lab)}</text>`):'';
+   return `<polygon class="tuile" data-u="${u}" data-v="${v}" fill="${x.f}" fill-opacity="${x.op||1}" stroke="${x.fort?'#ED6A58':x.dash||x.pb?'#ffc2b6':'#fff'}" stroke-opacity="${x.fort||x.neuf||x.dash||x.pb?1:.4}" stroke-width="${x.fort?2.6:x.neuf?2:1.2}" ${x.dash||x.pb?'stroke-dasharray="4 3"':''}/>${lab}`}).join('')};
+ const resume=k=>{const xs=its.filter(e=>e.couche===k&&!e.absent),w=its.filter(e=>e.couche===k&&e.etat==='warn');
+  if(!pFaite(k))return [pEnCours(k)?'Lecture...':S.etape<0?'':'En attente',''];
+  if(S.apres){const fs=fp.filter(f=>f.couche===k||(f.element&&its.find(e=>e.id===f.element)?.couche===k));if(!fs.length)return ['Aucun changement prévu',''];
+   const pl=fs.find(f=>f.couche===k&&f.type!=='add'),adds=fs.filter(f=>f.type==='add').length,rets=fs.filter(f=>f.type==='ret').length,drs=fs.filter(f=>f.type==='dr').length,majs=fs.filter(f=>f.type==='maj').length;
+   const bits=[adds&&`${adds} ajout${adds>1?'s':''} prévu${adds>1?'s':''}`,rets&&`${rets} retrait${rets>1?'s':''}`,majs&&`${majs} mise${majs>1?'s':''} à jour`,drs&&'droits réduits'].filter(Boolean);
+   return [pl?pl.lab:bits.join(', '),pl&&bits.length?bits.join(', '):'']}
+  const ww=w.filter(e=>!prevu(e));const so=k==='socle'&&its.find(e=>e.id==='socle');
+  const l1=k==='socle'?(so&&!so.absent?so.titre:S.scan&&!S.scan.installes_lus?'Plugins illisibles':'Socle non détecté'):(xs.length?compte(xs):'Rien ici');
+  return [l1,ww.length?(ww.length===1?ww[0].titre+' : à vérifier':ww.length+' points à vérifier'):'']};
+ const plaque=(k,idx,haut,cote,trait,extra,dash)=>{const p=PL.find(x=>x.k===k);const [l1,l2]=resume(k);
+  const etat=S.etape<0?'attente':pEnCours(k)?'encours':pFaite(k)?'':'attente';const sel=S.sel&&(S.sel.couche===k||(S.sel.k==='item'&&its.find(e=>e.id===S.sel.id)?.couche===k));
+  return `<g data-y="${idx}" data-base="430"><g class="plate ${etat} ${sel?'sel':''}" tabindex="0" role="button" data-plaque="${k}" aria-label="${esc(p.t)}${l1?' : '+esc(l1):''}${l2?', '+esc(l2):''}">
+   ${dash?'':[0,1,2,3].map(e=>`<polygon class="side" data-e="${e}" fill="${cote}"/>`).join('')}<polygon class="face" fill="${haut}" stroke="${trait}" stroke-width="1.8" ${dash?'stroke-dasharray="7 6"':''}/>${extra}
+   <path d="M${CX+W+4},0 h34 v-18 h26" fill="none" stroke="#a8d7f0" stroke-opacity=".7"/><circle cx="${CX+W}" cy="0" r="4.5" fill="#a8d7f0"/>
+   <text class="ey" x="${CX+W+70}" y="-24">${p.n} / ${esc(p.t.toUpperCase())}</text><text x="${CX+W+70}" y="0">${esc(l1)}</text>${l2?`<text class="${S.apres?'':'w'}" x="${CX+W+70}" y="20" style="font-size:14px;font-weight:500">${esc(l2)}</text>`:''}</g></g>`};
+ const scanne=S.etape>=0&&S.etape<99;
+ let s=`<defs><pattern id="gr" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#acdfff" stroke-opacity=".08"/></pattern><linearGradient id="verre" x2="0" y2="1"><stop stop-color="#5fbde9" stop-opacity=".45"/><stop offset="1" stop-color="#1b79a9" stop-opacity=".12"/></linearGradient><linearGradient id="fx" x2="0" y2="1"><stop stop-color="#a8e0ff" stop-opacity="0"/><stop offset=".5" stop-color="#a8e0ff" stop-opacity=".5"/><stop offset="1" stop-color="#a8e0ff" stop-opacity="0"/></linearGradient><radialGradient id="cone"><stop stop-color="#a8e0ff" stop-opacity=".32"/><stop offset="1" stop-color="#a8e0ff" stop-opacity="0"/></radialGradient></defs><rect y="-100" width="780" height="740" fill="url(#gr)"/>`;
+ s+=`<ellipse cx="${CX}" cy="280" rx="250" ry="250" fill="none" stroke="#90cdec" stroke-opacity="${scanne?.25:.1}" stroke-dasharray="3 9"/>`;
+ if(scanne)s+=`<g transform="translate(${CX},280)"><g class="radar"><path d="M0,0 L0,-250 A250,250 0 0 1 176,-177 Z" fill="url(#cone)"/></g></g>`;
+ s+=plaque('socle',0,'#0e6a9c','#063a59','#8bd0f1',pFaite('socle')?`${its.some(e=>e.id==='socle'&&!e.absent)?'<polyline class="chk" fill="none" stroke="#e9faff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>':''}${tuiles('socle')}`:'');
+ s+=plaque('outils',1,'url(#verre)','#0d4f74','#97d9f7',pFaite('outils')?tuiles('outils'):'');
+ s+=plaque('conn',2,'url(#verre)','#0d4f74','#97d9f7',pFaite('conn')?tuiles('conn'):'');
+ const sous=!S.ref?'branche-toi ici':S.ref.nature==='poste'?'tous tes dossiers':S.ref.nature==='git'?'versionné':'dossier local';
+ s+=plaque('ref',3,'rgba(255,255,255,.04)','none','#ffd0c6',`<text class="ctr" text-anchor="middle" style="font-size:15px;font-weight:500;fill:#ffd0c6">${esc(sous)}</text>${pFaite('ref')?tuiles('ref'):''}`,1);
+ if(scanne)s+=`<g class="faisceau"><rect x="40" y="-20" width="470" height="24" fill="url(#fx)"/></g>`;
+ $('#art').innerHTML=`<title id="art-t">Couches de configuration${S.ref?' de '+esc(S.ref.dossier||'ton poste'):''}${S.apres?', après changements':''}</title>`+s;geo()};
+
+/* ---------- inventaire lisible ---------- */
+const CATS={'Plugins':['plugin','plugins'],'Skills':['skill','skills'],'Agents':['agent','agents'],'Commandes':['commande','commandes'],'Connecteurs MCP':['connecteur','connecteurs'],'Instructions':['CLAUDE.md','CLAUDE.md'],'Réglages':['réglage','réglages'],'Garde-fous':['garde-fou','garde-fous'],'Autorisations':['règle','règles'],'Hooks':['hook','hooks']};
+const compte=xs=>{const n={};xs.filter(e=>e.id!=='git').forEach(e=>n[e.cat]=(n[e.cat]||0)+1);const b=Object.entries(n).map(([c,k])=>`${k} ${(CATS[c]||[c,c])[k>1?1:0]}`);
+ let t=b[0]||'Rien ici';for(const x of b.slice(1)){if((t+', '+x).length>26){t+='...';break}t+=', '+x}return t};
+const MODES={'':'Demande avant chaque action sensible (mode normal)','default':'Demande avant chaque action sensible (mode normal)','acceptEdits':'Modifie les fichiers sans demander','plan':'Lit et propose un plan, sans rien modifier','bypassPermissions':'Ne demande jamais : toutes les permissions sont contournées','dontAsk':'Refuse tout ce qui n\'est pas autorisé d\'avance'};
+const ORDRE=['it','local','depot','poste'];
+const lieuR=r=>`${ORIG[r.origine]||r.origine} · ${r.fichier}`;
+const garder=(e,noms)=>e.preuves.filter(p=>noms.includes(p[0])).map(p=>p[1]).join(' · ');
+const inventaire=()=>{const sc=S.scan,xs=els().filter(e=>!e.absent),R=sc.reglages||[];
+ const par=c=>xs.filter(e=>e.cat===c);const so=xs.find(e=>e.id==='socle');
+ const plugins=(so?[so]:[]).concat(par('Plugins')).map(e=>({nom:e.titre,ou:garder(e,['Portée'])||ORIG[e.origine],etat:desactive(e)?((Object.fromEntries(e.etats||[]).moi||'').startsWith('Retiré')?'Retiré pour toi':'Désactivé'):'Actif',det:e.preuves.filter(p=>p[0]==='Marketplace'||p[0]==='Installé depuis'||p[0]==='Dernière version').map(p=>p[0]==='Dernière version'?'mise à jour '+p[1]+' disponible':p[0]==='Marketplace'?'marketplace '+p[1]:p[1]).join(' · ')}));
+ const outils=par('Skills').concat(par('Agents'),par('Commandes')).map(e=>({nom:e.titre,ou:ORIG[e.origine],etat:'',det:garder(e,['Fichier','Outils'])}));
+ const conns=par('Connecteurs MCP').map(e=>({nom:e.nom,ou:ORIG[e.origine],etat:e.ecrit?'Peut écrire':garder(e,['État'])||'Actif',det:garder(e,['Configuré dans','Type','Variables']),w:e.ecrit}));
+ const instr=par('Instructions').map(e=>({nom:e.titre,ou:ORIG[e.origine],etat:'',det:garder(e,['Fichier','Taille'])}));
+ const modeR=ORDRE.map(o=>R.find(r=>r.origine===o&&r.mode)).find(Boolean);
+ const regles=k=>R.flatMap(r=>(k==='deny'?r.deny.filter(x=>!(D.refus||[]).includes(x)):r[k]).map(x=>({regle:x,ou:lieuR(r)})));
+ const nThelio=Math.max(0,...R.map(r=>r.deny_thelio||0));
+ return {sc,plugins,outils,conns,instr,mode:modeR?{t:MODES[modeR.mode]||modeR.mode,ou:lieuR(modeR),w:modeR.mode==='bypassPermissions'}:{t:MODES[''],ou:'aucun réglage, comportement par défaut'},
+  allow:regles('allow'),ask:regles('ask'),deny:R.flatMap(r=>r.deny.map(x=>({regle:x,ou:lieuR(r)}))),nThelio,
+  hooks:R.flatMap(r=>r.hooks.map(h=>({...h,ou:lieuR(r)}))),env:R.flatMap(r=>r.env.map(v=>({v,ou:lieuR(r)}))),
+  dossiers:R.flatMap(r=>r.dossiers.map(v=>({v,ou:lieuR(r)}))),ep:R.flatMap(r=>Object.entries(r.plugins).map(([id,on])=>({id,on,ou:lieuR(r)})))}};
+const nb=(n,un,plus)=>`${n||'aucun'} ${n>1?plus:un}`.replace(/^aucun règle/,'aucune règle');
+const tab=(cols,rows,vide)=>rows.length?`<table><thead><tr>${cols.map(c=>`<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td class="${c[2]&&r.w?'w':''}">${c[3]?'<code>'+esc(r[c[1]])+'</code>':esc(r[c[1]])}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<p class="vide">${esc(vide)}</p>`;
+const dInv=$('#dInv');
+const ouvrirInv=()=>{const v=inventaire(),sc=v.sc,dg=sc.diagnostic||{};const autres=v.deny.length-v.nThelio;
+ dInv.innerHTML=`<div class="dh" style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><span class="eyebrow">Inventaire · lecture seule</span><h2 id="dI-t">Ce que Claude Code a et peut faire ici</h2><p><code>${esc(sc.lieu)}</code></p></div><button class="btn q s" type="button" id="fermeI">Fermer</button></div>
+ <div class="db inv">
+  <div class="inv-bref"><p><b>${nb(v.plugins.length,'plugin','plugins')}${v.plugins.length?`, dont ${v.plugins.filter(p=>p.etat==='Actif').length} actif${v.plugins.filter(p=>p.etat==='Actif').length>1?'s':''}`:''} ; ${nb(v.outils.length,'skill, agent ou commande','skills, agents ou commandes')} hors plugins ; ${nb(v.conns.length,'connecteur MCP','connecteurs MCP')} ; ${nb(v.instr.length,'fichier CLAUDE.md','fichiers CLAUDE.md')}.</b></p>
+   <p>Par défaut : ${esc(v.mode.t)}. Autorisé sans demander : ${nb(v.allow.length,'règle','règles')}. Toujours demander : ${nb(v.ask.length,'règle','règles')}. Interdit : ${nb(v.deny.length,'règle','règles')}${v.nThelio?`, dont ${v.nThelio} de la liste Thélio`:''}. Hooks hors plugins : ${v.hooks.length}.${sc.mode_client?' Mode client Thélio (lecture seule chez le client) : actif.':''}</p>
+   ${sc.installes_lus?'':`<p class="w">La liste des plugins n'a pas pu être lue (claude plugin list)${dg.liste_plugins?' : '+esc(dg.liste_plugins):''}. Les plugins ne sont donc pas affichés.</p>`}</div>
+  <h3>Installé : plugins <small>${v.plugins.length}</small></h3>${tab([['Plugin','nom'],['Portée','ou'],['État','etat'],['Détail','det']],v.plugins,'Aucun plugin.')}
+  <h3>Installé : skills, agents et commandes hors plugins <small>${v.outils.length}</small></h3>${tab([['Nom','nom'],['Origine','ou'],['Détail','det',0,1]],v.outils,'Aucun.')}
+  <h3>Installé : connecteurs MCP <small>${v.conns.length}</small></h3>${tab([['Connecteur','nom'],['Origine','ou'],['État','etat',1],['Détail','det']],v.conns,'Aucun connecteur.')}
+  <h3>Instructions lues par Claude <small>${v.instr.length}</small></h3>${tab([['Fichier','nom'],['Origine','ou'],['Détail','det',0,1]],v.instr,'Aucun CLAUDE.md.')}
+  <h3>Autorisé : mode par défaut</h3>${tab([['Comportement','t',1],['Défini dans','ou']],[v.mode],'')}
+  <h3>Autorisé sans demander <small>permissions.allow · ${v.allow.length}</small></h3>${tab([['Règle','regle',0,1],['Défini dans','ou']],v.allow,'Aucune règle : Claude demande avant chaque commande ou modification.')}
+  <h3>Toujours demander <small>permissions.ask · ${v.ask.length}</small></h3>${tab([['Règle','regle',0,1],['Défini dans','ou']],v.ask,'Aucune règle.')}
+  <h3>Interdit <small>permissions.deny · ${v.deny.length}${v.nThelio?`, dont ${v.nThelio} de la liste Thélio`:''}</small></h3>${tab([['Règle','regle',0,1],['Défini dans','ou']],v.deny.filter(r=>!(D.refus||[]).includes(r.regle)),v.nThelio?`Seulement les ${v.nThelio} règles de la liste Thélio${autres>0?'':''}.`:'Rien n\'est interdit d\'office.')}
+  <h3>Hooks des réglages <small>lancés automatiquement · ${v.hooks.length}</small></h3>${tab([['Événement','evenement'],['Filtre','filtre',0,1],['Commande','commande',0,1],['Défini dans','ou']],v.hooks,'Aucun hook hors plugins.')}
+  ${v.dossiers.length?`<h3>Dossiers accessibles en plus</h3>${tab([['Dossier','v',0,1],['Défini dans','ou']],v.dossiers,'')}`:''}
+  ${v.ep.length?`<h3>Plugins activés ou coupés dans les réglages</h3>${tab([['Plugin','id',0,1],['État','on'],['Défini dans','ou']],v.ep.map(x=>({...x,on:x.on?'Activé':'Désactivé'})),'')}`:''}
+  ${v.env.length?`<h3>Variables d'environnement <small>noms seulement, valeurs non lues</small></h3>${tab([['Variable','v',0,1],['Défini dans','ou']],v.env,'')}`:''}
+  <h3>Sources lues</h3>${tab([['Fichier','chemin',0,1],['État','p']],sc.lus.map(l=>({chemin:l.chemin,p:l.present?'lu':'absent'})),'')}
+  <p class="note">Console ${esc(dg.console||'')} · ${esc(dg.claude||'')} · ${esc(dg.systeme||'')}. Les plugins installés ajoutent aussi leurs propres skills, agents et hooks, non détaillés ici.</p>
+ </div>
+ <div class="df"><span class="note" id="inv-msg" role="status" style="margin-right:auto;align-self:center"></span><button class="btn" type="button" id="copierI">Copier en texte</button><button class="btn p" type="button" id="exporterI">Exporter le scan (JSON)</button></div>`;
+ dInv.showModal()};
+const texteInv=()=>{const v=inventaire(),L=[];const sec=(t,rows,f)=>{L.push('',`## ${t} (${rows.length})`);rows.forEach(r=>L.push('- '+f(r)));if(!rows.length)L.push('- aucun')};
+ L.push(`# Inventaire Claude Code : ${v.sc.lieu}`,`Console Thélio ${(v.sc.diagnostic||{}).console||''}, ${new Date().toLocaleString('fr-FR')}`);
+ if(!v.sc.installes_lus)L.push('ATTENTION : liste des plugins illisible ('+((v.sc.diagnostic||{}).liste_plugins||'claude plugin list')+')');
+ sec('Plugins',v.plugins,r=>`${r.nom} [${r.ou}, ${r.etat}] ${r.det}`);sec('Skills, agents, commandes hors plugins',v.outils,r=>`${r.nom} [${r.ou}] ${r.det}`);
+ sec('Connecteurs MCP',v.conns,r=>`${r.nom} [${r.ou}, ${r.etat}] ${r.det}`);sec('CLAUDE.md',v.instr,r=>`${r.nom} [${r.ou}] ${r.det}`);
+ L.push('',`## Mode par défaut`,`- ${v.mode.t} [${v.mode.ou}]`);
+ sec('Autorisé sans demander (allow)',v.allow,r=>`${r.regle} [${r.ou}]`);sec('Toujours demander (ask)',v.ask,r=>`${r.regle} [${r.ou}]`);
+ sec(`Interdit (deny), dont ${v.nThelio} de la liste Thélio`,v.deny.filter(r=>!(D.refus||[]).includes(r.regle)),r=>`${r.regle} [${r.ou}]`);
+ sec('Hooks des réglages',v.hooks,r=>`${r.evenement} ${r.filtre||'(tous)'} : ${r.commande} [${r.ou}]`);
+ if(v.sc.propositions!==false)sec('Points à vérifier',points(),e=>e.titre);sec('Sources lues',v.sc.lus,l=>`${l.chemin} : ${l.present?'lu':'absent'}`);return L.join('\n')};
+const exporterScan=()=>{const sc=S.scan,nom='scan-console-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';
+ const blob=new Blob([JSON.stringify({exporte_le:new Date().toISOString(),scan:sc},null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);return nom};
+dInv.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const m=$('#inv-msg');
+ if(b.id==='fermeI')dInv.close();
+ if(b.id==='exporterI'){const n=exporterScan();m.textContent='Téléchargé : '+n}
+ if(b.id==='copierI'){try{await navigator.clipboard.writeText(texteInv());m.textContent='Inventaire copié dans le presse-papier.'}catch(_){m.textContent='Copie refusée par le navigateur : utilise Exporter.'}}});
+dInv.addEventListener('close',()=>$('#inv').focus());
+
+/* ---------- scène ---------- */
+const scene=()=>{const n=ETAPES.length,e=$('#etat-scan'),scanne=S.etape>=0&&S.etape<99;
+ e.className='eyebrow'+(scanne?' lit':'');e.innerHTML=`<span class="pt"></span>${!S.ref?'En attente du référentiel':fini()?`Scan terminé · ${S.scan.lus.length} sources lues`:'Scan en cours · lecture seule'}`;
+ $('#chip-lieu').textContent=S.ref?(S.ref.dossier||'~/.claude'):'à choisir';$('#chip-lieu').title=S.ref?.dossier||'';$('#chip-nat').textContent=S.ref?.titre||'';
+ $('#marche').disabled=!fini();$('#rescan').disabled=!fini();$('#inv').disabled=!fini();
+ if(!S.plan.length)S.apres=false;
+ $('#vActuel').setAttribute('aria-pressed',!S.apres);$('#vApres').setAttribute('aria-pressed',S.apres);$('#vApres').disabled=!fini()||!S.plan.length;
+ const pc=Math.round(progScan()*100);
+ if(!scanne)$('#scan').innerHTML='';else{if(!$('#scan .barre'))$('#scan').innerHTML=`<div class="barre" role="progressbar" aria-label="Scan de la configuration" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></div><div class="lig"><span>Je lis : <code id="scan-f"></code></span><span id="scan-pc">${pc} %</span></div><ul class="journal" aria-hidden="true"></ul>`;
+  $('#scan-f').textContent=ETAPES[Math.min(S.etape,n-1)]?.[1]||'';$('#scan .journal').innerHTML=S.log.slice(0,3).map(l=>`<li>${esc(l)}</li>`).join('')}
+ $('#pied-g').textContent=S.ref?.nature==='poste'?'Lecture seule du poste':'Lecture seule du dossier';
+ $('#pied-b').textContent=S.apres?'Aperçu : rien n\'est encore écrit':S.appliques?`${S.appliques} lot${S.appliques>1?'s':''} appliqué${S.appliques>1?'s':''} pendant cette session`:'Aucun fichier modifié'};
+
+/* ---------- inspecteur ---------- */
+const ETAT={ok:['ok','En ordre'],warn:['warn','Point à vérifier'],maj:['maj','Mise à jour'],info:['info','Info']};
+const desactive=e=>!!e.off||((e.preuves.find(q=>q[0]==='Activé')||[])[1]||'').startsWith('Non');
+const statut=e=>prevu(e)||S.plan.some(p=>p.on&&p.on===e.plugin)?['ch','Dans le plan']:desactive(e)?['info',(Object.fromEntries(e.etats||[]).moi||'').startsWith('Retiré')?'Retiré pour toi':'Désactivé']:e.sort&&!e.absent?['warn','Envoie hors du PC']:e.ecrit&&!e.absent?['warn','Peut écrire']:e.absent&&e.etat==='info'?['info','Absent']:S.scan&&S.scan.propositions===false&&!e.absent?['ok','En place']:ETAT[e.etat]||ETAT.info;
+const GRP=[['moi','Pour moi','local'],['equipe','Pour l\'équipe','depot'],['pc','Tout le PC','poste']];
+const GRP_DE={local:'moi',depot:'equipe',poste:'pc'};
+const actionsGroupees=e=>{const et=Object.fromEntries(e.etats||[]);const bouton=a=>{const dans=S.plan.some(p=>p.k===a.id);return `<div class="act"><span><b>${esc(a.libelle)}</b><small>${esc(a.effet)}</small></span>${dans?`<button class="btn p s" type="button" data-retire="${esc(a.id)}" aria-label="Retirer du plan : ${esc(a.libelle)}">Dans le plan ✓</button>`:`<button class="btn s" type="button" data-fix="${esc(a.id)}" aria-label="Ajouter au plan : ${esc(a.libelle)}">Ajouter</button>`}</div>`};
+ const blocs=GRP.map(([g,t,o])=>{const as=e.actions.filter(a=>(a.groupe||GRP_DE[a.portee])===g);if(!as.length&&!et[g])return '';return `<div class="grp"><div class="gt"><span class="dot" style="background:${COUL[o]}" aria-hidden="true"></span><b>${t}</b>${et[g]?`<span class="note">${esc(et[g])}</span>`:''}</div>${as.map(bouton).join('')||'<p class="note" style="margin:0">Rien à faire à ce niveau.</p>'}</div>`}).join('');
+ return `<section><span class="eyebrow">Actions possibles</span><div class="actions">${blocs}</div><p class="note" style="margin:6px 0 0">Rien n'est fait avant « Vérifier le plan », puis « Appliquer ». Ce qui est retiré du PC ou du dépôt va dans ~/.thelio/corbeille, rien n'est effacé.</p></section>`};
+const ligne=e=>{const [cl,lb]=statut(e);return `<li><button type="button" data-item="${esc(e.id)}" class="${puissant(e)?'fort':''}" ${puissant(e)?`title="Droits puissants : ${esc(e.pouvoirs.join(', ')||'peut écrire ou envoyer hors du PC')}"`:''}><span class="dot" style="background:${COUL[e.origine]||'#8aa3b3'};${desactive(e)?'opacity:.4':''}" aria-hidden="true"></span><span><span class="t">${esc(e.titre)}</span><span class="o">${esc(ORIG[e.origine]||e.origine)} · ${esc(e.cat)}</span></span><span class="pill ${cl}">${lb}</span></button></li>`};
+const onglets=()=>{const el=$('#onglets');if(!fini()){el.innerHTML='';return}
+ el.innerHTML=PL.map(p=>{const w=els().filter(e=>e.couche===p.k&&e.etat==='warn').length;const on=S.sel&&(S.sel.couche===p.k||(S.sel.k==='item'&&els().find(e=>e.id===S.sel.id)?.couche===p.k));
+  return `<button type="button" role="tab" aria-selected="${!!on}" data-plaque="${p.k}">${esc(p.court)}<small class="${w?'':'k'}">${w||'✓'}</small></button>`}).join('')};
+const insp=()=>{const el=$('#insp-c');onglets();
+ if(!S.ref||!fini()){el.innerHTML=`<div class="h"><span class="eyebrow">Inspecteur</span><h2>${S.ref?'Scan en cours':'Aucun référentiel'}</h2><p>${S.ref?'Je lis sans rien modifier. L\'inspecteur s\'ouvrira sur le premier point à vérifier.':'Choisis un dossier ou ton poste.'}</p></div>`;return}
+ const its=els(),sel=S.sel||{k:'vue'};
+ if(sel.k==='item'){const e=its.find(x=>x.id===sel.id);if(!e){S.sel={k:'vue'};return insp()}
+  const p=PL.find(x=>x.k===e.couche),[cl,lb]=statut(e),pv=prevu(e),pts=points();const c0=e.corrections[0];
+  el.innerHTML=`<div class="h"><span class="eyebrow">${p.n} / Inspecteur · ${esc(p.t)}</span><div class="l1"><h2 id="i-t">${esc(e.titre)}</h2><span class="pill ${cl}">${lb}</span></div><p>${esc(e.sous)} · ${esc(ORIG[e.origine]||e.origine)}</p></div><div class="b">
+  ${e.desc?`<section><span class="eyebrow">Ce que c'est</span><p class="desc">${esc(e.desc)}${e.desc_source?`<small>D'après ${esc(e.desc_source)}</small>`:''}</p></section>`:''}
+  ${puissant(e)?`<section><span class="eyebrow" style="color:#b3412f">Droits puissants</span><ul class="pouv">${(e.pouvoirs.length?e.pouvoirs:[e.sort?'Envoie des données hors du PC':'Peut écrire hors du PC']).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}
+  ${S.scan.propositions===false&&(e.actions||[]).length?actionsGroupees(e):''}
+  <section><span class="eyebrow">Preuves du scan</span><dl class="preuves">${e.preuves.map(([a,b,c])=>`<dt>${esc(a)}</dt><dd class="${c}">${esc(b)}</dd>`).join('')}</dl></section>
+  ${e.av?`<section><span class="eyebrow">Effet attendu</span><div class="effet"><div class="av"><span class="eyebrow">Actuel</span><b>${esc(e.av[0])}</b><small>${esc(e.av[1])}</small></div><div class="ap"><span class="eyebrow">Après application</span><b>${esc(e.ap[0])}</b><small>${esc(e.ap[1])}</small></div></div>${e.enc?`<div class="encadre"><b>${esc(e.enc[0])}</b>${esc(e.enc[1])}</div>`:''}</section>`:''}
+  <section>${c0?`<p class="note" style="margin:0 0 4px">${esc(c0.libelle)} · <b>${esc(PORTEE[c0.portee].t)}</b> · <code>${esc(c0.fichier_court||'commande claude')}</code></p>`:''}
+   <div class="acts">${c0?(pv?`<button class="btn p" type="button" data-retire="${esc(pv.k)}">Retirer du plan</button>`:`<button class="btn p" type="button" data-fix="${esc(c0.id)}">Préparer : ${esc(c0.libelle.charAt(0).toLowerCase()+c0.libelle.slice(1))}</button>`):''}${e.alt&&!pv?`<button class="btn w" type="button" data-fix="${esc(e.alt.id)}">${esc(e.alt.libelle)}</button>`:''}</div>
+   ${pts.length?`<div class="suivant"><span>${pts.length} point${pts.length>1?'s':''} à vérifier</span><span><button class="btn q s" type="button" id="tous">Tous les points</button>${pts.length>1?'<button class="btn q s" type="button" id="suivantB">Point suivant</button>':''}</span></div>`:`<div class="suivant"><span></span><span><button class="btn q s" type="button" data-plaque="${p.k}">← ${esc(p.court)} : projet et PC</button><button class="btn q s" type="button" id="tous">Vue d'ensemble</button></span></div>`}
+  </section></div>`;return}
+ if(sel.k==='plaque'){const p=PL.find(x=>x.k===sel.couche),xs=its.filter(e=>e.couche===p.k&&e.id!=='git'),ad=S.plan.filter(x=>x.add&&coucheArticle(BY[x.add])===p.k);
+  const la=xs.filter(e=>!e.absent||e.etat==='warn'),abs=xs.filter(e=>e.absent&&e.etat!=='warn');
+  const ajZ=o=>ad.filter(x=>o.includes(x.portee)).map(x=>`<li><button type="button" data-retire="${esc(x.k)}"><span class="dot ch" aria-hidden="true"></span><span><span class="t">+ ${esc(BY[x.add].nom)}</span><span class="o">Ajout prévu · ${esc(PORTEE[x.portee].t)}</span></span><span class="pill ch">Retirer</span></button></li>`).join('');
+  const zone=(t,c,o)=>{const r=la.filter(e=>o.includes(e.origine)),a=ajZ(o);return `<section class="zone ${o[0]}"><div class="zt"><span class="eyebrow">${t} · ${r.length}</span><span class="note">${c}</span></div>${r.length||a?`<ul class="items">${r.map(ligne).join('')}${a}</ul>`:'<p class="note" style="margin:0">Rien à ce niveau.</p>'}</section>`};
+  el.innerHTML=`<div class="h"><span class="eyebrow">${p.n} / Couche</span><h2 id="i-t">${esc(p.t)}</h2><p>${la.length} élément${la.length>1?'s':''} en place${S.zoom?'':' · clique la couche dans le schéma pour zoomer'}</p></div><div class="b">
+  ${zone('Ce projet','S\'applique quand Claude travaille dans ce dossier.',PROJET)}${zone('Tout le PC','S\'applique à tous tes projets sur ce PC.',['poste','it'])}
+  ${abs.length?`<section><details class="abs"><summary>Fichiers cherchés mais absents · ${abs.length}</summary><ul class="items">${abs.map(ligne).join('')}</ul></details></section>`:''}
+  ${p.k==='outils'||p.k==='conn'?`<section><button class="btn" type="button" id="marche2" data-fam="${p.k==='conn'?'Connecteurs MCP':''}">${p.k==='conn'?'Ajouter un connecteur':'Ajouter un outil'}</button></section>`:''}</div>`;return}
+ const w=points();
+ el.innerHTML=`<div class="h"><span class="eyebrow">Inspecteur</span><h2 id="i-t">Vue d'ensemble</h2><p><code>${esc(S.ref.dossier||'~/.claude')}</code></p></div><div class="b">
+ ${S.scan.propositions===false?'':`<section><span class="eyebrow">Points à vérifier</span>${w.length?`<ul class="items">${w.map(ligne).join('')}</ul>`:'<p class="note" style="margin:0">Aucun point à vérifier.</p>'}</section>`}
+ <section><span class="eyebrow">Couches</span><ul class="items">${PL.map(p=>`<li><button type="button" data-plaque="${p.k}"><span class="dot info" aria-hidden="true"></span><span><span class="t">${p.n} · ${esc(p.t)}</span></span><span class="pill info">${its.filter(e=>e.couche===p.k&&!e.absent).length}</span></button></li>`).join('')}</ul></section>
+ <section><span class="eyebrow">Sources lues</span><ul class="items" style="font-size:13px">${S.scan.lus.map(l=>`<li style="display:flex;gap:8px;justify-content:space-between"><code>${esc(l.chemin)}</code><span class="note">${l.present?'lu':'absent'}</span></li>`).join('')}</ul>${S.scan.installes_lus?'':'<p class="note">Liste des plugins indisponible : la commande claude n\'a pas répondu.</p>'}</section></div>`};
+
+/* ---------- plan ---------- */
+const ajouterCorr=id=>{const c=corr(id);if(!c||S.plan.some(p=>p.k===id))return;
+ const e=els().find(x=>toutes(x).some(y=>y.id===id));if(e)S.plan=S.plan.filter(p=>!(p.corr&&toutes(e).some(y=>y.id===p.k)));
+ const nomE=e?(e.nom||e.titre):'';S.plan.push({k:id,corr:c,libelle:nomE&&!c.libelle.includes(nomE)?`${c.libelle} : ${nomE}`:c.libelle,portee:c.portee,fichier:c.fichier_court||'commande claude'});say('Ajouté au plan : '+c.libelle)};
+const ajouterOutil=(id,pour)=>{const a=BY[id];if(!a||S.plan.some(p=>p.add===id))return;const portee=S.ref.nature==='poste'?'poste':(pour||S.pourAjout);
+ S.plan.push({k:'add:'+id,add:id,libelle:'Ajouter '+a.nom,portee,fichier:portee==='poste'?'~/.claude/settings.json':portee==='depot'?'.claude/settings.json':'.claude/settings.local.json'})};
+const plan=()=>{const el=$('#plan');if(!fini()){el.hidden=true;return}el.hidden=false;const ps=[...new Set(S.plan.map(p=>p.portee))];
+ el.innerHTML=`<div class="in"><div class="tt"><span class="eyebrow">Plan de changements</span><b>${S.plan.length?`${S.plan.length} action${S.plan.length>1?'s':''} prévue${S.plan.length>1?'s':''}`:'Rien de prévu'}</b></div>
+ ${S.plan.length?`<ol>${S.plan.map((p,n)=>`<li class="${p.portee}"><span><b>${String(n+1).padStart(2,'0')} ${esc(p.libelle)}</b><code>${esc(PORTEE[p.portee].court)} · ${esc(p.fichier)}</code></span><button type="button" data-retire="${esc(p.k)}" aria-label="Retirer du plan : ${esc(p.libelle)}">×</button></li>`).join('')}</ol>`:'<span class="rien">'+(S.scan&&S.scan.propositions===false?'Rien n\'est proposé d\'office : ajoute des outils depuis la market':'Prépare une correction depuis l\'inspecteur, ou ajoute des outils depuis la market')+'place.</span>'}
+ ${ps.length>1?`<span class="mix">${ps.length} portées : ${ps.map(p=>PORTEE[p].court.toLowerCase()).join(', ')}. Elles s'appliquent en lots séparés.</span>`:''}
+ <button class="btn p" type="button" id="voirPlan" ${S.plan.length?'':'disabled'}>Vérifier le plan</button></div>`};
+const dPlan=$('#dPlan');let APERCUS={},EN_COURS=null,DERNIERS={};
+const lotDe=p=>({portee:p,corrections:S.plan.filter(x=>x.portee===p&&x.corr).map(x=>x.k),ajouts:S.plan.filter(x=>x.portee===p&&x.add).map(x=>x.add),activer:S.plan.filter(x=>x.portee===p&&x.on).map(x=>x.on)});
+const ouvrirPlan=async()=>{APERCUS={};DERNIERS={};renderPlan();dPlan.showModal();
+ for(const p of [...new Set(S.plan.map(x=>x.portee))]){try{APERCUS[p]=await api('apercu',lotDe(p))}catch(e){APERCUS[p]={erreur:(e.erreurs||[e.erreur]).join(' ; ')}}renderPlan()}};
+const diffHtml=l=>`<span class="${l.startsWith('+')?'p':l.startsWith('-')?'m':l.startsWith('@@')?'r':'c'}">${esc(l)}</span>`;
+const renderPlan=()=>{const lots=['depot','local','poste'].map(p=>[p,S.plan.filter(x=>x.portee===p)]).filter(([,xs])=>xs.length);
+ dPlan.innerHTML=`<div class="dh" style="display:flex;justify-content:space-between;gap:12px"><div><span class="eyebrow">Plan de changements</span><h2 id="dP-t">Vérifier avant d'appliquer</h2><p>Un lot par portée, chacun avec son bouton. Pour chaque lot : les fichiers modifiés (diff calculé sur tes fichiers actuels) et les commandes claude lancées, dans l'ordre. Rien n'est écrit avant « Appliquer ».</p>${/#(?!main$)[^#]+$/.test(D.source||'')?`<p class="encadre" style="margin:8px 0 0"><b>Source de la marketplace : <code>${esc(D.source)}</code></b>C'est une branche de travail, pas la version publiée (#main). Les outils viennent de cette branche.</p>`:''}</div><button class="btn q" type="button" id="fermeP" ${EN_COURS?'disabled':''}>Fermer</button></div><div class="db">
+ ${lots.length>1?`<p class="encadre" style="margin:0 0 14px;border-color:var(--warn)"><b style="color:var(--warn)">Ce plan touche ${lots.length} portées différentes.</b>${lots.some(([p])=>p==='poste')?'Le lot « Tout le PC » change le comportement de Claude dans tous tes dossiers, pas seulement ici.':''}</p>`:''}
+ ${lots.map(([p,xs])=>{const P=PORTEE[p],a=APERCUS[p],r=EN_COURS?.p===p?EN_COURS:DERNIERS[p]||null;return `<div class="lot ${p}"><div class="lh"><span><b>${esc(P.t)}</b><small>${esc(P.c)}</small></span><code>--scope ${P.cl}</code></div>
+  <table><thead><tr><th>Action</th><th>Fichier</th><th>Effet</th></tr></thead><tbody>${xs.map(x=>`<tr><td>${esc(x.libelle)}</td><td><code>${esc(x.fichier)}</code></td><td>${esc(x.corr?x.corr.effet:x.on?'Outil déjà installé, chargé à nouveau':(BY[x.add].ecrit?'Nouvel outil, peut écrire hors du PC':'Nouvel outil disponible'))}</td></tr>`).join('')}</tbody></table>
+  <div style="padding:4px 14px 8px">${!a?'<p class="note">Calcul du diff...</p>':a.erreur?`<p class="alerte" style="color:var(--warn)">${esc(a.erreur)}</p>`:`${a.fichiers.map(f=>`<p class="note" style="margin:8px 0 2px"><code>${esc(f.fichier)}</code>${f.nouveau?' (nouveau fichier)':''}${f.inchange?' : déjà à jour':''}</p>${f.erreur?`<p class="alerte">${esc(f.erreur)}</p>`:f.diff.length?`<div class="diff">${f.diff.map(diffHtml).join('\n')}</div>`:''}`).join('')}${a.commandes.length?`<p class="note" style="margin:8px 0 2px">Commandes lancées, dans l'ordre</p><div class="diff">${a.commandes.map(c=>esc(c.ligne)).join('\n')}</div>`:''}${a.claude?'':'<p class="alerte">Commande claude introuvable : les commandes de ce lot échoueront.</p>'}`}</div>
+  ${r?`<ul class="items resultats" style="padding:0 14px 10px">${r.resultats.map(x=>`<li style="font-size:13.5px" class="${x.ok?'':'ko'}">${x.ok?'✓':x.non_lance?'·':'✗'} <b>${esc(x.libelle)}</b><span class="note" style="display:block;white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.message||(x.ok?'fait':'échec sans message'))}</span></li>`).join('')}</ul>`:''}
+  <div class="lf">${p==='depot'?'<span class="note">Après application : relis le diff Git et pousse dans une MR.</span>':''}<button class="btn p" type="button" data-lot="${p}" ${EN_COURS||!a||a.erreur?'disabled':''}>${EN_COURS?.p===p?'Application...':`Appliquer ce lot (${xs.length})`}</button></div></div>`}).join('')||'<p class="note">Plan vide.</p>'}</div>`};
+const appliquerLot=async p=>{let tot;try{tot=(await api('appliquer',lotDe(p))).total}catch(e){APERCUS[p]={erreur:(e.erreurs||[e.erreur]).join(' ; ')};renderPlan();return}
+ EN_COURS={p,resultats:[]};renderPlan();
+ const tick=async()=>{const s=await api('progression');EN_COURS.resultats=s.resultats;renderPlan();if(!s.fini){setTimeout(tick,600);return}
+  const ko=s.resultats.filter(x=>!x.ok);S.appliques++;say(ko.length?`Lot appliqué avec ${ko.length} échec${ko.length>1?'s':''}.`:'Lot appliqué.');
+  await new Promise(r=>setTimeout(r,ko.length?2500:900));
+  if(!ko.length){S.plan=S.plan.filter(x=>x.portee!==p);delete APERCUS[p];delete DERNIERS[p]}else{DERNIERS[p]={resultats:s.resultats};APERCUS[p]={erreur:`${ko.length} étape${ko.length>1?'s ont':' a'} échoué : le message de chacune est ci-dessous (✗). Les changements réussis sont gardés ; le scan a été relancé pour montrer l'état réel.`}}
+  EN_COURS=null;if(!S.plan.length)dPlan.close();else renderPlan();await scanner()};
+ tick()};
+dPlan.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='fermeP')dPlan.close();if(b.dataset.lot)appliquerLot(b.dataset.lot)});
+dPlan.addEventListener('cancel',e=>{if(EN_COURS)e.preventDefault()});
+
+/* ---------- marketplace ---------- */
+const dM=$('#dMarche');
+const renderM=()=>{const q=S.q.trim().toLowerCase(),deja=installes(),off=new Set(els().filter(e=>e.plugin&&desactive(e)).map(e=>e.plugin));const l=D.catalogue.filter(a=>a.type!=='r-et-d'&&!a.impose&&(!S.fam||a.categorie_libelle===S.fam)&&(!q||(a.nom+' '+a.description+' '+a.editeur).toLowerCase().includes(q)));
+ const pris=id=>S.plan.some(x=>x.add===id);const fams=[...new Set(D.catalogue.filter(a=>a.type!=='r-et-d'&&!a.impose).map(a=>a.categorie_libelle))];const git=S.ref.nature==='git',poste=S.ref.nature==='poste';
+ const kits=KITS.map(k=>({...k,p:k.p.filter(id=>BY[id])}));
+ dM.innerHTML=`<div class="dh" style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><span class="eyebrow">Marketplace thelio</span><h2 id="dM-t">Compléter la configuration</h2><p>Ce que tu ajoutes va dans le plan et apparaît en blanc, avec son nom, dans la vue « Après changements ». En rouge : l'outil peut modifier des fichiers ou des services hors de ton PC (Git distant, base de données, cloud).</p></div><button class="btn q" type="button" id="fermeM">Fermer</button></div>
+ <div class="db">${poste?'':`<div class="mbarre"><span class="eyebrow">Les ajouts sont pour</span><div class="seg" role="radiogroup" aria-label="Portée des ajouts"><label><input type="radio" name="pa" value="local" ${S.pourAjout==='local'?'checked':''}> Ce projet, pour moi</label>${git?`<label><input type="radio" name="pa" value="depot" ${S.pourAjout==='depot'?'checked':''}> Ce projet, pour l'équipe</label>`:''}<label><input type="radio" name="pa" value="poste" ${S.pourAjout==='poste'?'checked':''}> Tout le PC</label></div></div>`}
+ ${!S.q&&!S.fam?`<div class="kits">${kits.map(k=>{const reste=k.p.filter(id=>!deja.has(id)&&!pris(id));const fix=(k.fix||[]).filter(f=>corr(f)&&!S.plan.some(x=>x.k===f));return `<div class="kit"><b>${esc(k.t)}</b><p>${esc(k.d)}</p><span class="note">${reste.length||fix.length?(reste.length+' outil'+(reste.length>1?'s':'')+' à ajouter'+(fix.length?', plus le mode client':'')):'Déjà en place ou dans le plan'}</span><button class="btn s" type="button" data-kit="${k.id}" ${reste.length||fix.length?'':'disabled'}>Ajouter au plan</button></div>`}).join('')}</div>`:''}
+ <div class="mbarre"><input type="search" id="q" value="${esc(S.q)}" placeholder="dbt, Power BI, Snowflake, revue de PR..." aria-label="Rechercher"><span class="note" role="status">${l.length} résultat${l.length>1?'s':''}</span></div>
+ <div class="fams" role="group" aria-label="Familles"><button type="button" data-fam="" aria-pressed="${!S.fam}">Tout</button>${fams.map(f=>`<button type="button" data-fam="${esc(f)}" aria-pressed="${S.fam===f}">${esc(f)}</button>`).join('')}</div>
+ <div class="cartes">${l.map(a=>`<div class="carte ${deja.has(a.id)?'deja':''}"><div class="l1"><b>${esc(a.nom)}</b></div><p>${esc(a.description)}</p><span class="m">${esc(a.editeur||'')}${a.editeur?' · ':''}${esc(a.version)}${a.ecrit?' · <span class="w" title="Peut modifier des fichiers ou des services hors de ton PC (Git distant, base de données, cloud)">peut écrire hors du PC</span>':''}${a.config.some(c=>c.sensible)?' · secret à saisir dans Claude Code':''}</span>${off.has(a.id)?`<span class="note">Installé mais désactivé</span><button class="btn s ${S.plan.some(x=>x.on===a.id)?'p':''}" type="button" data-on="${esc(a.id)}">${S.plan.some(x=>x.on===a.id)?'Activation dans le plan ✓':'Activer pour ce projet'}</button>`:deja.has(a.id)?'<span class="pill ok" style="align-self:flex-start">Déjà installé et actif</span>':`<button class="btn s ${pris(a.id)?'p':''}" type="button" data-add="${esc(a.id)}" aria-pressed="${pris(a.id)}">${pris(a.id)?'Dans le plan ✓':'Ajouter au plan'}</button>`}</div>`).join('')||'<p class="note">Rien ne correspond.</p>'}</div></div>
+ <div class="df"><span class="note" style="flex:1;align-self:center">${S.plan.length} action${S.plan.length>1?'s':''} dans le plan</span><button class="btn p" type="button" id="finM">Voir l'effet sur le schéma</button></div>`};
+const ouvrirM=fam=>{S.fam=fam||'';S.q='';renderM();dM.showModal();setTimeout(()=>$('#q')?.focus(),30)};
+dM.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;const p=e.target.selectionStart;renderM();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
+dM.addEventListener('change',e=>{if(e.target.name==='pa')S.pourAjout=e.target.value});
+dM.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='fermeM'){dM.close();return}
+ if(b.id==='finM'){if(S.plan.length){S.apres=true;const d=[...S.plan].reverse().find(x=>x.add||x.on);if(d){const k=d.add?coucheArticle(BY[d.add]):(els().find(e=>e.plugin===d.on)||{}).couche;if(k){S.zoom=k;S.sel={k:'plaque',couche:k}}}}dM.close();rendre();return}
+ if(b.dataset.fam!==undefined){S.fam=b.dataset.fam;renderM();dM.querySelector(`[data-fam="${CSS.escape(S.fam)}"]`)?.focus();return}
+ if(b.dataset.on){const id=b.dataset.on;if(S.plan.some(x=>x.on===id))S.plan=S.plan.filter(x=>x.on!==id);else{const portee=S.ref.nature==='poste'?'poste':S.pourAjout;S.plan.push({k:'on:'+id,on:id,libelle:'Activer '+(BY[id]?.nom||id),portee,fichier:portee==='poste'?'~/.claude/settings.json':portee==='depot'?'.claude/settings.json':'.claude/settings.local.json'})}renderM();dM.querySelector(`[data-on="${CSS.escape(id)}"]`)?.focus();rendre();return}
+ if(b.dataset.add){const id=b.dataset.add;if(S.plan.some(x=>x.add===id))S.plan=S.plan.filter(x=>x.add!==id);else ajouterOutil(id);renderM();dM.querySelector(`[data-add="${CSS.escape(id)}"]`)?.focus();rendre();return}
+ if(b.dataset.kit){const k=KITS.find(x=>x.id===b.dataset.kit),deja=installes();const pour=k.pour&&S.ref.nature==='git'?k.pour:null;k.p.forEach(id=>{if(BY[id]&&!deja.has(id))ajouterOutil(id,pour)});(k.fix||[]).forEach(f=>{if(corr(f))ajouterCorr(f)});renderM();rendre();say('Kit ajouté au plan.')}});
+dM.addEventListener('close',()=>{rendre();$('#marche').focus()});
+
+/* ---------- rendu et événements ---------- */
+const rendre=()=>{art();scene();insp();plan()};
+const voir=sel=>{S.sel=sel;rendre();$('#insp').scrollTop=0;if(etroit.matches&&fini())$('#insp').scrollIntoView({block:'start'});$('#insp').focus({preventScroll:etroit.matches})};
+document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-plaque],[data-item],[data-liste],#art [data-retire]');if(!b||b.closest('dialog'))return;
+ if(b.id==='changer'){ouvrirRef();return}
+ if(b.id==='rescan'){scanner();return}
+ if(b.id==='marche'){ouvrirM();return}
+ if(b.id==='inv'){ouvrirInv();return}
+ if(b.id==='marche2'){ouvrirM(b.dataset.fam);return}
+ if(b.id==='quitter'){await api('quitter').catch(()=>{});document.body.innerHTML='<p style="padding:40px;font:16px Poppins,sans-serif">Console fermée. Tu peux fermer cet onglet. Pour la rouvrir : /thelio:console</p>';return}
+ if(b.id==='pause'){pause=!pause;b.setAttribute('aria-pressed',pause);b.textContent=pause?'Reprendre la rotation':'Arrêter la rotation';return}
+ if(b.id==='vActuel'){S.apres=false;rendre();say('Vue actuelle.');return}
+ if(b.id==='vApres'){S.apres=true;rendre();say('Vue après changements : les ajouts prévus sont en blanc.');return}
+ if(b.id==='voirPlan'){ouvrirPlan();return}
+ if(b.id==='tous'){voir({k:'vue'});return}
+ if(b.id==='suivantB'){const p=points(),i=p.findIndex(x=>x.id===S.sel.id);voir({k:'item',id:p[(i+1)%p.length].id});return}
+ if(b.dataset.fix){ajouterCorr(b.dataset.fix);S.apres=true;rendre();$('#insp').focus();return}
+ if(b.dataset.retire){S.plan=S.plan.filter(x=>x.k!==b.dataset.retire);rendre();say('Retiré du plan.');return}
+ if(b.dataset.plaque){if(!fini())return;const k=b.dataset.plaque;const dans=!!b.closest('#art');S.zoom=dans&&S.zoom===k?null:k;voir({k:'plaque',couche:k});say(S.zoom?'Zoom sur la couche '+PL.find(x=>x.k===k).t+' : ce projet à gauche, tout le PC à droite.':'Toutes les couches.');return}
+ if(b.dataset.liste){S.sel={k:'plaque',couche:b.dataset.liste};rendre();$('#insp').scrollIntoView({block:'nearest'});say('Liste complète de la couche dans le panneau.');return}
+ if(b.id==='dezoom'){S.zoom=null;rendre();say('Toutes les couches.');return}
+ if(b.dataset.item){voir({k:'item',id:b.dataset.item});return}});
+$('#art').addEventListener('keydown',e=>{const g=e.target.closest('[data-plaque],[data-item],[data-liste],[data-retire]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+$('#onglets').addEventListener('keydown',e=>{const t=[...$('#onglets').children],i=t.indexOf(document.activeElement);if(i<0)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const n=t[(i+(e.key==='ArrowRight'?1:t.length-1))%t.length];n.click();setTimeout(()=>$('#onglets').querySelector(`[data-plaque="${n.dataset.plaque}"]`)?.focus(),0)}});
+if(reduit)$('#pause').hidden=true;
+rendre();requestAnimationFrame(boucle);
+api('console').then(d=>{D=d;BY=Object.fromEntries(d.catalogue.map(a=>[a.id,a]));if(d.lancement){S.type='dossier';S.chemin=d.lancement}else{S.type='poste'}ouvrirRef()}).catch(()=>{});
+}
+</script>
+</body>
+</html>

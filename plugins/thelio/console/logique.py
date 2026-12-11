@@ -16,15 +16,17 @@ from typing import Callable, Optional
 MARKETPLACE = "thelio"
 PORTEES = ("user", "project", "local")
 SOCLE = "thelio-socle"
+CONSOLE = "thelio"  # le plugin de la console : déjà là, jamais proposé dans le catalogue
 
 TYPES = {
+    "console": "outils",
     "socle": "garde-fous",
     "selection": "outils",
     "pack-mcp": "connecteurs",
     "r-et-d": "r-et-d",
 }
 LIBELLES_CATEGORIES = {
-    "socle": "Socle", "selection": "Sélection", "pack-cloud": "Cloud",
+    "console": "Console", "socle": "Socle", "selection": "Sélection", "pack-cloud": "Cloud",
     "pack-plateforme": "Plateformes", "pack-transformation": "Transformation",
     "pack-bi": "BI", "pack-gouvernance": "Gouvernance", "pack-ia": "IA",
     "pack-sources": "Sources", "pack-mcp": "Connecteurs MCP", "r-et-d": "R&D",
@@ -33,8 +35,9 @@ RE_ECRIT = re.compile(r"peut écrire|qui peut écrire|peut créer|créer et supp
 RE_NOM = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 RE_CLE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 INTERDITS = set('"&|<>^%!\r\n`')  # sûrs pour un claude.cmd sous Windows
-RE_URL = re.compile(r"^https://[A-Za-z0-9.\-]+(/[A-Za-z0-9._~%\-/]*)?$")
-RE_GITHUB = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$")
+RE_REF = r"(#[A-Za-z0-9._/-]{1,100})?"  # branche ou tag épinglé (« #dev »)
+RE_URL = re.compile(r"^https://[A-Za-z0-9.\-]+(/[A-Za-z0-9._~%\-/]*)?" + RE_REF + "$")
+RE_GITHUB = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}" + RE_REF + "$")
 
 # Options du socle présentées comme des articles de la boutique
 OPTIONS = [
@@ -46,20 +49,25 @@ OPTIONS = [
                     "À cocher pour un dossier de mission chez un client."},
     {"id": "anonymisation-demander", "nom": "Anonymisation : demander confirmation", "type": "garde-fous",
      "recommande": False,
-     "description": "Par défaut l'anonymisation alerte sans bloquer. Cochée, Claude Code demande "
-                    "confirmation avant d'envoyer un nom de client ou un identifiant vers le web ou un MCP."},
+     "description": "Par défaut, un nom de client demande confirmation et les autres identifiants "
+                    "alertent sans bloquer. Cochée, Claude Code demande aussi confirmation avant d'envoyer "
+                    "un email, un IBAN ou un autre identifiant vers le web ou un MCP."},
 ]
 
 
 # ---------------------------------------------------------------- catalogue
 
 def _source_connue(src: dict) -> str:
+    """Source telle que Claude Code l'attend, ref comprise : sinon « source doesn't match »."""
     if src.get("source") == "directory":
         return src.get("path", "")
-    if src.get("source") in ("git", "url"):
+    ref = "#" + src["ref"] if src.get("ref") else ""
+    if src.get("source") == "git":
+        return src.get("url", "") + ref
+    if src.get("source") == "url":
         return src.get("url", "")
     if src.get("source") == "github":
-        return src.get("repo", "")
+        return src.get("repo", "") + ref if src.get("repo") else ""
     return ""
 
 
@@ -137,7 +145,7 @@ def charger_catalogue(racine: str) -> list[dict]:
             "categorie": cat, "categorie_libelle": LIBELLES_CATEGORIES.get(cat, cat),
             "type": TYPES.get(cat, "skills"), "description": desc,
             "actif_defaut": bool(p.get("defaultEnabled", True)),
-            "impose": p["name"] == SOCLE, "local": local,
+            "impose": p["name"] == CONSOLE, "local": local,
             "editeur": _editeur(desc, local),
             "ecrit": bool(RE_ECRIT.search(desc)),
             "source": src if local else re.sub(r"^https://github.com/|\.git$", "", src.get("url", ""))
@@ -187,7 +195,7 @@ def fusionner(existant: dict, ajout: dict) -> dict:
 def lire_reglages(chemin: str) -> dict:
     if not os.path.exists(chemin):
         return {}
-    with open(chemin, encoding="utf-8") as f:
+    with open(chemin, encoding="utf-8-sig") as f:
         texte = f.read().strip()
     return json.loads(texte) if texte else {}
 
@@ -210,6 +218,136 @@ def ecrire_fusion(chemin: str, ajout: dict) -> str:
         json.dump(nouveau, f, ensure_ascii=False, indent=2)
         f.write("\n")
     return "écrit" + sauvegarde
+
+
+# ------------------------------------------------- corrections de la console
+
+def appliquer_ops(donnees: dict, ops: list[dict]) -> dict:
+    """Rend une copie de donnees avec les opérations jouées dans l'ordre (fonction pure).
+
+    Opérations : fusion (ajout), ajouter_liste et retirer_liste (chemin, valeur),
+    retirer_cle (chemin), retirer_hook (evenement, commande).
+    """
+    res = json.loads(json.dumps(donnees))
+    for op in ops:
+        nature = op.get("op")
+        if nature == "fusion":
+            res = fusionner(res, op["ajout"])
+            continue
+        if nature == "retirer_hook":
+            hooks = res.get("hooks") or {}
+            groupes = []
+            for g in hooks.get(op["evenement"]) or []:
+                if isinstance(g, dict):
+                    garde = [h for h in g.get("hooks") or []
+                             if str(h.get("command") or h.get("url") or h.get("type") or "") != op["commande"]]
+                    if garde:
+                        groupes.append({**g, "hooks": garde})
+                else:
+                    groupes.append(g)
+            if groupes:
+                hooks[op["evenement"]] = groupes
+            else:
+                hooks.pop(op["evenement"], None)
+            if hooks:
+                res["hooks"] = hooks
+            else:
+                res.pop("hooks", None)
+            continue
+        chemin = list(op.get("chemin") or [])
+        if not chemin:
+            raise ValueError("opération sans chemin")
+        parent = res
+        for cle in chemin[:-1]:
+            if not isinstance(parent.get(cle), dict):
+                if nature == "ajouter_liste":
+                    parent[cle] = {}
+                else:
+                    parent = None
+                    break
+            parent = parent[cle]
+        if parent is None:
+            continue
+        cle = chemin[-1]
+        if nature == "ajouter_liste":
+            liste = parent.get(cle) if isinstance(parent.get(cle), list) else []
+            if op["valeur"] not in liste:
+                liste = liste + [op["valeur"]]
+            parent[cle] = liste
+        elif nature == "retirer_liste":
+            if isinstance(parent.get(cle), list):
+                parent[cle] = [v for v in parent[cle] if v != op["valeur"]]
+        elif nature == "retirer_cle":
+            parent.pop(cle, None)
+        else:
+            raise ValueError(f"opération inconnue : {nature}")
+    return res
+
+
+def texte_json(donnees: dict) -> str:
+    return json.dumps(donnees, ensure_ascii=False, indent=2) + "\n"
+
+
+def apercu_fichier(chemin: str, ops: list[dict], nom: str = "") -> dict:
+    """Diff réel d'un fichier de réglages après les opérations, sans rien écrire."""
+    import difflib
+    avant_texte = ""
+    if os.path.exists(chemin):
+        with open(chemin, encoding="utf-8-sig") as f:
+            avant_texte = f.read()
+    try:
+        avant = json.loads(avant_texte) if avant_texte.strip() else {}
+    except ValueError:
+        return {"fichier": chemin, "erreur": "JSON invalide : rien ne sera modifié", "diff": []}
+    apres_texte = texte_json(appliquer_ops(avant, ops))
+    if avant_texte.strip() and json.loads(avant_texte) == json.loads(apres_texte):
+        return {"fichier": chemin, "diff": [], "inchange": True}
+    diff = list(difflib.unified_diff(avant_texte.splitlines(), apres_texte.splitlines(),
+                                     "avant", "après", lineterm="", n=2))[2:]
+    return {"fichier": chemin, "nouveau": not os.path.exists(chemin), "diff": diff}
+
+
+def ecrire_ops(chemin: str, ops: list[dict]) -> str:
+    """Joue les opérations dans le fichier, après une copie .bak. Rend un message."""
+    try:
+        actuel = lire_reglages(chemin)
+    except ValueError:
+        raise ValueError(f"{chemin} n'est pas un JSON valide : rien n'est modifié")
+    nouveau = appliquer_ops(actuel, ops)
+    if nouveau == actuel and os.path.exists(chemin):
+        return "déjà à jour"
+    os.makedirs(os.path.dirname(os.path.abspath(chemin)), exist_ok=True)
+    sauvegarde = ""
+    if os.path.exists(chemin):
+        if _dans_un_depot(chemin):
+            # dans un dépôt Git, pas de .bak à côté : il finirait dans un commit
+            import time
+            dest = os.path.join(os.path.expanduser("~"), ".thelio", "sauvegardes", time.strftime("%Y%m%d-%H%M%S"))
+            os.makedirs(dest, exist_ok=True)
+            base = os.path.join(dest, os.path.basename(chemin) + ".bak")
+            dest, n = base, 1
+            while os.path.exists(dest):  # deux lots dans la même seconde : on garde les deux copies
+                n += 1
+                dest = f"{base}.{n}"
+            shutil.copy2(chemin, dest)
+            sauvegarde = ", copie .bak dans " + dest
+        else:
+            shutil.copy2(chemin, chemin + ".bak")
+            sauvegarde = ", copie .bak"
+    with open(chemin, "w", encoding="utf-8") as f:
+        f.write(texte_json(nouveau))
+    return "écrit" + sauvegarde
+
+
+def _dans_un_depot(chemin: str) -> bool:
+    d = os.path.dirname(os.path.abspath(chemin))
+    while True:
+        if os.path.exists(os.path.join(d, ".git")):
+            return True
+        parent = os.path.dirname(d)
+        if parent == d:
+            return False
+        d = parent
 
 
 # ------------------------------------------------------------- validation
@@ -278,11 +416,12 @@ def plan(choix: dict, catalogue: list[dict], racine: str, home: str,
     dossier = choix.get("dossier") if portee != "user" else None
     cwd = dossier or home
     options = set(choix.get("options", []))
-    plugins = [SOCLE] + [n for n in choix.get("plugins", []) if n != SOCLE]
+    plugins = list(dict.fromkeys(choix.get("plugins", [])))  # le socle n'est plus imposé
     actions = [{
         "type": "commande", "libelle": "Ajouter la marketplace thelio",
         # sans --json : l'option n'existe qu'à partir de Claude Code 2.1.287
         "args": ["plugin", "marketplace", "add", choix["source"], "--scope", portee], "cwd": cwd,
+        "bloquant": True,
     }]
     par_nom = {a["id"]: a for a in catalogue}
     for n in plugins:
@@ -293,17 +432,18 @@ def plan(choix: dict, catalogue: list[dict], racine: str, home: str,
             # Claude Code trop ancien pour « plugin configure » : config passée à l'installation
             for k in sorted(valeurs):
                 installer += ["--config", f"{k}={valeurs[k]}"]
-        actions.append({"type": "commande", "libelle": f"Installer {n}", "cwd": cwd, "args": installer})
+        actions.append({"type": "commande", "libelle": f"Installer {n}", "cwd": cwd, "args": installer,
+                        "id": f"installer:{n}"})
         if not par_nom[n]["actif_defaut"]:
             # désactivé par défaut dans le catalogue, mais choisi explicitement ; avant configure,
             # qui ne voit que les plugins chargés
             actions.append({"type": "commande", "libelle": f"Activer {n}", "cwd": cwd, "tolere": "already_in_goal_state",
-                            "args": ["plugin", "enable", pid, "--scope", portee, "--json"]})
+                            "args": ["plugin", "enable", pid, "--scope", portee, "--json"], "depend": f"installer:{n}"})
         if valeurs and version >= VERSION_CONFIGURE:
             # valeurs passées sur l'entrée standard, jamais sur la ligne de commande
             actions.append({"type": "commande", "libelle": f"Configurer {n}", "cwd": cwd,
                             "args": ["plugin", "configure", pid, "--values-stdin", "--json"],
-                            "entree": json.dumps(valeurs, ensure_ascii=False),
+                            "entree": json.dumps(valeurs, ensure_ascii=False), "depend": f"installer:{n}",
                             "aide": "À finir dans Claude Code : ouvre le dossier, accepte la confiance, puis /plugin et Configure."})
     cible = fichier_reglages(portee, dossier, home)
     ajout: dict = {}
@@ -344,12 +484,58 @@ def lire_resultat(sortie: str) -> Optional[dict]:
     return None
 
 
+def mettre_de_cote(chemin: str, home: str) -> str:
+    """Déplace un fichier ou dossier dans ~/.thelio/corbeille/<date>/ ; rien n'est effacé."""
+    import shutil
+    import time
+    if not os.path.exists(chemin):
+        raise FileNotFoundError(f"introuvable : {chemin}")
+    dest_dir = os.path.join(home, ".thelio", "corbeille", time.strftime("%Y%m%d-%H%M%S"))
+    os.makedirs(dest_dir, exist_ok=True)
+    dest = os.path.join(dest_dir, os.path.basename(os.path.normpath(chemin)))
+    n = 1
+    while os.path.exists(dest):
+        n += 1
+        dest = os.path.join(dest_dir, f"{os.path.basename(os.path.normpath(chemin))}-{n}")
+    shutil.move(chemin, dest)
+    return "mis de côté dans " + dest
+
+
+def copier(source: str, cible: str) -> str:
+    """Copie un fichier ou un dossier vers le dépôt ; ne remplace jamais ce qui existe."""
+    import shutil
+    if not os.path.exists(source):
+        raise FileNotFoundError(f"introuvable : {source}")
+    if os.path.exists(cible):
+        raise FileExistsError(f"existe déjà, rien n'est remplacé : {cible}")
+    os.makedirs(os.path.dirname(cible), exist_ok=True)
+    if os.path.isdir(source):
+        shutil.copytree(source, cible)
+    else:
+        shutil.copy2(source, cible)
+    return "copié dans " + cible
+
+
 def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
              rapport: Callable[[int, dict], None] = lambda i, r: None) -> list[dict]:
-    """Exécute le plan dans l'ordre. S'arrête si la marketplace ne s'ajoute pas."""
+    """Exécute le plan dans l'ordre. S'arrête après l'échec d'une action « bloquant »
+    (par défaut la première commande : l'ajout de la marketplace).
+
+    Une action qui dépend d'une autre (« depend ») n'est pas lancée si celle-ci a
+    échoué : on n'active ni ne configure un plugin dont l'installation a échoué.
+    """
     resultats = []
+    echecs: dict[str, str] = {}
     for i, a in enumerate(actions):
         r = {"libelle": a["libelle"], "ok": False, "message": ""}
+        if a.get("depend") in echecs:
+            r["message"] = f"non lancé : « {echecs[a['depend']]} » a échoué"
+            r["non_lance"] = True
+            resultats.append(r)
+            rapport(i, r)
+            if a.get("id"):
+                echecs[a["id"]] = a["libelle"]
+            continue
         try:
             if a["type"] == "commande":
                 code, out, err = lancer(a["args"], a["cwd"], a.get("entree"))
@@ -361,8 +547,23 @@ def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
                     r["message"] = res.get("message") or ("fait" if r["ok"] else json.dumps(res, ensure_ascii=False)[:300])
                 else:
                     r["message"] = (out.strip().splitlines() or [""])[-1] or err.strip()[-300:]
+                    if not r["ok"] and err.strip() and err.strip()[-300:] not in r["message"]:
+                        r["message"] = (r["message"] + " " + err.strip()[-300:]).strip()
                 if not r["ok"] and a.get("aide"):
                     r["message"] += " " + a["aide"]
+                if not r["ok"] and a.get("facultatif"):
+                    # étape de nettoyage : son échec ne défait pas le changement principal, on le dit
+                    r["ok"] = True
+                    r["message"] = "étape facultative non faite, sans conséquence : " + r["message"]
+            elif a["type"] == "edition":
+                r["message"] = ecrire_ops(a["fichier"], a["ops"]) + " : " + a["fichier"]
+                r["ok"] = True
+            elif a["type"] == "corbeille":
+                r["message"] = mettre_de_cote(a["chemin"], a["home"])
+                r["ok"] = True
+            elif a["type"] == "copier":
+                r["message"] = copier(a["source"], a["cible"])
+                r["ok"] = True
             else:
                 r["message"] = ecrire_fusion(a["fichier"], a["ajout"]) + " : " + a["fichier"]
                 r["ok"] = True
@@ -370,8 +571,12 @@ def executer(actions: list[dict], lancer: Callable[..., tuple[int, str, str]],
             r["message"] = str(exc)
         resultats.append(r)
         rapport(i, r)
-        if i == 0 and a["type"] == "commande" and not r["ok"]:
-            for b in actions[1:]:
-                resultats.append({"libelle": b["libelle"], "ok": False, "message": "non lancé"})
+        if not r["ok"] and a.get("id"):
+            echecs[a["id"]] = a["libelle"]
+        if not r["ok"] and a.get("bloquant", i == 0 and a["type"] == "commande"):
+            for j, b in enumerate(actions[i + 1:], start=i + 1):
+                rb = {"libelle": b["libelle"], "ok": False, "message": "non lancé", "non_lance": True}
+                resultats.append(rb)
+                rapport(j, rb)
             break
     return resultats
