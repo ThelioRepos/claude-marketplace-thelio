@@ -285,7 +285,8 @@ class Gestionnaire(BaseHTTPRequestHandler):
             if dossier == "":
                 return self._json({"erreur": "dossier introuvable"}, 400)
             res = I.scanner(dossier, HOME, installes(dossier), catalogue, refus_thelio(), reglages_geres(),
-                            os.environ.get("CLAUDE_CONFIG_DIR"))
+                            os.environ.get("CLAUDE_CONFIG_DIR"),
+                            propositions=os.environ.get("THELIO_CONSOLE_PROPOSITIONS", "").lower() == "oui")
             res["dossier"] = dossier
             res["claude"] = bool(claude())
             res["diagnostic"] = {"console": version_socle(), "claude": version_claude(), "systeme": sys.platform,

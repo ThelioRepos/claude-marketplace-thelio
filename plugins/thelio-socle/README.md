@@ -95,9 +95,10 @@ un référentiel, puis aide à le corriger et à le compléter avec la marketpla
   commandes et `CLAUDE.md`. Aucune valeur de variable d'environnement ni de secret n'est lue
   pour l'affichage : seulement des noms de clés.
 - Les éléments sont rangés en quatre couches (socle et garde-fous, outils, connecteurs,
-  réglages). L'inspecteur s'ouvre sur le premier point à vérifier, avec ses preuves
-  (fichier, règle, portée) et l'effet attendu de la correction.
-- Points détectés : connecteur qui peut écrire sans mode lecture seule client, autorisation
+  réglages). L'inspecteur montre les preuves de chaque élément (fichier, règle, portée).
+- Par défaut, la console ne propose rien (décision du 11/12) : ni point à vérifier, ni
+  correction, ni mise à jour. `THELIO_CONSOLE_PROPOSITIONS=oui` rétablit les propositions
+  (relecture par Thélio) : connecteur qui peut écrire sans mode lecture seule client, autorisation
   trop large (`Bash(*)`...), `bypassPermissions`, hook déclaré hors marketplace, liste de
   refus absente ou incomplète, socle ou plugin thelio pas à jour, réglage illisible.
 - Un clic sur une couche du schéma zoome dessus : ses éléments sont séparés entre « ce

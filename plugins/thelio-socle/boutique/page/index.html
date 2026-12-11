@@ -274,7 +274,7 @@ dialog .df{padding:12px 26px 24px;display:flex;gap:10px;justify-content:flex-end
    <div class="bascule" role="group" aria-label="Schéma"><button type="button" id="vActuel" aria-pressed="true">Actuel</button><button type="button" id="vApres" aria-pressed="false" disabled>Après changements</button></div></div>
   <div class="dessin"><svg class="art" id="art" viewBox="0 0 780 540" role="img" aria-labelledby="art-t"><title id="art-t">Couches de configuration</title></svg><button class="pause" type="button" id="pause" aria-pressed="false">Arrêter la rotation</button><button class="pause dezoom" type="button" id="dezoom" hidden>← Toutes les couches</button></div>
   <div class="scan" id="scan"></div>
-  <div class="pied-scene"><span class="eyebrow" id="pied-g">Lecture seule</span><b id="pied-b">Aucun fichier modifié</b><span class="leg" aria-hidden="true"><span><i style="background:#7fa9c2"></i>En place</span><span><i style="background:#fff"></i>Ajout prévu</span><span><i style="background:#F28B7C"></i>Impact à vérifier</span></span></div>
+  <div class="pied-scene"><span class="eyebrow" id="pied-g">Lecture seule</span><b id="pied-b">Aucun fichier modifié</b><span class="leg" aria-hidden="true"><span><i style="background:#7fa9c2"></i>En place</span><span><i style="background:#fff"></i>Ajout prévu</span><span><i style="background:#F28B7C"></i>Peut écrire ou sortir du poste</span></span></div>
  </main>
  <aside class="insp" id="insp" aria-label="Inspecteur" tabindex="-1"><div class="onglets" id="onglets" role="tablist" aria-label="Couches"></div><div id="insp-c"></div></aside>
 </div>
@@ -545,7 +545,7 @@ const insp=()=>{const el=$('#insp-c');onglets();
   ${p.k==='outils'||p.k==='conn'?`<section><button class="btn" type="button" id="marche2" data-fam="${p.k==='conn'?'Connecteurs MCP':''}">${p.k==='conn'?'Ajouter un connecteur':'Ajouter un outil'}</button></section>`:''}</div>`;return}
  const w=points();
  el.innerHTML=`<div class="h"><span class="eyebrow">Inspecteur</span><h2 id="i-t">Vue d'ensemble</h2><p><code>${esc(S.ref.dossier||'~/.claude')}</code></p></div><div class="b">
- <section><span class="eyebrow">Points à vérifier</span>${w.length?`<ul class="items">${w.map(ligne).join('')}</ul>`:'<p class="note" style="margin:0">Aucun point à vérifier.</p>'}</section>
+ ${S.scan.propositions===false?'':`<section><span class="eyebrow">Points à vérifier</span>${w.length?`<ul class="items">${w.map(ligne).join('')}</ul>`:'<p class="note" style="margin:0">Aucun point à vérifier.</p>'}</section>`}
  <section><span class="eyebrow">Couches</span><ul class="items">${PL.map(p=>`<li><button type="button" data-plaque="${p.k}"><span class="dot info" aria-hidden="true"></span><span><span class="t">${p.n} · ${esc(p.t)}</span></span><span class="pill info">${its.filter(e=>e.couche===p.k&&!e.absent).length}</span></button></li>`).join('')}</ul></section>
  <section><span class="eyebrow">Sources lues</span><ul class="items" style="font-size:13px">${S.scan.lus.map(l=>`<li style="display:flex;gap:8px;justify-content:space-between"><code>${esc(l.chemin)}</code><span class="note">${l.present?'lu':'absent'}</span></li>`).join('')}</ul>${S.scan.installes_lus?'':'<p class="note">Liste des plugins indisponible : la commande claude n\'a pas répondu.</p>'}</section></div>`};
 
@@ -557,7 +557,7 @@ const ajouterOutil=(id,pour)=>{const a=BY[id];if(!a||S.plan.some(p=>p.add===id))
  S.plan.push({k:'add:'+id,add:id,libelle:'Ajouter '+a.nom,portee,fichier:portee==='poste'?'~/.claude/settings.json':portee==='depot'?'.claude/settings.json':'.claude/settings.local.json'})};
 const plan=()=>{const el=$('#plan');if(!fini()){el.hidden=true;return}el.hidden=false;const ps=[...new Set(S.plan.map(p=>p.portee))];
  el.innerHTML=`<div class="in"><div class="tt"><span class="eyebrow">Plan de changements</span><b>${S.plan.length?`${S.plan.length} action${S.plan.length>1?'s':''} prévue${S.plan.length>1?'s':''}`:'Rien de prévu'}</b></div>
- ${S.plan.length?`<ol>${S.plan.map((p,n)=>`<li class="${p.portee}"><span><b>${String(n+1).padStart(2,'0')} ${esc(p.libelle)}</b><code>${esc(PORTEE[p.portee].court)} · ${esc(p.fichier)}</code></span><button type="button" data-retire="${esc(p.k)}" aria-label="Retirer du plan : ${esc(p.libelle)}">×</button></li>`).join('')}</ol>`:'<span class="rien">Prépare une correction depuis l\'inspecteur, ou ajoute des outils depuis la marketplace.</span>'}
+ ${S.plan.length?`<ol>${S.plan.map((p,n)=>`<li class="${p.portee}"><span><b>${String(n+1).padStart(2,'0')} ${esc(p.libelle)}</b><code>${esc(PORTEE[p.portee].court)} · ${esc(p.fichier)}</code></span><button type="button" data-retire="${esc(p.k)}" aria-label="Retirer du plan : ${esc(p.libelle)}">×</button></li>`).join('')}</ol>`:'<span class="rien">'+(S.scan&&S.scan.propositions===false?'Rien n\'est proposé d\'office : ajoute des outils depuis la market':'Prépare une correction depuis l\'inspecteur, ou ajoute des outils depuis la market')+'place.</span>'}
  ${ps.length>1?`<span class="mix">${ps.length} portées : ${ps.map(p=>PORTEE[p].court.toLowerCase()).join(', ')}. Elles s'appliquent en lots séparés.</span>`:''}
  <button class="btn p" type="button" id="voirPlan" ${S.plan.length?'':'disabled'}>Vérifier le plan</button></div>`};
 const dPlan=$('#dPlan');let APERCUS={},EN_COURS=null;

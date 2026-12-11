@@ -60,7 +60,7 @@ class Fixture(unittest.TestCase):
 
     def scan(self, dossier="__defaut__"):
         d = self.dossier if dossier == "__defaut__" else dossier
-        return I.scanner(d, self.home, self.installes, self.cat, REFUS)
+        return I.scanner(d, self.home, self.installes, self.cat, REFUS, propositions=True)
 
     def el(self, scan, eid):
         return next(e for e in scan["elements"] if e["id"] == eid)
@@ -161,6 +161,14 @@ class Inventaire(Fixture):
         c = I.corrections(self.scan(None))
         self.assertEqual(c["refus"]["portee"], "poste")
         self.assertNotIn("refus-poste", c)
+
+    def test_sans_propositions_par_defaut(self):
+        s = I.scanner(self.dossier, self.home, self.installes, self.cat, REFUS)
+        self.assertEqual(s["points"], [])
+        self.assertEqual(I.corrections(s), {})
+        self.assertFalse(any(e.get("alt") or e["etat"] in ("warn", "maj") for e in s["elements"]))
+        self.assertEqual(self.el(s, "refus")["titre"], "Liste de refus Thélio : absente")
+        self.assertTrue(self.el(s, "mcp:depot:snowflake")["ecrit"])
 
     def test_detecter(self):
         self.assertTrue(I.detecter(self.dossier)["ok"])
