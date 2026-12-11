@@ -299,7 +299,7 @@ const etroit=matchMedia('(max-width:1100px)');
 let arretee=false;
 const api=async(r,b={})=>{let x;try{x=await fetch('/api/'+r,{method:'POST',headers:{'Content-Type':'application/json','X-Thelio-Jeton':J},body:JSON.stringify(b)})}catch(e){arret();throw {erreur:'Console injoignable'}}
  if(x.status===403){arret();throw {erreur:'Accès refusé'}}const d=await x.json().catch(()=>({}));if(!x.ok)throw d;return d};
-const arret=()=>{if(arretee)return;arretee=true;document.body.insertAdjacentHTML('afterbegin','<div role="alert" style="background:#fdeeea;color:#A93A2A;padding:12px 24px;font-weight:600">La console ne répond plus (arrêtée après 30 minutes sans activité, ou adresse incomplète). Relance-la avec /thelio-socle:console dans Claude Code.</div>')};
+const arret=()=>{if(arretee)return;arretee=true;document.body.insertAdjacentHTML('afterbegin','<div role="alert" style="background:#fdeeea;color:#A93A2A;padding:12px 24px;font-weight:600">La console ne répond plus (arrêtée après 30 minutes sans activité, ou adresse incomplète). Relance-la avec /thelio:console dans Claude Code.</div>')};
 
 /* ---------- constantes ---------- */
 const PL=[{k:'socle',n:'01',t:'Socle et garde-fous',court:'Socle'},{k:'outils',n:'02',t:'Outils, skills et agents',court:'Outils'},{k:'conn',n:'03',t:'Connecteurs',court:'Connecteurs'},{k:'ref',n:'04',t:'Instructions et réglages',court:'Réglages'}];
@@ -320,7 +320,7 @@ const corr=id=>{for(const e of els()){for(const c of [...e.corrections,...(e.alt
 const prevu=e=>S.plan.find(p=>p.corr&&([...e.corrections,...(e.alt?[e.alt]:[])].some(c=>c.id===p.k)));
 const points=()=>els().filter(e=>e.etat==='warn').sort((a,b)=>(a.rang||9)-(b.rang||9));
 const ouverts=()=>points().filter(e=>!prevu(e));
-const installes=()=>new Set(els().filter(e=>e.plugin).map(e=>e.plugin).concat(['thelio-socle']));
+const installes=()=>new Set(els().filter(e=>e.plugin).map(e=>e.plugin));
 const coucheArticle=a=>a.type==='connecteurs'?'conn':a.type==='garde-fous'?'socle':'outils';
 const fxPlan=()=>{const fx=[];for(const p of S.plan){if(p.add){const a=BY[p.add];fx.push({type:'add',couche:coucheArticle(a),lab:'+ '+a.nom,w:a.ecrit})}else{for(const f of p.corr.fx)fx.push(f);if(p.k==='mode-client')els().filter(e=>e.couche==='conn'&&e.ecrit).forEach(e=>fx.push({element:e.id,type:'dr',lab:'lecture seule'}))}}return fx};
 
@@ -432,7 +432,7 @@ const art=()=>{const its=els(),fp=S.apres?fxPlan():[];
  let s=`<defs><pattern id="gr" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#acdfff" stroke-opacity=".08"/></pattern><linearGradient id="verre" x2="0" y2="1"><stop stop-color="#5fbde9" stop-opacity=".45"/><stop offset="1" stop-color="#1b79a9" stop-opacity=".12"/></linearGradient><linearGradient id="fx" x2="0" y2="1"><stop stop-color="#a8e0ff" stop-opacity="0"/><stop offset=".5" stop-color="#a8e0ff" stop-opacity=".5"/><stop offset="1" stop-color="#a8e0ff" stop-opacity="0"/></linearGradient><radialGradient id="cone"><stop stop-color="#a8e0ff" stop-opacity=".32"/><stop offset="1" stop-color="#a8e0ff" stop-opacity="0"/></radialGradient></defs><rect y="-100" width="780" height="740" fill="url(#gr)"/>`;
  s+=`<ellipse cx="${CX}" cy="280" rx="250" ry="250" fill="none" stroke="#90cdec" stroke-opacity="${scanne?.25:.1}" stroke-dasharray="3 9"/>`;
  if(scanne)s+=`<g transform="translate(${CX},280)"><g class="radar"><path d="M0,0 L0,-250 A250,250 0 0 1 176,-177 Z" fill="url(#cone)"/></g></g>`;
- s+=plaque('socle',0,'#0e6a9c','#063a59','#8bd0f1',pFaite('socle')?`<polyline class="chk" fill="none" stroke="#e9faff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>${tuiles('socle')}`:'');
+ s+=plaque('socle',0,'#0e6a9c','#063a59','#8bd0f1',pFaite('socle')?`${its.some(e=>e.id==='socle'&&!e.absent)?'<polyline class="chk" fill="none" stroke="#e9faff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>':''}${tuiles('socle')}`:'');
  s+=plaque('outils',1,'url(#verre)','#0d4f74','#97d9f7',pFaite('outils')?tuiles('outils'):'');
  s+=plaque('conn',2,'url(#verre)','#0d4f74','#97d9f7',pFaite('conn')?tuiles('conn'):'');
  const sous=!S.ref?'branche-toi ici':S.ref.nature==='poste'?'tous tes dossiers':S.ref.nature==='git'?'versionné':'dossier local';

@@ -11,7 +11,7 @@ référentiel (poste ou dossier), montre les points à vérifier avec leurs
 preuves, compare l'état actuel et l'état après changements, puis applique
 les changements par lot, une portée à la fois, avec le vrai diff montré avant.
 
-Jamais lancée toute seule : seulement avec /thelio-socle:console.
+Jamais lancée toute seule : seulement avec /thelio:console.
 
 Serveur local sur 127.0.0.1 uniquement, protégé par un jeton à usage unique.
 Rien n'est écrit tant que l'utilisateur n'a pas cliqué sur « Installer » :
@@ -36,13 +36,10 @@ from urllib.parse import urlparse
 
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-SOCLE = os.path.dirname(ICI)
 sys.path.insert(0, ICI)
-sys.path.insert(0, os.path.join(SOCLE, "scripts"))
 
 import inventaire as I  # noqa: E402
 import logique as L  # noqa: E402
-from regles import MESSAGES  # noqa: E402
 
 PAGE = os.path.join(ICI, "page", "index.html")
 LOGO = os.path.join(ICI, "page", "logo.png")
@@ -102,7 +99,20 @@ def installes(dossier: str | None) -> list[dict]:
         return []
 
 
-def version_socle() -> str:
+def regles_socle() -> dict:
+    """Messages des règles du socle, lus dans la marketplace (le socle est optionnel)."""
+    chemin = os.path.join(RACINE, "plugins", "thelio-socle", "scripts", "regles.py")
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("regles_socle", chemin)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return dict(getattr(mod, "MESSAGES", {}))
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def version_console() -> str:
     try:
         with open(os.path.join(os.path.dirname(ICI), ".claude-plugin", "plugin.json"), encoding="utf-8") as f:
             return json.load(f).get("version", "")
@@ -181,16 +191,14 @@ def lot(corps: dict, catalogue: list[dict]) -> tuple[list[dict], list[str]]:
             e["libs"].append(c["libelle"])
     actions = [{"type": "edition", "libelle": " ; ".join(e["libs"]), "fichier": f, "ops": e["ops"]}
                for f, e in editions.items()] + commandes
-    ajouts = [a for a in corps.get("ajouts") or [] if a != L.SOCLE]
+    ajouts = [a for a in corps.get("ajouts") or [] if a != L.CONSOLE]
     if ajouts:
         choix = {"portee": PORTEES_CLAUDE[portee], "dossier": dossier, "plugins": ajouts, "options": [], "source": SOURCE}
         err = L.valider(choix, catalogue)
         if err:
             erreurs += err
         else:
-            socle_la = any(p.get("id", "").startswith(L.SOCLE + "@") for p in installes(dossier))
-            actions += [a for a in L.plan(choix, catalogue, RACINE, HOME, L.version_tuple(version_claude()))
-                        if not (socle_la and a.get("id") == f"installer:{L.SOCLE}")]
+            actions += L.plan(choix, catalogue, RACINE, HOME, L.version_tuple(version_claude()))
     if not actions and not erreurs:
         erreurs.append("lot vide")
     return actions, erreurs
@@ -269,7 +277,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
             with open(os.path.join(RACINE, "plugins", "thelio-socle", "config", "liste-refus.json"), encoding="utf-8") as f:
                 deny = json.load(f)["permissions"]["deny"]
             return self._json({
-                "catalogue": catalogue, "options": L.OPTIONS, "regles": MESSAGES, "exemples": exemples_garde(),
+                "catalogue": catalogue, "options": L.OPTIONS, "regles": regles_socle(), "exemples": exemples_garde(),
                 "refus": deny, "claude": version_claude(), "installes": installes(dossier),
                 "reglages_geres": reglages_geres(), "racine": RACINE, "source": SOURCE, "home": HOME,
             })
@@ -289,7 +297,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
                             propositions=os.environ.get("THELIO_CONSOLE_PROPOSITIONS", "").lower() == "oui")
             res["dossier"] = dossier
             res["claude"] = bool(claude())
-            res["diagnostic"] = {"console": version_socle(), "claude": version_claude(), "systeme": sys.platform,
+            res["diagnostic"] = {"console": version_console(), "claude": version_claude(), "systeme": sys.platform,
                                  "python": sys.version.split()[0], "liste_plugins": DIAG.get("liste_plugins", "")}
             SCAN.clear()
             SCAN.update(res)

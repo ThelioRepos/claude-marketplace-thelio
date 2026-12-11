@@ -16,15 +16,17 @@ from typing import Callable, Optional
 MARKETPLACE = "thelio"
 PORTEES = ("user", "project", "local")
 SOCLE = "thelio-socle"
+CONSOLE = "thelio"  # le plugin de la console : déjà là, jamais proposé dans le catalogue
 
 TYPES = {
+    "console": "outils",
     "socle": "garde-fous",
     "selection": "outils",
     "pack-mcp": "connecteurs",
     "r-et-d": "r-et-d",
 }
 LIBELLES_CATEGORIES = {
-    "socle": "Socle", "selection": "Sélection", "pack-cloud": "Cloud",
+    "console": "Console", "socle": "Socle", "selection": "Sélection", "pack-cloud": "Cloud",
     "pack-plateforme": "Plateformes", "pack-transformation": "Transformation",
     "pack-bi": "BI", "pack-gouvernance": "Gouvernance", "pack-ia": "IA",
     "pack-sources": "Sources", "pack-mcp": "Connecteurs MCP", "r-et-d": "R&D",
@@ -143,7 +145,7 @@ def charger_catalogue(racine: str) -> list[dict]:
             "categorie": cat, "categorie_libelle": LIBELLES_CATEGORIES.get(cat, cat),
             "type": TYPES.get(cat, "skills"), "description": desc,
             "actif_defaut": bool(p.get("defaultEnabled", True)),
-            "impose": p["name"] == SOCLE, "local": local,
+            "impose": p["name"] == CONSOLE, "local": local,
             "editeur": _editeur(desc, local),
             "ecrit": bool(RE_ECRIT.search(desc)),
             "source": src if local else re.sub(r"^https://github.com/|\.git$", "", src.get("url", ""))
@@ -390,7 +392,7 @@ def plan(choix: dict, catalogue: list[dict], racine: str, home: str,
     dossier = choix.get("dossier") if portee != "user" else None
     cwd = dossier or home
     options = set(choix.get("options", []))
-    plugins = [SOCLE] + [n for n in choix.get("plugins", []) if n != SOCLE]
+    plugins = list(dict.fromkeys(choix.get("plugins", [])))  # le socle n'est plus imposé
     actions = [{
         "type": "commande", "libelle": "Ajouter la marketplace thelio",
         # sans --json : l'option n'existe qu'à partir de Claude Code 2.1.287

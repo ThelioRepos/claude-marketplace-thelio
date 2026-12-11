@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(RACINE, "plugins", "thelio-socle", "boutique"))
+sys.path.insert(0, os.path.join(RACINE, "plugins", "thelio", "console"))
 sys.path.insert(0, os.path.join(RACINE, "plugins", "thelio-socle", "scripts"))
 
 import logique as L  # noqa: E402
@@ -23,7 +23,8 @@ class Catalogue(unittest.TestCase):
         with open(os.path.join(RACINE, ".claude-plugin", "marketplace.json"), encoding="utf-8") as f:
             n = len(json.load(f)["plugins"])
         self.assertEqual(len(self.cat), n)
-        self.assertTrue(self.cat["thelio-socle"]["impose"])
+        self.assertTrue(self.cat["thelio"]["impose"])  # la console, déjà installée
+        self.assertFalse(self.cat["thelio-socle"]["impose"])  # le socle est optionnel
         self.assertFalse(self.cat["dbt"]["impose"])
 
     def test_composants_du_socle(self):
@@ -85,15 +86,15 @@ class Plan(unittest.TestCase):
         self.cat = L.charger_catalogue(RACINE)
         self.tmp = tempfile.mkdtemp()
 
-    def test_socle_toujours_installe_en_premier_apres_la_marketplace(self):
+    def test_rien_d_impose_seulement_le_choix(self):
         p = L.plan({"portee": "project", "dossier": self.tmp, "plugins": ["dbt"], "options": [], "source": RACINE},
                    self.cat, RACINE, "/home/x")
         self.assertEqual(p[0]["args"][:3], ["plugin", "marketplace", "add"])
-        self.assertIn("thelio-socle@thelio", p[1]["args"])
-        self.assertIn("dbt@thelio", p[2]["args"])
+        self.assertIn("dbt@thelio", p[1]["args"])
+        self.assertFalse(any("thelio-socle@thelio" in a["args"] for a in p))
         self.assertTrue(all("--scope" in a["args"] and "project" in a["args"] for a in p))
         self.assertTrue(all(a["cwd"] == self.tmp for a in p))
-        self.assertEqual(len(p), 3)
+        self.assertEqual(len(p), 2)
 
     def test_options_ecrivent_les_bons_fichiers(self):
         p = L.plan({"portee": "local", "dossier": self.tmp, "plugins": [], "source": RACINE,
@@ -239,7 +240,7 @@ class Execution(unittest.TestCase):
 
 class Racine(unittest.TestCase):
     def test_depot_trouve_depuis_le_plugin(self):
-        ici = os.path.join(RACINE, "plugins", "thelio-socle", "boutique")
+        ici = os.path.join(RACINE, "plugins", "thelio", "console")
         racine, source = L.trouver_racine(ici, None, tempfile.mkdtemp())
         self.assertEqual(os.path.realpath(racine), os.path.realpath(RACINE))
         self.assertEqual(source, racine)

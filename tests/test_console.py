@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(RACINE, "plugins", "thelio-socle", "boutique"))
+sys.path.insert(0, os.path.join(RACINE, "plugins", "thelio", "console"))
 
 import inventaire as I  # noqa: E402
 import logique as L  # noqa: E402

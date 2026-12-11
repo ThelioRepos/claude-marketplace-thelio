@@ -2,8 +2,8 @@
 
     python outils/installateur.py
 
-La console elle-même vit dans plugins/thelio-socle/boutique/ : une fois le socle
-installé, elle s'ouvre avec /thelio-socle:console (jamais toute seule).
+La console elle-même vit dans plugins/thelio/console/ : une fois le plugin thelio
+installé, elle s'ouvre avec /thelio:console (jamais toute seule).
 Option utile : --dossier <chemin> pour pré-remplir le référentiel.
 """
 
@@ -14,7 +14,7 @@ import runpy
 import sys
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SERVEUR = os.path.join(RACINE, "plugins", "thelio-socle", "boutique", "serveur.py")
+SERVEUR = os.path.join(RACINE, "plugins", "thelio", "console", "serveur.py")
 
 if __name__ == "__main__":
     sys.argv = [SERVEUR, "--racine", RACINE] + sys.argv[1:]
