@@ -199,6 +199,15 @@ def lot(corps: dict, catalogue: list[dict]) -> tuple[list[dict], list[str]]:
             erreurs += err
         else:
             actions += L.plan(choix, catalogue, RACINE, HOME, L.version_tuple(version_claude()))
+    connus = {a["id"] for a in catalogue}
+    for n in dict.fromkeys(corps.get("activer") or []):
+        if n not in connus:
+            erreurs.append(f"plugin inconnu : {n}")
+            continue
+        # déjà installé mais désactivé : on le recharge à cette portée, sans réinstaller
+        actions.append({"type": "commande", "libelle": f"Activer {n}", "cwd": dossier or HOME, "bloquant": False,
+                        "tolere": "already_in_goal_state",
+                        "args": ["plugin", "enable", f"{n}@{L.MARKETPLACE}", "--scope", PORTEES_CLAUDE[portee], "--json"]})
     if not actions and not erreurs:
         erreurs.append("lot vide")
     return actions, erreurs
@@ -284,7 +293,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
         if route == "/api/console":
             return self._json({"catalogue": catalogue, "lancement": LANCEMENT, "home": HOME,
                                "detection": I.detecter(LANCEMENT) if LANCEMENT else None,
-                               "nb_refus": len(refus_thelio()), "refus": refus_thelio()})
+                               "nb_refus": len(refus_thelio()), "refus": refus_thelio(), "source": SOURCE})
         if route == "/api/detecter":
             d = corps.get("dossier")
             return self._json(I.detecter(os.path.normpath(d) if d else None))

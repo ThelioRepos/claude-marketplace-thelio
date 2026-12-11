@@ -84,7 +84,7 @@ def nature(dossier: Optional[str]) -> str:
 def detecter(dossier: Optional[str]) -> dict:
     """Contrôle léger d'un référentiel, pour la fenêtre d'ouverture."""
     if not dossier:
-        return {"ok": True, "nature": "poste", "titre": "Tout mon poste",
+        return {"ok": True, "nature": "poste", "titre": "Tout le PC",
                 "message": "Tes réglages personnels, qui s'appliquent à tous tes dossiers."}
     if not os.path.isabs(dossier):
         return {"ok": False, "message": "Donne un chemin complet, par exemple C:\\Users\\toi\\missions\\projet."}
@@ -468,12 +468,15 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
                     sous="Instructions", etat="ok", preuves=[["Fichier", court(f), "mono"], ["Taille", f"{_taille(f)}, {_lignes(f)} lignes", ""]])
     for item in lus:
         if item["role"] in ("poste", "depot", "local", "it"):
-            ajouter(id="fichier:" + item["role"], couche="ref", cat="Réglages", origine=item["role"],
+            tele = _telemetrie(R.get(item["role"]))
+            ajouter(sort=bool(tele), id="fichier:" + item["role"], couche="ref", cat="Réglages", origine=item["role"],
                     nom=os.path.basename(item["chemin"]), titre=item["libelle"], sous=court(item["chemin"]),
                     etat="warn" if item["erreur"] else ("ok" if item["present"] else "info"), absent=not item["present"],
                     preuves=[["Fichier", court(item["chemin"]), "mono"],
                              ["État", "Illisible : " + item["erreur"] if item["erreur"] else ("Présent" if item["present"] else "Absent"),
-                              "warn" if item["erreur"] else ""]])
+                              "warn" if item["erreur"] else ""]] + (
+                        [["Envoie hors du PC", "Télémétrie OpenTelemetry : " + ", ".join(tele) + " (valeurs non lues)", "warn"]]
+                        if tele else []))
     if nat == "git":
         g = git_info(dossier)
         ajouter(id="git", couche="ref", cat="Réglages", origine="depot", nom="Git", titre="Dépôt Git", sous="Réglages",
@@ -535,19 +538,29 @@ def _script(cmd: str) -> str:
     return m.group(1) if m else ""
 
 
+TELEMETRIE = re.compile(r"^(OTEL_|CLAUDE_CODE_ENABLE_TELEMETRY$)")
+
+
+def _telemetrie(d: Optional[dict]) -> list[str]:
+    """Noms des variables qui envoient de la télémétrie hors du PC (jamais leurs valeurs)."""
+    env = (d or {}).get("env")
+    return sorted(k for k in env if TELEMETRIE.match(str(k))) if isinstance(env, dict) else []
+
+
 def _origine_scope(scope: Optional[str]) -> str:
     return {"user": "poste", "project": "depot", "local": "local"}.get(scope or "", "poste")
 
 
 def _libelle_scope(scope: Optional[str]) -> str:
-    return {"user": "Tout le poste", "project": "Le dépôt", "local": "Toi, ce dossier", "managed": "IT",
+    return {"user": "Tout le PC", "project": "Ce projet, pour l'équipe (dépôt)", "local": "Ce projet, pour moi", "managed": "Tout le PC, imposé par l'IT",
             "synced": "Synchronisé depuis ton compte Claude"}.get(scope or "", scope or "inconnue")
 
 
 def _libelle_origine(o: str, court: bool = False) -> str:
     if court:
         return {"it": "de l'IT", "poste": "de ton poste", "depot": "du dépôt", "local": "pour toi"}.get(o, o)
-    return {"it": "Tout le poste (IT)", "poste": "Tous tes dossiers", "depot": "Ce dépôt", "local": "Toi, ce dossier"}.get(o, o)
+    return {"it": "Tout le PC, imposé par l'IT", "poste": "Tout le PC", "depot": "Ce projet, pour l'équipe (dépôt)",
+            "local": "Ce projet, pour moi"}.get(o, o)
 
 
 def corrections(scan: dict) -> dict:
