@@ -3,12 +3,12 @@
 Diffuser les bonnes inventions de développement de Thélio, avec des garde-fous intégrés.
 L'IA propose, l'automatisation vérifie, l'humain approuve.
 
-![Boutique Thélio : le catalogue](docs/captures/1-catalogue.png)
+![Console Thélio : la configuration Claude Code d'un dossier, en couches](docs/captures/3-inspecteur.png)
 
 La marketplace `thelio` regroupe :
 
 - **un socle imposé** (`thelio-socle`) : garde des commandes dangereuses, liste de refus,
-  alerte d'anonymisation, normes de développement Thélio et la boutique d'installation ;
+  alerte d'anonymisation, normes de développement Thélio et la console Thélio ;
 - **des skills par stack** d'éditeurs officiels (Azure, GCP, AWS, Snowflake, Databricks,
   Fabric, dbt, Power BI...), chacun figé sur un commit ;
 - **des connecteurs MCP** (Azure DevOps, Power BI, Tableau, Qlik, DataHub, Collibra...),
@@ -21,55 +21,88 @@ La marketplace `thelio` regroupe :
 Prérequis : Claude Code et Python 3.10 ou plus (`python` dans le PATH).
 
 ```
-claude plugin marketplace add ThelioRepos/claude-marketplace-thelio
+claude plugin marketplace add ThelioRepos/claude-marketplace-thelio#main
 claude plugin install thelio-socle@thelio
 ```
 
-Au démarrage suivant de Claude Code, **la boutique Thélio s'ouvre une fois dans le
-navigateur**. Ensuite, `/thelio-socle:boutique` la rouvre quand tu veux. Pour ne pas
-l'ouvrir automatiquement : `THELIO_BOUTIQUE=non`.
+`#main` installe la version publiée. Pour tester la version en cours d'intégration,
+remplace par `#dev`.
 
-## Utiliser la boutique
+Au démarrage suivant de Claude Code, **la console Thélio s'ouvre une fois dans le
+navigateur**. Ensuite, `/thelio-socle:console` la rouvre quand tu veux, sur le dossier
+où tu as lancé Claude Code. Pour ne pas l'ouvrir automatiquement : `THELIO_BOUTIQUE=non`.
 
-### 1. Parcourir et ouvrir une fiche
+## Mettre à jour
 
-Filtre par type (garde-fous, skills par stack, connecteurs MCP, outils de dev, R&D), par
-stack, ou cherche un mot (`dbt`, `Power BI`, `revue`). Chaque fiche montre ce que
-l'élément contient, ce qu'il permet à Claude, sa source et son commit figé. La fiche du
-socle liste chaque règle avec un exemple refusé et son jumeau autorisé.
+```
+claude plugin marketplace update thelio
+claude plugin update thelio-socle@thelio
+```
 
-![Fiche du socle : règles et exemples](docs/captures/2-fiche.png)
+Puis redémarre Claude Code. La console signale aussi un socle ou un plugin Thélio en
+retard et propose la mise à jour dans son plan.
 
-### 2. Remplir le panier
+## Utiliser la console
 
-Ajoute ce dont ta mission a besoin, ou la sélection recommandée Thélio. Le socle est
-toujours inclus. Un élément qui peut écrire dans un système externe est signalé.
+La console montre ce que Claude Code applique vraiment là où tu travailles, couche par
+couche (IT, poste, dépôt, pour toi), avant de proposer quoi que ce soit.
 
-![Panier](docs/captures/3-panier.png)
+### 1. Choisir le référentiel
 
-### 3. Choisir où installer et voir les droits
+À l'ouverture, une fenêtre demande quoi analyser : **ce dossier** (pré-rempli avec le
+dossier de lancement, avec ses réglages de dépôt et les tiens) ou **tout le poste**.
 
-Trois portées : **tout ton poste** (tous tes projets), **un dépôt, pour l'équipe**
-(`.claude/settings.json`, à committer et faire relire en PR) ou **un dossier, pour toi**
-(`.claude/settings.local.json`, non versionné). Le bouton Parcourir ouvre le sélecteur de
-dossier. L'écran suivant liste ce que Claude ne pourra pas faire, ce qui reste permis, et
-ce qui n'est pas garanti.
+![Choix du référentiel](docs/captures/1-referentiel.png)
 
-![Ce que Claude pourra faire](docs/captures/5-droits.png)
+### 2. Scanner, en lecture seule
 
-### 4. Vérifier, puis installer
+Le scan lit les réglages (autorisations, hooks, mode client), les plugins installés, les
+skills, agents, connecteurs MCP et `CLAUDE.md`, sans rien écrire. Les valeurs des
+variables d'environnement et des secrets ne sont jamais lues à l'écran, seulement leurs noms.
 
-Le plan affiche chaque commande `claude plugin ...` et chaque fichier de réglages qui
-sera écrit. **Rien n'est écrit avant le clic sur Installer.** Chaque fichier de réglages
-existant est copié en `.bak` avant fusion.
+![Scan de la configuration](docs/captures/2-scan.png)
 
-![Plan d'installation](docs/captures/6-plan.png)
+### 3. Inspecter les points à vérifier
 
-La boutique tourne en local (127.0.0.1) avec un jeton à usage unique et s'arrête seule
-après 30 minutes d'inactivité. Les secrets des connecteurs ne passent jamais par elle :
-ils se saisissent dans Claude Code (`claude plugin configure <plugin>@thelio`).
+Le schéma range chaque élément dans sa couche : socle, outils, connecteurs, référentiel.
+L'inspecteur s'ouvre sur le premier point à vérifier, avec ses preuves (fichier, clé,
+origine), l'effet attendu et la correction proposée. Exemples : un connecteur qui peut
+écrire sans mode client, une autorisation trop large comme `Bash(*)`, un socle en retard.
 
-## Sans la boutique
+![Inspecteur](docs/captures/3-inspecteur.png)
+
+### 4. Comparer « Actuel » et « Après changements »
+
+Un bouton bascule le schéma entre l'état actuel et l'état après les corrections
+retenues, pour voir ce qui change avant d'écrire.
+
+![Après changements](docs/captures/4-apres.png)
+
+### 5. Ajouter depuis la marketplace
+
+Le bouton Marketplace ouvre le catalogue Thélio (skills par stack, connecteurs, outils de
+dev). Chaque fiche montre ce que l'élément permet à Claude, sa source et son commit figé.
+Un élément qui peut écrire dans un système externe est signalé.
+
+![Marketplace](docs/captures/5-marketplace.png)
+
+### 6. Vérifier le plan, lot par lot, puis appliquer
+
+Le plan est découpé en lots par portée : **ce dépôt** (`.claude/settings.json`, à
+committer et faire relire en PR), **pour toi** (`.claude/settings.local.json`, non
+versionné) et **tout le poste** (`~/.claude/settings.json`). Un lot ne mélange jamais deux
+portées. Chaque lot affiche les commandes `claude plugin ...` et le vrai diff de chaque
+fichier, calculé par la console. **Rien n'est écrit avant le clic sur « Appliquer ce lot »**, et
+chaque fichier modifié est d'abord copié en `.bak`.
+
+![Plan par lots](docs/captures/6-plan.png)
+
+La console tourne en local (127.0.0.1) avec un jeton à usage unique et s'arrête seule
+après 30 minutes d'inactivité. Les corrections sont recalculées par la console à partir
+de son propre scan, jamais reprises du navigateur. Les secrets des connecteurs ne passent
+jamais par elle : ils se saisissent dans Claude Code (`claude plugin configure <plugin>@thelio`).
+
+## Sans la console
 
 ```
 claude plugin install <plugin>@thelio --scope project   # activer pour une mission
@@ -100,14 +133,14 @@ Détail des règles et de **ce qui n'est pas appliqué** :
 | --- | --- |
 | `.claude-plugin/marketplace.json` | Marketplace `thelio` (Claude Code) |
 | `.agents/plugins/marketplace.json` | Marketplace `thelio` pour Codex (socle seulement) |
-| `plugins/thelio-socle/` | Socle imposé et boutique (`boutique/`) |
+| `plugins/thelio-socle/` | Socle imposé et console Thélio (`boutique/`) |
 | `plugins/mcp-*/` | Plugins fins qui lancent un MCP d'éditeur à version figée |
 | `docs/packs.md` | Packs par stack : contenu, défauts, ce qui n'est pas couvert |
-| `docs/captures/` | Captures de la boutique pour ce README |
+| `docs/captures/` | Captures de la console pour ce README |
 | `rnd/` | R&D : plugins expérimentaux, jamais activés par défaut |
 | `gouvernance/` | Exemple de réglages gérés (non appliqué) et sa documentation |
 | `outils/verifier.py` | Vérifications de gouvernance lancées par la CI |
-| `outils/installateur.py` | Lance la boutique depuis le dépôt (développement) |
+| `outils/installateur.py` | Lance la console depuis le dépôt (développement) |
 | `tests/` | Tests stdlib et golden sets (chaque refus avec son jumeau autorisé) |
 
 ## Contribuer

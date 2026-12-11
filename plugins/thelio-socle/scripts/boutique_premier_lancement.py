@@ -1,4 +1,4 @@
-"""Hook SessionStart : ouvre la boutique Thélio une seule fois, au premier démarrage.
+"""Hook SessionStart : ouvre la console Thélio (ex-boutique) une seule fois, au premier démarrage.
 
 Le repère est gardé dans le dossier de données du plugin (CLAUDE_PLUGIN_DATA),
 qui survit aux mises à jour. Échoue ouvert : la moindre erreur laisse la

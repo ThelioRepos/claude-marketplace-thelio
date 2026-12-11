@@ -188,10 +188,17 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
         return src.get(origine, "")
 
     def court(chemin: str) -> str:
-        if chemin.startswith(home):
-            return "~" + chemin[len(home):]
-        if dossier and chemin.startswith(dossier):
-            return chemin[len(dossier):].lstrip("\\/") or "."
+        """Chemin lisible : relatif au dossier d'abord (souvent sous le profil), puis ~."""
+        c = os.path.normcase(os.path.normpath(chemin))
+        for base, prefixe in ((dossier, ""), (home, "~")):
+            if not base:
+                continue
+            b = os.path.normcase(os.path.normpath(base))
+            if c == b or c.startswith(b.rstrip("\\/") + os.sep):
+                reste = os.path.normpath(chemin)[len(os.path.normpath(base)):].lstrip("\\/")
+                if prefixe:
+                    return prefixe + os.sep + reste if reste else prefixe
+                return reste or "."
         return chemin
 
     def correction(cid, libelle, origine, op, effet, fx, cible=None):
