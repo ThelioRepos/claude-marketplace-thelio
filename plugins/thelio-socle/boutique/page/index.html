@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Console Thélio</title>
+<link rel="icon" href="/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -59,7 +60,18 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 .bascule button:focus-visible{outline:3px solid #8CCBF0}
 .bascule button:disabled{opacity:.4;cursor:not-allowed}
 .dessin{position:relative}
-.art{width:100%;height:auto;display:block}
+.art{width:100%;height:clamp(300px,calc(100vh - 400px),620px);display:block}
+#dInv .db{max-height:calc(100vh - 230px);overflow:auto}
+.inv-bref{background:var(--surf2);border:1px solid var(--rule);border-radius:10px;padding:12px 16px;margin:0 0 6px}
+.inv-bref p{margin:2px 0}
+.inv h3{font-size:16px;margin:18px 0 6px;display:flex;gap:8px;align-items:baseline}
+.inv h3 small{font-weight:400;color:var(--mut);font-size:13px}
+.inv table{width:100%;border-collapse:collapse;font-size:13.5px}
+.inv th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;border-bottom:1px solid var(--rule)}
+.inv td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top;overflow-wrap:anywhere}
+.inv td code{font-size:12.5px}
+.inv .vide{color:var(--mut);font-size:13.5px;margin:0}
+.inv .w{color:var(--warn);font-weight:600}
 .art text{font-family:Poppins,"Segoe UI",sans-serif;fill:#fff;font-size:17px;font-weight:600}
 .art text.ey{font-family:Consolas,ui-monospace,monospace;font-size:12.5px;letter-spacing:.06em;fill:#a8d7f0;font-weight:600}
 .art text.w{fill:#ffc2b6}
@@ -232,6 +244,14 @@ dialog .df{padding:12px 26px 24px;display:flex;gap:10px;justify-content:flex-end
  .chip{flex-basis:100%;order:3;max-width:none}.top .droite{margin-left:auto}
  .grille{padding-bottom:260px}
 }
+@media (max-height:800px) and (min-width:1101px){
+ .top .in{min-height:56px}.grille{padding-top:12px}
+ .scene .tete{padding:12px 24px 0}.scene h1{font-size:24px}.scene .tete .eyebrow[style]{display:none}
+ .pied-scene{padding:8px 0 10px}
+ .plan{padding-bottom:8px}.plan .in{padding:8px 16px}
+ .art{height:clamp(280px,calc(100vh - 310px),620px)}
+ .insp{top:70px;max-height:calc(100vh - 160px)}
+}
 @media (max-width:640px){.top .in{padding:8px 12px;gap:10px}.top .droite{width:100%}.top .droite .btn{flex:1}.chip{flex-basis:100%;order:3}.chip .eyebrow,.chip .nat{display:none}.grille{padding:12px 10px 200px}.scene .tete,.scan{padding-left:16px;padding-right:16px}.pied-scene{margin:0 16px}.effet{grid-template-columns:1fr}.plan{padding:0 8px 8px}.insp .h,.insp .b{padding-left:16px;padding-right:16px}}
 </style>
 </head>
@@ -239,7 +259,7 @@ dialog .df{padding:12px 26px 24px;display:flex;gap:10px;justify-content:flex-end
 <header class="top"><div class="in">
  <img src="/logo.png" alt="Thélio"><span class="nom">Console</span>
  <div class="chip" id="chip"><span class="eyebrow">Référentiel</span><code id="chip-lieu">à choisir</code><span class="nat" id="chip-nat"></span><button class="btn s" type="button" id="changer">Changer</button></div>
- <div class="droite"><button class="btn" type="button" id="marche" disabled>Marketplace</button><button class="btn p" type="button" id="rescan" disabled>Relancer le scan</button></div>
+ <div class="droite"><button class="btn" type="button" id="inv" disabled>Inventaire</button><button class="btn" type="button" id="marche" disabled>Marketplace</button><button class="btn p" type="button" id="rescan" disabled>Relancer le scan</button></div>
 </div></header>
 
 <div class="grille">
@@ -258,6 +278,7 @@ dialog .df{padding:12px 26px 24px;display:flex;gap:10px;justify-content:flex-end
 
 <dialog id="dRef" aria-labelledby="dRef-t"></dialog>
 <dialog id="dMarche" class="marche" aria-labelledby="dM-t"></dialog>
+<dialog id="dInv" aria-labelledby="dI-t" style="width:min(1000px,calc(100vw - 24px))"></dialog>
 <dialog id="dPlan" aria-labelledby="dP-t" style="width:min(940px,calc(100vw - 24px))"></dialog>
 <p class="sr" id="annonce" role="status" aria-atomic="true"></p>
 
@@ -365,7 +386,9 @@ const art=()=>{const its=els(),fp=S.apres?fxPlan():[];
    const pl=fs.find(f=>f.couche===k&&f.type!=='add'),adds=fs.filter(f=>f.type==='add').length,rets=fs.filter(f=>f.type==='ret').length,drs=fs.filter(f=>f.type==='dr').length,majs=fs.filter(f=>f.type==='maj').length;
    const bits=[adds&&`${adds} ajout${adds>1?'s':''} prévu${adds>1?'s':''}`,rets&&`${rets} retrait${rets>1?'s':''}`,majs&&`${majs} mise${majs>1?'s':''} à jour`,drs&&'droits réduits'].filter(Boolean);
    return [pl?pl.lab:bits.join(', '),pl&&bits.length?bits.join(', '):'']}
-  const ww=w.filter(e=>!prevu(e));return [xs.length?`${xs.length} en place`:'Rien ici',ww.length?(ww.length===1?ww[0].titre+' : à vérifier':ww.length+' points à vérifier'):'']};
+  const ww=w.filter(e=>!prevu(e));const so=k==='socle'&&its.find(e=>e.id==='socle');
+  const l1=k==='socle'?(so&&!so.absent?so.titre:S.scan&&!S.scan.installes_lus?'Plugins illisibles':'Socle non détecté'):(xs.length?compte(xs):'Rien ici');
+  return [l1,ww.length?(ww.length===1?ww[0].titre+' : à vérifier':ww.length+' points à vérifier'):'']};
  const plaque=(k,idx,haut,cote,trait,extra,dash)=>{const p=PL.find(x=>x.k===k);const [l1,l2]=resume(k);
   const etat=S.etape<0?'attente':pEnCours(k)?'encours':pFaite(k)?'':'attente';const sel=S.sel&&(S.sel.couche===k||(S.sel.k==='item'&&its.find(e=>e.id===S.sel.id)?.couche===k));
   return `<g data-y="${idx}" data-base="430"><g class="plate ${etat} ${sel?'sel':''}" tabindex="0" role="button" data-plaque="${k}" aria-label="${esc(p.t)}${l1?' : '+esc(l1):''}${l2?', '+esc(l2):''}">
@@ -384,11 +407,76 @@ const art=()=>{const its=els(),fp=S.apres?fxPlan():[];
  if(scanne)s+=`<g class="faisceau"><rect x="40" y="-20" width="470" height="24" fill="url(#fx)"/></g>`;
  $('#art').innerHTML=`<title id="art-t">Couches de configuration${S.ref?' de '+esc(S.ref.dossier||'ton poste'):''}${S.apres?', après changements':''}</title>`+s;geo()};
 
+/* ---------- inventaire lisible ---------- */
+const CATS={'Plugins':['plugin','plugins'],'Skills':['skill','skills'],'Agents':['agent','agents'],'Commandes':['commande','commandes'],'Connecteurs MCP':['connecteur','connecteurs'],'Instructions':['CLAUDE.md','CLAUDE.md'],'Réglages':['réglage','réglages'],'Garde-fous':['garde-fou','garde-fous'],'Autorisations':['règle','règles'],'Hooks':['hook','hooks']};
+const compte=xs=>{const n={};xs.filter(e=>e.id!=='git').forEach(e=>n[e.cat]=(n[e.cat]||0)+1);const b=Object.entries(n).map(([c,k])=>`${k} ${(CATS[c]||[c,c])[k>1?1:0]}`);
+ let t=b[0]||'Rien ici';for(const x of b.slice(1)){if((t+', '+x).length>34){t+=', ...';break}t+=', '+x}return t};
+const MODES={'':'Demande avant chaque action sensible (mode normal)','default':'Demande avant chaque action sensible (mode normal)','acceptEdits':'Modifie les fichiers sans demander','plan':'Lit et propose un plan, sans rien modifier','bypassPermissions':'Ne demande jamais : toutes les permissions sont contournées','dontAsk':'Refuse tout ce qui n\'est pas autorisé d\'avance'};
+const ORDRE=['it','local','depot','poste'];
+const lieuR=r=>`${ORIG[r.origine]||r.origine} · ${r.fichier}`;
+const garder=(e,noms)=>e.preuves.filter(p=>noms.includes(p[0])).map(p=>p[1]).join(' · ');
+const inventaire=()=>{const sc=S.scan,xs=els().filter(e=>!e.absent),R=sc.reglages||[];
+ const par=c=>xs.filter(e=>e.cat===c);const so=xs.find(e=>e.id==='socle');
+ const plugins=(so?[so]:[]).concat(par('Plugins')).map(e=>({nom:e.titre,ou:garder(e,['Portée'])||ORIG[e.origine],etat:garder(e,['Activé'])==='Non'?'Désactivé':'Actif',det:e.preuves.filter(p=>p[0]==='Marketplace'||p[0]==='Installé depuis'||p[0]==='Dernière version').map(p=>p[0]==='Dernière version'?'mise à jour '+p[1]+' disponible':p[0]==='Marketplace'?'marketplace '+p[1]:p[1]).join(' · ')}));
+ const outils=par('Skills').concat(par('Agents'),par('Commandes')).map(e=>({nom:e.titre,ou:ORIG[e.origine],etat:'',det:garder(e,['Fichier','Outils'])}));
+ const conns=par('Connecteurs MCP').map(e=>({nom:e.nom,ou:ORIG[e.origine],etat:e.ecrit?'Peut écrire':garder(e,['État'])||'Actif',det:garder(e,['Configuré dans','Type','Variables']),w:e.ecrit}));
+ const instr=par('Instructions').map(e=>({nom:e.titre,ou:ORIG[e.origine],etat:'',det:garder(e,['Fichier','Taille'])}));
+ const modeR=ORDRE.map(o=>R.find(r=>r.origine===o&&r.mode)).find(Boolean);
+ const regles=k=>R.flatMap(r=>(k==='deny'?r.deny.filter(x=>!(D.refus||[]).includes(x)):r[k]).map(x=>({regle:x,ou:lieuR(r)})));
+ const nThelio=Math.max(0,...R.map(r=>r.deny_thelio||0));
+ return {sc,plugins,outils,conns,instr,mode:modeR?{t:MODES[modeR.mode]||modeR.mode,ou:lieuR(modeR),w:modeR.mode==='bypassPermissions'}:{t:MODES[''],ou:'aucun réglage, comportement par défaut'},
+  allow:regles('allow'),ask:regles('ask'),deny:R.flatMap(r=>r.deny.map(x=>({regle:x,ou:lieuR(r)}))),nThelio,
+  hooks:R.flatMap(r=>r.hooks.map(h=>({...h,ou:lieuR(r)}))),env:R.flatMap(r=>r.env.map(v=>({v,ou:lieuR(r)}))),
+  dossiers:R.flatMap(r=>r.dossiers.map(v=>({v,ou:lieuR(r)}))),ep:R.flatMap(r=>Object.entries(r.plugins).map(([id,on])=>({id,on,ou:lieuR(r)})))}};
+const tab=(cols,rows,vide)=>rows.length?`<table><thead><tr>${cols.map(c=>`<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td class="${c[2]&&r.w?'w':''}">${c[3]?'<code>'+esc(r[c[1]])+'</code>':esc(r[c[1]])}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<p class="vide">${esc(vide)}</p>`;
+const dInv=$('#dInv');
+const ouvrirInv=()=>{const v=inventaire(),sc=v.sc,dg=sc.diagnostic||{};const autres=v.deny.length-v.nThelio;
+ dInv.innerHTML=`<div class="dh" style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><span class="eyebrow">Inventaire · lecture seule</span><h2 id="dI-t">Ce que Claude Code a et peut faire ici</h2><p><code>${esc(sc.lieu)}</code></p></div><button class="btn q s" type="button" id="fermeI">Fermer</button></div>
+ <div class="db inv">
+  <div class="inv-bref"><p><b>${v.plugins.filter(p=>p.etat==='Actif').length} plugin(s) actif(s), ${v.outils.length} skill(s), agent(s) ou commande(s) hors plugins, ${v.conns.length} connecteur(s) MCP, ${v.instr.length} fichier(s) CLAUDE.md.</b></p>
+   <p>Par défaut : ${esc(v.mode.t)}. Sans demander : ${v.allow.length} règle(s). Toujours demander : ${v.ask.length}. Interdit : ${v.deny.length} règle(s)${v.nThelio?`, dont ${v.nThelio} de la liste Thélio`:''}. Hooks hors plugins : ${v.hooks.length}. Mode client : ${sc.mode_client?'actif':'absent'}.</p>
+   ${sc.installes_lus?'':`<p class="w">La liste des plugins n'a pas pu être lue (claude plugin list)${dg.liste_plugins?' : '+esc(dg.liste_plugins):''}. Les plugins ne sont donc pas affichés.</p>`}</div>
+  <h3>Installé : plugins <small>${v.plugins.length}</small></h3>${tab([['Plugin','nom'],['Portée','ou'],['État','etat'],['Détail','det']],v.plugins,'Aucun plugin.')}
+  <h3>Installé : skills, agents et commandes hors plugins <small>${v.outils.length}</small></h3>${tab([['Nom','nom'],['Origine','ou'],['Détail','det',0,1]],v.outils,'Aucun.')}
+  <h3>Installé : connecteurs MCP <small>${v.conns.length}</small></h3>${tab([['Connecteur','nom'],['Origine','ou'],['État','etat',1],['Détail','det']],v.conns,'Aucun connecteur.')}
+  <h3>Instructions lues par Claude <small>${v.instr.length}</small></h3>${tab([['Fichier','nom'],['Origine','ou'],['Détail','det',0,1]],v.instr,'Aucun CLAUDE.md.')}
+  <h3>Autorisé : mode par défaut</h3>${tab([['Comportement','t',1],['Défini dans','ou']],[v.mode],'')}
+  <h3>Autorisé sans demander <small>permissions.allow · ${v.allow.length}</small></h3>${tab([['Règle','regle',0,1],['Défini dans','ou']],v.allow,'Aucune règle : Claude demande avant chaque commande ou modification.')}
+  <h3>Toujours demander <small>permissions.ask · ${v.ask.length}</small></h3>${tab([['Règle','regle',0,1],['Défini dans','ou']],v.ask,'Aucune règle.')}
+  <h3>Interdit <small>permissions.deny · ${v.deny.length}${v.nThelio?`, dont ${v.nThelio} de la liste Thélio`:''}</small></h3>${tab([['Règle','regle',0,1],['Défini dans','ou']],v.deny.filter(r=>!(D.refus||[]).includes(r.regle)),v.nThelio?`Seulement les ${v.nThelio} règles de la liste Thélio${autres>0?'':''}.`:'Rien n\'est interdit d\'office.')}
+  <h3>Hooks des réglages <small>lancés automatiquement · ${v.hooks.length}</small></h3>${tab([['Événement','evenement'],['Filtre','filtre',0,1],['Commande','commande',0,1],['Défini dans','ou']],v.hooks,'Aucun hook hors plugins.')}
+  ${v.dossiers.length?`<h3>Dossiers accessibles en plus</h3>${tab([['Dossier','v',0,1],['Défini dans','ou']],v.dossiers,'')}`:''}
+  ${v.ep.length?`<h3>Plugins activés ou coupés dans les réglages</h3>${tab([['Plugin','id',0,1],['État','on'],['Défini dans','ou']],v.ep.map(x=>({...x,on:x.on?'Activé':'Désactivé'})),'')}`:''}
+  ${v.env.length?`<h3>Variables d'environnement <small>noms seulement, valeurs non lues</small></h3>${tab([['Variable','v',0,1],['Défini dans','ou']],v.env,'')}`:''}
+  <h3>Sources lues</h3>${tab([['Fichier','chemin',0,1],['État','p']],sc.lus.map(l=>({chemin:l.chemin,p:l.present?'lu':'absent'})),'')}
+  <p class="note">Console ${esc(dg.console||'')} · ${esc(dg.claude||'')} · ${esc(dg.systeme||'')}. Les plugins installés ajoutent aussi leurs propres skills, agents et hooks, non détaillés ici.</p>
+ </div>
+ <div class="df"><span class="note" id="inv-msg" role="status" style="margin-right:auto;align-self:center"></span><button class="btn" type="button" id="copierI">Copier en texte</button><button class="btn p" type="button" id="exporterI">Exporter le scan (JSON)</button></div>`;
+ dInv.showModal()};
+const texteInv=()=>{const v=inventaire(),L=[];const sec=(t,rows,f)=>{L.push('',`## ${t} (${rows.length})`);rows.forEach(r=>L.push('- '+f(r)));if(!rows.length)L.push('- aucun')};
+ L.push(`# Inventaire Claude Code : ${v.sc.lieu}`,`Console Thélio ${(v.sc.diagnostic||{}).console||''}, ${new Date().toLocaleString('fr-FR')}`);
+ if(!v.sc.installes_lus)L.push('ATTENTION : liste des plugins illisible ('+((v.sc.diagnostic||{}).liste_plugins||'claude plugin list')+')');
+ sec('Plugins',v.plugins,r=>`${r.nom} [${r.ou}, ${r.etat}] ${r.det}`);sec('Skills, agents, commandes hors plugins',v.outils,r=>`${r.nom} [${r.ou}] ${r.det}`);
+ sec('Connecteurs MCP',v.conns,r=>`${r.nom} [${r.ou}, ${r.etat}] ${r.det}`);sec('CLAUDE.md',v.instr,r=>`${r.nom} [${r.ou}] ${r.det}`);
+ L.push('',`## Mode par défaut`,`- ${v.mode.t} [${v.mode.ou}]`);
+ sec('Autorisé sans demander (allow)',v.allow,r=>`${r.regle} [${r.ou}]`);sec('Toujours demander (ask)',v.ask,r=>`${r.regle} [${r.ou}]`);
+ sec(`Interdit (deny), dont ${v.nThelio} de la liste Thélio`,v.deny.filter(r=>!(D.refus||[]).includes(r.regle)),r=>`${r.regle} [${r.ou}]`);
+ sec('Hooks des réglages',v.hooks,r=>`${r.evenement} ${r.filtre||'(tous)'} : ${r.commande} [${r.ou}]`);
+ sec('Points à vérifier',points(),e=>e.titre);sec('Sources lues',v.sc.lus,l=>`${l.chemin} : ${l.present?'lu':'absent'}`);return L.join('\n')};
+const exporterScan=()=>{const sc=S.scan,nom='scan-console-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';
+ const blob=new Blob([JSON.stringify({exporte_le:new Date().toISOString(),scan:sc},null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);return nom};
+dInv.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const m=$('#inv-msg');
+ if(b.id==='fermeI')dInv.close();
+ if(b.id==='exporterI'){const n=exporterScan();m.textContent='Téléchargé : '+n}
+ if(b.id==='copierI'){try{await navigator.clipboard.writeText(texteInv());m.textContent='Inventaire copié dans le presse-papier.'}catch(_){m.textContent='Copie refusée par le navigateur : utilise Exporter.'}}});
+dInv.addEventListener('close',()=>$('#inv').focus());
+
 /* ---------- scène ---------- */
 const scene=()=>{const n=ETAPES.length,e=$('#etat-scan'),scanne=S.etape>=0&&S.etape<99;
  e.className='eyebrow'+(scanne?' lit':'');e.innerHTML=`<span class="pt"></span>${!S.ref?'En attente du référentiel':fini()?`Scan terminé · ${S.scan.lus.length} sources lues`:'Scan en cours · lecture seule'}`;
  $('#chip-lieu').textContent=S.ref?(S.ref.dossier||'~/.claude'):'à choisir';$('#chip-lieu').title=S.ref?.dossier||'';$('#chip-nat').textContent=S.ref?.titre||'';
- $('#marche').disabled=!fini();$('#rescan').disabled=!fini();
+ $('#marche').disabled=!fini();$('#rescan').disabled=!fini();$('#inv').disabled=!fini();
  if(!S.plan.length)S.apres=false;
  $('#vActuel').setAttribute('aria-pressed',!S.apres);$('#vApres').setAttribute('aria-pressed',S.apres);$('#vApres').disabled=!fini()||!S.plan.length;
  const pc=fini()?100:S.etape<0?0:Math.round(Math.min(S.etape,n)/n*100);
@@ -493,6 +581,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
  if(b.id==='changer'){ouvrirRef();return}
  if(b.id==='rescan'){scanner();return}
  if(b.id==='marche'){ouvrirM();return}
+ if(b.id==='inv'){ouvrirInv();return}
  if(b.id==='marche2'){ouvrirM(b.dataset.fam);return}
  if(b.id==='quitter'){await api('quitter').catch(()=>{});document.body.innerHTML='<p style="padding:40px;font:16px Poppins,sans-serif">Console fermée. Tu peux fermer cet onglet. Pour la rouvrir : /thelio-socle:console</p>';return}
  if(b.id==='pause'){pause=!pause;b.setAttribute('aria-pressed',pause);b.textContent=pause?'Reprendre la rotation':'Arrêter la rotation';return}

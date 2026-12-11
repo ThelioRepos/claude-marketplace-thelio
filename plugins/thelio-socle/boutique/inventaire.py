@@ -341,23 +341,28 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
             continue
         nom, _, mp = pid.partition("@")
         org = _origine_scope(p.get("scope"))
+        version = "" if str(p.get("version", "")).lower() in ("", "unknown", "inconnue") else str(p["version"])
+        synchro = p.get("scope") == "synced"
         cat = par_cat.get(nom) if mp == MARKETPLACE else None
         e = ajouter(id="plugin:" + pid, couche="outils", cat="Plugins", origine=org, nom=nom,
-                    titre=f"{nom} {p.get('version', '')}".strip(), sous="Plugin " + _libelle_scope(p.get("scope")).lower(),
+                    titre=f"{nom} {version}".strip(),
+                    sous="Plugin synchronisé" if synchro else "Plugin " + _libelle_origine(org, court=True),
                     etat="ok" if p.get("enabled") else "info", plugin=nom,
-                    preuves=[["Marketplace", mp or "inconnue", "" if mp == MARKETPLACE else "warn"],
-                             ["Portée", _libelle_scope(p.get("scope")), ""], ["Activé", "Oui" if p.get("enabled") else "Non", ""]])
+                    preuves=[["Marketplace", "aucune (compte Claude)" if synchro else mp or "inconnue",
+                              "" if mp == MARKETPLACE or synchro else "warn"],
+                             ["Portée", _libelle_scope(p.get("scope")), ""], ["Activé", "Oui" if p.get("enabled") else "Non", ""],
+                             ["Version", version or "non publiée par le plugin", ""]])
         if cat and cat.get("ecrit"):
             e["preuves"].append(["Capacité", "Peut écrire hors du poste", "warn"])
             e["ecrit"] = True
-        if cat and version_tuple(cat.get("version")) > version_tuple(p.get("version")):
+        if cat and version and version_tuple(cat.get("version")) > version_tuple(version):
             e.update(etat="maj", av=[p.get("version", ""), "Version installée"], ap=[cat["version"], "Relue par Thélio"])
             e["preuves"].append(["Dernière version", cat["version"], "ok"])
             e["corrections"].append(correction("maj:" + nom, f"Mettre {nom} à jour en {cat['version']}", org,
                                                {"op": "commande", "args": ["plugin", "update", pid]},
                                                "Version relue par Thélio, après redémarrage de Claude Code",
                                                [{"element": e["id"], "type": "maj", "lab": f"{nom} {cat['version']}"}]))
-        if p.get("enabled") and org in ("poste", "depot", "local") and (org != "depot" or dossier):
+        if p.get("enabled") and not synchro and org in ("poste", "depot", "local") and (org != "depot" or dossier):
             e["alt"] = correction("off:" + pid, f"Désactiver {nom}", org,
                                   {"op": "fusion", "ajout": {"enabledPlugins": {pid: False}}},
                                   f"{nom} n'est plus chargé", [{"element": e["id"], "type": "ret", "lab": "- " + nom}])
@@ -398,12 +403,12 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
     for nom_, conf in ((mcp_json or {}).get("mcpServers") or {}).items():
         serveurs.append(("depot", nom_, conf, court(src["mcp"])))
     for nom_, conf in (claude_json.get("mcpServers") or {}).items():
-        serveurs.append(("poste", nom_, conf, "~/.claude.json"))
+        serveurs.append(("poste", nom_, conf, os.path.join("~", ".claude.json")))
     if dossier:
         projets = claude_json.get("projects") or {}
         cle = next((k for k in projets if os.path.normcase(os.path.normpath(k)) == os.path.normcase(os.path.normpath(dossier))), None)
         for nom_, conf in ((projets.get(cle) or {}).get("mcpServers") or {}).items() if cle else []:
-            serveurs.append(("local", nom_, conf, "~/.claude.json (ce dossier)"))
+            serveurs.append(("local", nom_, conf, os.path.join("~", ".claude.json") + " (ce dossier)"))
     for origine, nom_, conf, ou in serveurs:
         conf = conf if isinstance(conf, dict) else {}
         typ = conf.get("type") or ("http" if conf.get("url") else "stdio")
@@ -461,11 +466,36 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
         ajouter(id="git", couche="ref", cat="Réglages", origine="depot", nom="Git", titre="Dépôt Git", sous="Réglages",
                 preuves=[["Branche", g.get("branche", "inconnue"), ""], ["Remote", g.get("remote", "aucun"), ""]])
 
+    # ---------------- réglages effectifs, en clair (pour l'inventaire lisible et l'export)
+    reglages = []
+    for o, d in couches_lues:
+        perms = d.get("permissions") if isinstance(d.get("permissions"), dict) else {}
+        hooks = []
+        for evenement, groupes in (d.get("hooks") or {}).items() if isinstance(d.get("hooks"), dict) else []:
+            for g in groupes if isinstance(groupes, list) else []:
+                for h in (g.get("hooks") or []) if isinstance(g, dict) else []:
+                    hooks.append({"evenement": evenement, "filtre": g.get("matcher") or "",
+                                  "commande": str(h.get("command") or h.get("url") or h.get("type") or "")[:200]})
+        plugins = d.get("enabledPlugins") if isinstance(d.get("enabledPlugins"), dict) else {}
+        reglages.append({
+            "origine": o, "fichier": court(fichier(o)),
+            "allow": [str(r) for r in perms.get("allow") or []],
+            "ask": [str(r) for r in perms.get("ask") or []],
+            "deny": [str(r) for r in perms.get("deny") or []],
+            "deny_thelio": len(set(map(str, perms.get("deny") or [])) & set(refus)),
+            "mode": str(perms.get("defaultMode") or ""),
+            "dossiers": [court(str(x)) for x in perms.get("additionalDirectories") or []],
+            "env": sorted(map(str, (d.get("env") or {}).keys())) if isinstance(d.get("env"), dict) else [],
+            "hooks": hooks,
+            "plugins": {str(k): bool(v) for k, v in plugins.items()},
+            "autres": sorted(k for k in d.keys() if k not in ("permissions", "hooks", "env", "enabledPlugins", "$schema")),
+        })
+
     points = sorted([e["id"] for e in elements if e["etat"] == "warn"],
                     key=lambda i: next((e.get("rang", 9) for e in elements if e["id"] == i), 9))
     return {"nature": nat, "lieu": dossier or src["poste_dir"], "elements": elements, "points": points,
             "lus": [{"libelle": x["libelle"], "chemin": court(x["chemin"]), "present": x["present"]} for x in lus],
-            "mode_client": mode_client, "installes_lus": bool(installes)}
+            "mode_client": mode_client, "installes_lus": bool(installes), "reglages": reglages}
 
 
 def _script(cmd: str) -> str:
@@ -478,7 +508,8 @@ def _origine_scope(scope: Optional[str]) -> str:
 
 
 def _libelle_scope(scope: Optional[str]) -> str:
-    return {"user": "Tout le poste", "project": "Le dépôt", "local": "Toi, ce dossier", "managed": "IT"}.get(scope or "", scope or "inconnue")
+    return {"user": "Tout le poste", "project": "Le dépôt", "local": "Toi, ce dossier", "managed": "IT",
+            "synced": "Synchronisé depuis ton compte Claude"}.get(scope or "", scope or "inconnue")
 
 
 def _libelle_origine(o: str, court: bool = False) -> str:

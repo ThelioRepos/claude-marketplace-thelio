@@ -127,6 +127,33 @@ class Inventaire(Fixture):
         lus = {x["libelle"]: x["chemin"] for x in s["lus"]}
         self.assertEqual(lus["Réglages du poste"], os.path.join("~", ".claude", "settings.json"))
 
+    def test_reglages_en_clair_pour_l_inventaire(self):
+        ecrire(os.path.join(self.dossier, ".claude", "settings.local.json"), {
+            "permissions": {"ask": ["Bash(git push:*)"], "deny": REFUS[:3] + ["WebFetch"], "defaultMode": "acceptEdits",
+                            "additionalDirectories": [os.path.join(self.dossier, "..", "partage")]},
+            "env": {"JETON_API": "ne-pas-afficher"}})
+        s = self.scan()
+        r = {x["origine"]: x for x in s["reglages"]}
+        self.assertEqual(r["poste"]["allow"], ["Bash(*)", "Read(**)"])
+        self.assertEqual(r["poste"]["hooks"][0]["evenement"], "PreToolUse")
+        self.assertEqual(r["depot"]["plugins"], {"dbt@thelio": True})
+        self.assertEqual(r["local"]["mode"], "acceptEdits")
+        self.assertEqual(r["local"]["ask"], ["Bash(git push:*)"])
+        self.assertEqual(r["local"]["deny_thelio"], 3)
+        self.assertEqual(r["local"]["env"], ["JETON_API"])
+        self.assertEqual(r["local"]["fichier"], os.path.join(".claude", "settings.local.json"))
+        self.assertNotIn("ne-pas-afficher", json.dumps(s))
+
+    def test_plugin_synchronise_et_version_inconnue(self):
+        self.installes += [{"id": "outil@synced", "scope": "synced", "enabled": True, "version": "1.0.0"},
+                           {"id": "revue@claude-plugins-official", "scope": "project", "enabled": False, "version": "unknown"}]
+        s = self.scan()
+        sy = self.el(s, "plugin:outil@synced")
+        self.assertEqual(sy["origine"], "poste")
+        self.assertIn(["Portée", "Synchronisé depuis ton compte Claude", ""], sy["preuves"])
+        self.assertNotIn("alt", sy)
+        self.assertEqual(self.el(s, "plugin:revue@claude-plugins-official")["titre"], "revue")
+
     def test_detecter(self):
         self.assertTrue(I.detecter(self.dossier)["ok"])
         self.assertEqual(I.detecter(self.dossier)["nature"], "git")

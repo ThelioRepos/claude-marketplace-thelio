@@ -100,6 +100,12 @@ un référentiel, puis aide à le corriger et à le compléter avec la marketpla
 - Points détectés : connecteur qui peut écrire sans mode lecture seule client, autorisation
   trop large (`Bash(*)`...), `bypassPermissions`, hook déclaré hors marketplace, liste de
   refus absente ou incomplète, socle ou plugin thelio pas à jour, réglage illisible.
+- Le bouton **Inventaire** liste en clair ce que Claude Code a et peut faire sur le
+  référentiel : plugins (portée, état), skills, agents et commandes hors plugins,
+  connecteurs MCP, `CLAUDE.md`, mode par défaut, règles `allow`, `ask` et `deny` avec le
+  fichier qui les définit, hooks, dossiers en plus, noms des variables d'environnement. Il se
+  copie en texte ou s'exporte en JSON (scan complet avec un diagnostic : versions, système,
+  erreur éventuelle de `claude plugin list`), pour le joindre à une demande d'aide.
 - « Actuel / Après changements » montre sur le schéma ce qui apparaîtrait, disparaîtrait ou
   changerait de droits. Le plan est découpé en lots par portée (ce dépôt, ce dossier pour
   moi, tout le poste) : chaque lot s'applique seul, après affichage du vrai diff calculé par

@@ -82,10 +82,15 @@ def version_claude() -> str:
         return ""
 
 
+DIAG: dict = {}  # dernière erreur de `claude plugin list`, reprise dans le scan pour l'export
+
+
 def installes(dossier: str | None) -> list[dict]:
+    DIAG["liste_plugins"] = ""
     try:
-        code, out, _ = lancer(["plugin", "list", "--json"], dossier if dossier and os.path.isdir(dossier) else HOME, delai=60)
+        code, out, err = lancer(["plugin", "list", "--json"], dossier if dossier and os.path.isdir(dossier) else HOME, delai=60)
         if code != 0 or not out.strip():
+            DIAG["liste_plugins"] = f"code {code} : {(err or out).strip()[:300]}"
             return []
         try:
             data = json.loads(out)
@@ -93,8 +98,17 @@ def installes(dossier: str | None) -> list[dict]:
             data = json.loads(out.strip().splitlines()[-1])
         return [{"id": d.get("id", ""), "scope": d.get("scope", ""), "enabled": d.get("enabled", False),
                  "version": d.get("version", "")} for d in data if isinstance(d, dict)]
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001
+        DIAG["liste_plugins"] = f"{type(e).__name__} : {str(e)[:300]}"
         return []
+
+
+def version_socle() -> str:
+    try:
+        with open(os.path.join(os.path.dirname(ICI), ".claude-plugin", "plugin.json"), encoding="utf-8") as f:
+            return json.load(f).get("version", "")
+    except (OSError, ValueError):
+        return ""
 
 
 def reglages_geres() -> str | None:
@@ -263,7 +277,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
         if route == "/api/console":
             return self._json({"catalogue": catalogue, "lancement": LANCEMENT, "home": HOME,
                                "detection": I.detecter(LANCEMENT) if LANCEMENT else None,
-                               "nb_refus": len(refus_thelio())})
+                               "nb_refus": len(refus_thelio()), "refus": refus_thelio()})
         if route == "/api/detecter":
             d = corps.get("dossier")
             return self._json(I.detecter(os.path.normpath(d) if d else None))
@@ -275,6 +289,8 @@ class Gestionnaire(BaseHTTPRequestHandler):
                             os.environ.get("CLAUDE_CONFIG_DIR"))
             res["dossier"] = dossier
             res["claude"] = bool(claude())
+            res["diagnostic"] = {"console": version_socle(), "claude": version_claude(), "systeme": sys.platform,
+                                 "python": sys.version.split()[0], "liste_plugins": DIAG.get("liste_plugins", "")}
             SCAN.clear()
             SCAN.update(res)
             return self._json(res)

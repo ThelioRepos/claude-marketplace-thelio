@@ -1,6 +1,6 @@
 {
   "name": "thelio-socle",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Garde-fous Thélio pour Codex : garde PreToolUse (Git, suppressions, SQL, Terraform, prod, secrets), alerte d'anonymisation et normes de développement. Sans la boutique, propre à Claude Code.",
   "skills": "./skills/normes-thelio/",
   "hooks": "./hooks/hooks.codex.json"
