@@ -90,7 +90,10 @@ class Inventaire(Fixture):
         self.assertIn("refus", ids)
         self.assertTrue(any(i.startswith("hook:poste:PreToolUse") for i in ids))
         c = I.corrections(s)
-        self.assertEqual(c["refus"]["portee"], "poste")
+        # Par défaut le projet ; le PC entier seulement sur choix explicite.
+        self.assertEqual(c["refus"]["portee"], "depot")
+        self.assertEqual(c["refus"]["fichier"], os.path.join(self.dossier, ".claude", "settings.json"))
+        self.assertEqual(c["refus-poste"]["portee"], "poste")
         self.assertEqual(c["retirer:allow:poste:Bash(*)"]["portee"], "poste")
 
     def test_mises_a_jour_proposees(self):
@@ -153,6 +156,11 @@ class Inventaire(Fixture):
         self.assertIn(["Portée", "Synchronisé depuis ton compte Claude", ""], sy["preuves"])
         self.assertNotIn("alt", sy)
         self.assertEqual(self.el(s, "plugin:revue@claude-plugins-official")["titre"], "revue")
+
+    def test_poste_seul_refus_sur_le_poste(self):
+        c = I.corrections(self.scan(None))
+        self.assertEqual(c["refus"]["portee"], "poste")
+        self.assertNotIn("refus-poste", c)
 
     def test_detecter(self):
         self.assertTrue(I.detecter(self.dossier)["ok"])

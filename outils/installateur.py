@@ -3,7 +3,7 @@
     python outils/installateur.py
 
 La console elle-même vit dans plugins/thelio-socle/boutique/ : une fois le socle
-installé, elle s'ouvre au premier démarrage de Claude Code et avec /thelio-socle:console.
+installé, elle s'ouvre avec /thelio-socle:console (jamais toute seule).
 Option utile : --dossier <chemin> pour pré-remplir le référentiel.
 """
 

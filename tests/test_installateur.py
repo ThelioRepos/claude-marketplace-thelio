@@ -12,7 +12,6 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RACINE, "plugins", "thelio-socle", "boutique"))
 sys.path.insert(0, os.path.join(RACINE, "plugins", "thelio-socle", "scripts"))
 
-import boutique_premier_lancement as B  # noqa: E402
 import logique as L  # noqa: E402
 
 
@@ -277,18 +276,6 @@ class Racine(unittest.TestCase):
     def test_introuvable(self):
         home = tempfile.mkdtemp()
         self.assertEqual(L.trouver_racine(os.path.join(home, "a", "b", "c"), None, home)[0], "")
-
-
-class PremierLancement(unittest.TestCase):
-    def test_une_seule_fois_et_seulement_au_demarrage(self):
-        d = tempfile.mkdtemp()
-        repere = os.path.join(d, "boutique-ouverte")
-        self.assertTrue(B.doit_ouvrir({"source": "startup"}, {}, repere))
-        self.assertFalse(B.doit_ouvrir({"source": "resume"}, {}, repere))
-        self.assertFalse(B.doit_ouvrir({"source": "startup"}, {"CI": "true"}, repere))
-        self.assertFalse(B.doit_ouvrir({"source": "startup"}, {"THELIO_BOUTIQUE": "non"}, repere))
-        open(repere, "w").close()
-        self.assertFalse(B.doit_ouvrir({"source": "startup"}, {}, repere))
 
 
 if __name__ == "__main__":

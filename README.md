@@ -28,9 +28,9 @@ claude plugin install thelio-socle@thelio
 `#main` installe la version publiée. Pour tester la version en cours d'intégration,
 remplace par `#dev`.
 
-Au démarrage suivant de Claude Code, **la console Thélio s'ouvre une fois dans le
-navigateur**. Ensuite, `/thelio-socle:console` la rouvre quand tu veux, sur le dossier
-où tu as lancé Claude Code. Pour ne pas l'ouvrir automatiquement : `THELIO_BOUTIQUE=non`.
+L'installation n'ajoute que le socle et n'ouvre rien d'elle-même. Pour voir et régler la
+configuration de Claude Code, lance `/thelio-socle:console` dans Claude Code : la console
+s'ouvre dans le navigateur, sur le dossier où tu as lancé Claude Code.
 
 ## Mettre à jour
 
@@ -70,6 +70,11 @@ origine), l'effet attendu et la correction proposée. Exemples : un connecteur q
 écrire sans mode client, une autorisation trop large comme `Bash(*)`, un socle en retard.
 
 ![Inspecteur](docs/captures/3-inspecteur.png)
+
+Un clic sur une couche du schéma zoome dessus : ce qui y est installé est séparé entre
+**ce projet** et **tout le PC**, et chaque élément ouvre l'inspecteur.
+
+![Zoom sur une couche](docs/captures/8-zoom.png)
 
 Le bouton **Inventaire** donne la liste en clair de ce que Claude Code a et peut faire ici :
 plugins, skills, agents, connecteurs, `CLAUDE.md`, mode par défaut, règles autorisées,
