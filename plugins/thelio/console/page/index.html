@@ -92,11 +92,13 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;strok
 @media (prefers-reduced-motion:reduce){.radar,.faisceau,.art .plate.encours .face{animation:none}}
 .pause{position:absolute;right:16px;bottom:10px;all:unset;cursor:pointer;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#a8d7f0;padding:6px 8px;border-radius:6px;right:20px;bottom:8px;position:absolute}
 .dezoom{right:auto;left:20px;bottom:auto;top:6px;font-size:12.5px;color:#fff;background:rgba(168,215,240,.16)}
-.art .zl{cursor:pointer}.art .zl:hover text.n,.art .zl:focus-visible text.n{text-decoration:underline}.art .zl:focus-visible{outline:none}
+.art .zl{cursor:pointer}.art .zl:hover .tuile,.art .zl:focus-visible .tuile{stroke:#fff;stroke-opacity:1;stroke-width:2.4}.art .zl:focus-visible{outline:none}
+.art text.tt{font-size:13.5px;font-weight:600;fill:#fff;pointer-events:none}.art text.tt.plus{font-weight:400;fill:#a8d7f0;font-size:12.5px}.art text.tr{font-size:11.5px;fill:#d6ecf8;text-anchor:end;pointer-events:none}.art text.tc{text-anchor:middle}.art text.zsous{font-size:12px;fill:#a8d7f0}.art text.vide{font-size:13px;fill:#a8d7f0}
 .art text.zh{font-family:Consolas,ui-monospace,monospace;font-size:13px;letter-spacing:.06em;fill:#a8d7f0;font-weight:600}
 .art text.n{font-size:15px;font-weight:600}.art text.s{font-size:12.5px;font-weight:400;fill:#a8d7f0}
 .art text.zone{font-family:Consolas,ui-monospace,monospace;font-size:12px;letter-spacing:.08em;font-weight:700;paint-order:stroke;stroke:#0b2233;stroke-width:4px}
 .pause[hidden]{display:none}
+#insp .zone .zt{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}#insp .zone.depot{border-left:3px solid #ED6A58;padding-left:12px}#insp .zone.poste{border-left:3px solid #1A83C0;padding-left:12px}#insp details.abs summary{cursor:pointer;font-size:13px;color:#5b6b78}#insp details.abs ul{margin-top:8px}
 .pause:hover{color:#fff}.pause:focus-visible{outline:3px solid #8CCBF0}
 .scan{padding:0 28px 14px}
 .barre{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
@@ -304,7 +306,7 @@ const arret=()=>{if(arretee)return;arretee=true;document.body.insertAdjacentHTML
 /* ---------- constantes ---------- */
 const PL=[{k:'socle',n:'01',t:'Socle et garde-fous',court:'Socle'},{k:'outils',n:'02',t:'Outils, skills et agents',court:'Outils'},{k:'conn',n:'03',t:'Connecteurs',court:'Connecteurs'},{k:'ref',n:'04',t:'Instructions et réglages',court:'Réglages'}];
 const PORTEE={poste:{t:'Tout mon poste',c:'S\'applique à tous tes dossiers',court:'Poste',cl:'user'},depot:{t:'Ce dépôt, pour l\'équipe',c:'Fichiers versionnés : relis-les et pousse-les dans une MR',court:'Dépôt',cl:'project'},local:{t:'Ce dossier, pour moi',c:'Personne d\'autre ne le voit',court:'Moi',cl:'local'}};
-const ORIG={it:'Géré par l\'IT',poste:'Ton poste',depot:'Le dépôt',local:'Toi, ce dossier'};
+const ORIG={it:'Tout le PC, imposé par l\'IT',poste:'Tout le PC',depot:'Ce projet, partagé (dépôt)',local:'Ce projet, pour toi seulement'};
 const ETAPES=[['Règles de l\'IT','managed-settings.json','socle'],['Autorisations','settings.json','socle'],['Hooks','hooks des réglages','socle'],['Plugins','claude plugin list --json','outils'],['Skills et agents','skills et agents','outils'],['Connecteurs','.mcp.json et ~/.claude.json','conn'],['Instructions','CLAUDE.md','ref'],['Marketplace thelio','versions relues','ref']];
 const KITS=[
  {id:'client',t:'Mission chez un client, en lecture seule',d:'dbt, revue de sécurité, commits, et le mode lecture seule client.',p:['security-guidance','commit-commands','feature-dev','dbt'],fix:['mode-client']},
@@ -372,7 +374,8 @@ const geo=()=>{const svg=$('#art');
  svg.querySelectorAll('[data-y]').forEach(g=>g.setAttribute('transform',`translate(0,${(+g.dataset.base-(+g.dataset.y)*ecart).toFixed(1)})`));
  svg.querySelectorAll('.face').forEach(p=>p.setAttribute('points',pts(COINS)));
  svg.querySelectorAll('.side').forEach(p=>{const e=+p.dataset.e,A=proj(...COINS[e]),B=proj(...COINS[(e+1)%4]);const vis=(A[1]+B[1])/2>0.5;p.style.display=vis?'':'none';if(vis)p.setAttribute('points',[A,B,[B[0],B[1]+T],[A[0],A[1]+T]].map(q=>q.map(n=>n.toFixed(1)).join(',')).join(' '));p.setAttribute('opacity',B[0]-A[0]>0?.9:.7)});
- svg.querySelectorAll('.tuile').forEach(p=>{const u=+p.dataset.u,v=+p.dataset.v,s=.15;p.setAttribute('points',pts([[u,v],[u+s,v],[u+s,v+s],[u,v+s]]))});
+ svg.querySelectorAll('.tuile').forEach(p=>{const u=+p.dataset.u,v=+p.dataset.v,w=+(p.dataset.w||.15),h=+(p.dataset.h||.15);p.setAttribute('points',pts([[u,v],[u+w,v],[u+w,v+h],[u,v+h]]))});
+ svg.querySelectorAll('.tt,.tr,.tc').forEach(t=>{const [x,y]=proj(+t.dataset.u,+t.dataset.v),d=t.classList.contains('tt')?10:t.classList.contains('tr')?-10:0;t.setAttribute('x',(x+d).toFixed(1));t.setAttribute('y',(y+4.5).toFixed(1))});
  svg.querySelectorAll('.tl').forEach(t=>{const [x,y]=proj(+t.dataset.u,+t.dataset.v);t.setAttribute('x',(x+14).toFixed(1));t.setAttribute('y',(y+4).toFixed(1))});
  svg.querySelectorAll('.zp').forEach(p=>p.setAttribute('points',pts([[0,0],[.5,0],[.5,1],[0,1]])));
  svg.querySelectorAll('.sep').forEach(l=>{const [x1,y1]=proj(.5,0),[x2,y2]=proj(.5,1);l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',x2);l.setAttribute('y2',y2)});
@@ -385,26 +388,28 @@ const boucle=t=>{const dt=Math.min(64,t-(tAvant||t));tAvant=t;
 const PROJET=['depot','local'],LIBO={depot:'dépôt, pour l\'équipe',local:'pour toi seulement',poste:'tous tes projets',it:'imposé par l\'IT'};
 const detailZ=e=>{const g=n=>(e.preuves.find(p=>p[0]===n)||[])[1];const bits=[e.cat==='Plugins'||e.id==='socle'?'plugin':e.cat==='Connecteurs MCP'?'connecteur':e.cat==='Skills'?'skill':e.cat==='Agents'?'agent':e.cat==='Commandes'?'commande':e.cat==='Instructions'?'instructions':e.cat==='Hooks'?'hook':e.cat==='Autorisations'?'règle':e.cat==='Réglages'?'réglages':e.cat.toLowerCase(),LIBO[e.origine]];
  if(g('Activé')==='Non')bits.push('désactivé');if(e.ecrit)bits.push('peut écrire');if(e.absent)bits.push('absent');if(e.etat==='warn')bits.push('à vérifier');return bits.filter(Boolean).join(' · ')};
+const TYPEZ=e=>{const t=detailZ(e).split(' · ');return [t[0],...t.slice(2)].join(' · ')};
 const artZoom=()=>{const k=S.zoom,p=PL.find(x=>x.k===k),xs=els().filter(e=>e.couche===k&&(!e.absent||e.etat==='warn')&&e.id!=='git');
- const pj=xs.filter(e=>PROJET.includes(e.origine)),pc=xs.filter(e=>!PROJET.includes(e.origine));
- const coul=e=>e.etat==='warn'?'#F28B7C':e.absent?'none':(e.preuves.find(q=>q[0]==='Activé')||[])[1]==='Non'?'#3c6680':'#7fa9c2';
- const tu=(arr,u0)=>arr.slice(0,8).map((e,i)=>{const r=Math.floor(i/2),c=i%2,u=u0+c*.2,v=.07+r*.225;return `<polygon class="tuile" data-u="${u}" data-v="${v}" fill="${coul(e)}" stroke="${e.etat==='warn'?'#ffc2b6':'#fff'}" stroke-opacity=".6" stroke-width="1.2" ${e.etat==='warn'||e.absent?'stroke-dasharray="4 3"':''}/>`}).join('')+(arr.length>8?`<text class="tl" data-u="${u0+.2}" data-v="${.95}">+${arr.length-8}</text>`:'');
+ const pj=xs.filter(e=>PROJET.includes(e.origine)),pc=xs.filter(e=>!PROJET.includes(e.origine)),idSel=S.sel&&S.sel.k==='item'?S.sel.id:null;
+ const coul=e=>e.etat==='warn'?'#F28B7C':(e.preuves.find(q=>q[0]==='Activé')||[])[1]==='Non'?'#2f5d78':'#5d9cc0';
+ const court=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
+ const cartes=(arr,u0)=>{const max=arr.length>7?6:7;let o=arr.slice(0,max).map((e,i)=>{const v=.07+i*.125,on=e.id===idSel,nom=e.titre||e.nom;
+   return `<g class="zl${on?' on':''}" tabindex="0" role="button" data-item="${esc(e.id)}" aria-label="${esc(nom+' : '+detailZ(e))}"><title>${esc(nom+'\n'+detailZ(e))}</title><polygon class="tuile" data-u="${u0}" data-v="${v}" data-w=".42" data-h=".1" fill="${coul(e)}" stroke="${on?'#fff':e.etat==='warn'?'#ffc2b6':'#bfe3f7'}" stroke-opacity="${on?1:.55}" stroke-width="${on?2.4:1.2}" ${e.etat==='warn'||e.absent?'stroke-dasharray="4 3"':''}/><text class="tt" data-u="${u0}" data-v="${v+.05}">${esc(court(nom,30))}</text><text class="tr" data-u="${u0+.42}" data-v="${v+.05}">${esc(TYPEZ(e))}</text></g>`}).join('');
+  if(arr.length>max)o+=`<text class="tt plus" data-u="${u0}" data-v="${.07+max*.125+.05}">+ ${arr.length-max} autre(s), voir la liste à droite</text>`;
+  if(!arr.length)o+=`<text class="tc vide" data-u="${u0+.21}" data-v=".5">Rien à ce niveau</text>`;return o};
  const haut=k==='socle'?'#0e6a9c':k==='ref'?'rgba(255,255,255,.06)':'url(#verre)';
  let s=`<defs><pattern id="gr" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#acdfff" stroke-opacity=".08"/></pattern><linearGradient id="verre" x2="0" y2="1"><stop stop-color="#5fbde9" stop-opacity=".45"/><stop offset="1" stop-color="#1b79a9" stop-opacity=".12"/></linearGradient></defs><rect y="-100" width="780" height="740" fill="url(#gr)"/>`;
- s+=`<g data-y="0" data-base="290"><g class="plate sel" tabindex="0" role="button" data-plaque="${k}" aria-label="${esc(p.t)} : revenir à toutes les couches">${[0,1,2,3].map(e=>`<polygon class="side" data-e="${e}" fill="${k==='socle'?'#063a59':'#0d4f74'}"/>`).join('')}<polygon class="face" fill="${haut}" stroke="#8bd0f1" stroke-width="1.8"/>
-  <polygon class="zp" fill="#ffd0c6" fill-opacity=".10"/><line class="sep" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="6 5"/>${tu(pj,.06)}${tu(pc,.56)}
-  <text class="tl zone" data-u="-.02" data-v="1.02" style="fill:#ffd0c6">CE PROJET</text><text class="tl zone" data-u="1.02" data-v="-.08" style="fill:#a8e0ff">TOUT LE PC</text></g></g>`;
- const X=470;let y=62;const liste=(t,arr,cl)=>{let o=`<text class="zh" x="${X}" y="${y}" style="fill:${cl}">${t} · ${arr.length}</text>`;y+=26;
-  if(!arr.length){o+=`<text class="s" x="${X}" y="${y}">Rien à ce niveau</text>`;y+=34;return o}
-  const max=pj.length&&pc.length?Math.max(3,Math.min(arr.length,arr===pj?Math.max(3,8-Math.min(pc.length,5)):Math.max(3,8-Math.min(pj.length,5)))):9;arr.slice(0,max).forEach(e=>{o+=`<g class="zl" tabindex="0" role="button" data-item="${esc(e.id)}"><text class="n ${e.etat==='warn'?'w':''}" x="${X}" y="${y}">${esc(e.nom||e.titre)}</text><text class="s" x="${X}" y="${y+16}">${esc(detailZ(e))}</text></g>`;y+=40});
-  if(arr.length>max){o+=`<text class="s" x="${X}" y="${y-8}">et ${arr.length-max} autre(s) : voir l'inspecteur</text>`;y+=14}y+=16;return o};
- s+=`<text class="ey" x="${X}" y="${y-14}" style="font-size:12px">${p.n} / ${esc(p.t.toUpperCase())}</text>`;y+=14;
- s+=liste('CE PROJET',pj,'#ffd0c6')+liste('TOUT LE PC',pc,'#a8e0ff');
+ s+=`<text class="ey" x="390" y="88" text-anchor="middle" style="font-size:12px">${p.n} / ${esc(p.t.toUpperCase())}</text>`;
+ s+=`<g data-y="0" data-base="300"><g class="plate sel" data-plaque="${k}" aria-label="${esc(p.t)} : revenir à toutes les couches">${[0,1,2,3].map(e=>`<polygon class="side" data-e="${e}" fill="${k==='socle'?'#063a59':'#0d4f74'}"/>`).join('')}<polygon class="face" fill="${haut}" stroke="#8bd0f1" stroke-width="1.8"/></g>
+  <polygon class="zp" fill="#ffd0c6" fill-opacity=".10"/><line class="sep" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text class="tc zone" data-u=".25" data-v="-.2" style="fill:#ffd0c6">CE PROJET · ${pj.length}</text><text class="tc zsous" data-u=".25" data-v="-.09">s'applique dans ce dossier</text>
+  <text class="tc zone" data-u=".75" data-v="-.2" style="fill:#a8e0ff">TOUT LE PC · ${pc.length}</text><text class="tc zsous" data-u=".75" data-v="-.09">s'applique à tous tes projets</text>
+  ${cartes(pj,.04)}${cartes(pc,.54)}</g>`;
  vbHc=480;
  $('#art').innerHTML=`<title id="art-t">${esc(p.t)} : ${pj.length} élément(s) pour ce projet, ${pc.length} pour tout le PC</title>`+s;geo()};
 const art=()=>{const its=els(),fp=S.apres?fxPlan():[];
  const z=S.zoom&&fini();$('#dezoom').hidden=!z;$('#pause').hidden=!!z||reduit;
- cxC=z?215:270;zzC=z?1.12:1;thetaC=z?0:null;
+ cxC=z?390:270;zzC=z?2.55:1;thetaC=z?Math.PI/4:null;
  if(z){ecartCible=0;vbYc=20;return artZoom()}
  ecartCible=fini()?86:102;vbYc=fini()?50:0;vbHc=fini()?460:540;
  const tuiles=k=>{let xs=its.filter(e=>e.couche===k&&!e.absent&&e.id!=='socle').map(e=>{const f=fp.find(f=>f.element===e.id);
@@ -495,7 +500,7 @@ const texteInv=()=>{const v=inventaire(),L=[];const sec=(t,rows,f)=>{L.push('',`
  sec('Autorisé sans demander (allow)',v.allow,r=>`${r.regle} [${r.ou}]`);sec('Toujours demander (ask)',v.ask,r=>`${r.regle} [${r.ou}]`);
  sec(`Interdit (deny), dont ${v.nThelio} de la liste Thélio`,v.deny.filter(r=>!(D.refus||[]).includes(r.regle)),r=>`${r.regle} [${r.ou}]`);
  sec('Hooks des réglages',v.hooks,r=>`${r.evenement} ${r.filtre||'(tous)'} : ${r.commande} [${r.ou}]`);
- sec('Points à vérifier',points(),e=>e.titre);sec('Sources lues',v.sc.lus,l=>`${l.chemin} : ${l.present?'lu':'absent'}`);return L.join('\n')};
+ if(v.sc.propositions!==false)sec('Points à vérifier',points(),e=>e.titre);sec('Sources lues',v.sc.lus,l=>`${l.chemin} : ${l.present?'lu':'absent'}`);return L.join('\n')};
 const exporterScan=()=>{const sc=S.scan,nom='scan-console-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';
  const blob=new Blob([JSON.stringify({exporte_le:new Date().toISOString(),scan:sc},null,1)],{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);return nom};
@@ -520,7 +525,7 @@ const scene=()=>{const n=ETAPES.length,e=$('#etat-scan'),scanne=S.etape>=0&&S.et
 
 /* ---------- inspecteur ---------- */
 const ETAT={ok:['ok','En ordre'],warn:['warn','Point à vérifier'],maj:['maj','Mise à jour'],info:['info','Info']};
-const statut=e=>prevu(e)?['ch','Dans le plan']:e.absent&&e.etat==='info'?['info','Absent']:ETAT[e.etat]||ETAT.info;
+const statut=e=>prevu(e)?['ch','Dans le plan']:e.absent&&e.etat==='info'?['info','Absent']:S.scan&&S.scan.propositions===false&&!e.absent?['ok','En place']:ETAT[e.etat]||ETAT.info;
 const ligne=e=>{const [cl,lb]=statut(e);return `<li><button type="button" data-item="${esc(e.id)}"><span class="dot ${cl}" aria-hidden="true"></span><span><span class="t">${esc(e.titre)}</span><span class="o">${esc(ORIG[e.origine]||e.origine)} · ${esc(e.cat)}</span></span><span class="pill ${cl}">${lb}</span></button></li>`};
 const onglets=()=>{const el=$('#onglets');if(!fini()){el.innerHTML='';return}
  el.innerHTML=PL.map(p=>{const w=els().filter(e=>e.couche===p.k&&e.etat==='warn').length;const on=S.sel&&(S.sel.couche===p.k||(S.sel.k==='item'&&els().find(e=>e.id===S.sel.id)?.couche===p.k));
@@ -535,12 +540,14 @@ const insp=()=>{const el=$('#insp-c');onglets();
   ${e.av?`<section><span class="eyebrow">Effet attendu</span><div class="effet"><div class="av"><span class="eyebrow">Actuel</span><b>${esc(e.av[0])}</b><small>${esc(e.av[1])}</small></div><div class="ap"><span class="eyebrow">Après application</span><b>${esc(e.ap[0])}</b><small>${esc(e.ap[1])}</small></div></div>${e.enc?`<div class="encadre"><b>${esc(e.enc[0])}</b>${esc(e.enc[1])}</div>`:''}</section>`:''}
   <section>${c0?`<p class="note" style="margin:0 0 4px">${esc(c0.libelle)} · <b>${esc(PORTEE[c0.portee].t)}</b> · <code>${esc(c0.fichier_court||'commande claude')}</code></p>`:''}
    <div class="acts">${c0?(pv?`<button class="btn p" type="button" data-retire="${esc(pv.k)}">Retirer du plan</button>`:`<button class="btn p" type="button" data-fix="${esc(c0.id)}">Préparer : ${esc(c0.libelle.charAt(0).toLowerCase()+c0.libelle.slice(1))}</button>`):''}${e.alt&&!pv?`<button class="btn w" type="button" data-fix="${esc(e.alt.id)}">${esc(e.alt.libelle)}</button>`:''}</div>
-   ${pts.length?`<div class="suivant"><span>${pts.length} point${pts.length>1?'s':''} à vérifier</span><span><button class="btn q s" type="button" id="tous">Tous les points</button>${pts.length>1?'<button class="btn q s" type="button" id="suivantB">Point suivant</button>':''}</span></div>`:'<div class="suivant"><span></span><button class="btn q s" type="button" id="tous">Vue d\'ensemble</button></div>'}
+   ${pts.length?`<div class="suivant"><span>${pts.length} point${pts.length>1?'s':''} à vérifier</span><span><button class="btn q s" type="button" id="tous">Tous les points</button>${pts.length>1?'<button class="btn q s" type="button" id="suivantB">Point suivant</button>':''}</span></div>`:`<div class="suivant"><span></span><span><button class="btn q s" type="button" data-plaque="${p.k}">← ${esc(p.court)} : projet et PC</button><button class="btn q s" type="button" id="tous">Vue d'ensemble</button></span></div>`}
   </section></div>`;return}
- if(sel.k==='plaque'){const p=PL.find(x=>x.k===sel.couche),xs=its.filter(e=>e.couche===p.k),ad=S.apres?S.plan.filter(x=>x.add&&coucheArticle(BY[x.add])===p.k):[];
-  const cats=[...new Set(xs.map(e=>e.cat))];
-  el.innerHTML=`<div class="h"><span class="eyebrow">${p.n} / Couche</span><h2 id="i-t">${esc(p.t)}</h2><p>${xs.length} élément${xs.length>1?'s':''} lu${xs.length>1?'s':''}</p></div><div class="b">
-  ${cats.map(c=>`<section><span class="eyebrow">${esc(c)}</span><ul class="items">${xs.filter(e=>e.cat===c).map(ligne).join('')}</ul></section>`).join('')||'<section><p class="note" style="margin:0">Rien sur cette couche.</p></section>'}
+ if(sel.k==='plaque'){const p=PL.find(x=>x.k===sel.couche),xs=its.filter(e=>e.couche===p.k&&e.id!=='git'),ad=S.apres?S.plan.filter(x=>x.add&&coucheArticle(BY[x.add])===p.k):[];
+  const la=xs.filter(e=>!e.absent||e.etat==='warn'),abs=xs.filter(e=>e.absent&&e.etat!=='warn');
+  const zone=(t,c,o)=>{const r=la.filter(e=>o.includes(e.origine));return `<section class="zone ${o[0]}"><div class="zt"><span class="eyebrow">${t} · ${r.length}</span><span class="note">${c}</span></div>${r.length?`<ul class="items">${r.map(ligne).join('')}</ul>`:'<p class="note" style="margin:0">Rien à ce niveau.</p>'}</section>`};
+  el.innerHTML=`<div class="h"><span class="eyebrow">${p.n} / Couche</span><h2 id="i-t">${esc(p.t)}</h2><p>${la.length} élément${la.length>1?'s':''} en place${S.zoom?'':' · clique la couche dans le schéma pour zoomer'}</p></div><div class="b">
+  ${zone('Ce projet','S\'applique quand Claude travaille dans ce dossier.',PROJET)}${zone('Tout le PC','S\'applique à tous tes projets sur ce PC.',['poste','it'])}
+  ${abs.length?`<section><details class="abs"><summary>Fichiers cherchés mais absents · ${abs.length}</summary><ul class="items">${abs.map(ligne).join('')}</ul></details></section>`:''}
   ${ad.length?`<section><span class="eyebrow">Ajouts prévus</span><ul class="items">${ad.map(x=>`<li><button type="button" data-retire="${esc(x.k)}"><span class="dot ch" aria-hidden="true"></span><span><span class="t">${esc(BY[x.add].nom)}</span><span class="o">Marketplace thelio · ${esc(PORTEE[x.portee].t)}</span></span><span class="pill ch">Retirer</span></button></li>`).join('')}</ul></section>`:''}
   ${p.k==='outils'||p.k==='conn'?`<section><button class="btn" type="button" id="marche2" data-fam="${p.k==='conn'?'Connecteurs MCP':''}">${p.k==='conn'?'Ajouter un connecteur':'Ajouter un outil'}</button></section>`:''}</div>`;return}
  const w=points();

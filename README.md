@@ -74,8 +74,9 @@ dans la marketplace.
 
 ![Inspecteur](docs/captures/3-inspecteur.png)
 
-Un clic sur une couche du schéma zoome dessus : ce qui y est installé est séparé entre
-**ce projet** et **tout le PC**, et chaque élément ouvre l'inspecteur.
+Un clic sur une couche du schéma zoome dessus : le plateau se met de face, **ce projet**
+à gauche et **tout le PC** à droite, avec le nom de chaque élément dans sa case. Le panneau
+de droite reprend les deux groupes ; un clic sur un élément ouvre l'inspecteur.
 
 ![Zoom sur une couche](docs/captures/8-zoom.png)
 
