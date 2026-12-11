@@ -7,8 +7,10 @@ L'IA propose, l'automatisation vérifie, l'humain approuve.
 
 La marketplace `thelio` regroupe :
 
-- **un socle imposé** (`thelio-socle`) : garde des commandes dangereuses, liste de refus,
-  alerte d'anonymisation, normes de développement Thélio et la console Thélio ;
+- **la console** (`thelio`) : un plugin léger, sans hook ni garde-fou, qui ouvre la console
+  Thélio (scan de la configuration, schéma par couches, marketplace) ;
+- **un socle de garde-fous, optionnel** (`thelio-socle`) : garde des commandes dangereuses,
+  liste de refus, alerte d'anonymisation, normes de développement Thélio ;
 - **des skills par stack** d'éditeurs officiels (Azure, GCP, AWS, Snowflake, Databricks,
   Fabric, dbt, Power BI...), chacun figé sur un commit ;
 - **des connecteurs MCP** (Azure DevOps, Power BI, Tableau, Qlik, DataHub, Collibra...),
@@ -22,30 +24,31 @@ Prérequis : Claude Code et Python 3.10 ou plus (`python` dans le PATH).
 
 ```
 claude plugin marketplace add ThelioRepos/claude-marketplace-thelio#main
-claude plugin install thelio-socle@thelio
+claude plugin install thelio@thelio
 ```
 
 `#main` installe la version publiée. Pour tester la version en cours d'intégration,
 remplace par `#dev`.
 
-L'installation n'ajoute que le socle et n'ouvre rien d'elle-même. Pour voir et régler la
-configuration de Claude Code, lance `/thelio-socle:console` dans Claude Code : la console
-s'ouvre dans le navigateur, sur le dossier où tu as lancé Claude Code.
+Rien n'est imposé ni ouvert d'office : ce plugin n'a ni hook ni garde-fou. Pour voir et
+régler la configuration de Claude Code, lance `/thelio:console` dans Claude Code : la console
+s'ouvre dans le navigateur, sur le dossier où tu as lancé Claude Code. Le socle de
+garde-fous et les autres plugins s'ajoutent ensuite depuis sa marketplace, sur choix.
 
 ## Mettre à jour
 
 ```
 claude plugin marketplace update thelio
-claude plugin update thelio-socle@thelio
+claude plugin update thelio@thelio
 ```
 
-Puis redémarre Claude Code. La console signale aussi un socle ou un plugin Thélio en
-retard et propose la mise à jour dans son plan.
+Puis redémarre Claude Code. Même commande pour un autre plugin, par exemple
+`claude plugin update thelio-socle@thelio` si tu as ajouté le socle.
 
 ## Utiliser la console
 
 La console montre ce que Claude Code applique vraiment là où tu travailles, couche par
-couche (IT, poste, dépôt, pour toi), avant de proposer quoi que ce soit.
+couche (IT, poste, dépôt, pour toi). Elle ne propose rien d'office.
 
 ### 1. Choisir le référentiel
 
@@ -128,7 +131,7 @@ Mode lecture seule chez un client : `THELIO_MODE=client`, ou un fichier
 Noms de clients pour l'alerte d'anonymisation : un fichier local, hors dépôt,
 `~/.thelio/clients.txt` (un nom par ligne).
 
-## Garde-fous
+## Garde-fous (plugin `thelio-socle`, optionnel)
 
 | Couche | Si elle plante |
 | --- | --- |
@@ -145,7 +148,8 @@ Détail des règles et de **ce qui n'est pas appliqué** :
 | --- | --- |
 | `.claude-plugin/marketplace.json` | Marketplace `thelio` (Claude Code) |
 | `.agents/plugins/marketplace.json` | Marketplace `thelio` pour Codex (socle seulement) |
-| `plugins/thelio-socle/` | Socle imposé et console Thélio (`boutique/`) |
+| `plugins/thelio/` | Console Thélio (`console/`), plugin léger sans hook |
+| `plugins/thelio-socle/` | Socle de garde-fous, optionnel |
 | `plugins/mcp-*/` | Plugins fins qui lancent un MCP d'éditeur à version figée |
 | `docs/packs.md` | Packs par stack : contenu, défauts, ce qui n'est pas couvert |
 | `docs/captures/` | Captures de la console pour ce README |

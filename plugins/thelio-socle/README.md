@@ -1,6 +1,6 @@
 # thelio-socle
 
-Garde-fous Thélio pour Claude Code, imposés à tous les consultants. Deux couches qui
+Garde-fous Thélio pour Claude Code, optionnels : ils s'ajoutent depuis la console (`/thelio:console`) ou à la main. Deux couches qui
 échouent en sens opposés, plus une alerte d'anonymisation.
 
 | Couche | Fichier | Si elle plante |
@@ -80,46 +80,11 @@ modèle pour sa revue, et ses hooks s'appuient sur `bash` (Git Bash sous Windows
 - La correspondance de la liste de refus est faite par Claude Code ; nos tests l'approchent
   par préfixe et ne remplacent pas un essai réel.
 
-## Console (ex-boutique)
+## Console
 
-`boutique/serveur.py` sert la console Thélio : une page locale (127.0.0.1, jeton à usage
-unique, arrêt après 30 minutes d'inactivité) qui montre ce qui s'applique à Claude Code sur
-un référentiel, puis aide à le corriger et à le compléter avec la marketplace.
-
-- À l'ouverture, on choisit le référentiel : un dossier (pré-rempli avec le dossier d'où la
-  console a été lancée) ou tout le poste.
-- Le scan (`boutique/inventaire.py`) ne fait que lire : réglages de l'IT, du poste
-  (`~/.claude/settings.json`, `~/.claude.json`), du dépôt (`.claude/settings.json`,
-  `.mcp.json`, `.claude/thelio.json`) et ceux qui ne sont que pour soi
-  (`.claude/settings.local.json`), plus les plugins (`claude plugin list`), skills, agents,
-  commandes et `CLAUDE.md`. Aucune valeur de variable d'environnement ni de secret n'est lue
-  pour l'affichage : seulement des noms de clés.
-- Les éléments sont rangés en quatre couches (socle et garde-fous, outils, connecteurs,
-  réglages). L'inspecteur montre les preuves de chaque élément (fichier, règle, portée).
-- Par défaut, la console ne propose rien (décision du 11/12) : ni point à vérifier, ni
-  correction, ni mise à jour. `THELIO_CONSOLE_PROPOSITIONS=oui` rétablit les propositions
-  (relecture par Thélio) : connecteur qui peut écrire sans mode lecture seule client, autorisation
-  trop large (`Bash(*)`...), `bypassPermissions`, hook déclaré hors marketplace, liste de
-  refus absente ou incomplète, socle ou plugin thelio pas à jour, réglage illisible.
-- Un clic sur une couche du schéma zoome dessus : ses éléments sont séparés entre « ce
-  projet » (dépôt, pour soi) et « tout le PC » (poste, IT) ; chaque élément ouvre l'inspecteur.
-- Par défaut, aucune correction ne vise le PC entier quand un dossier est analysé (liste de
-  refus écrite dans `.claude/settings.json` du projet) ; le PC reste un choix explicite.
-- Le bouton **Inventaire** liste en clair ce que Claude Code a et peut faire sur le
-  référentiel : plugins (portée, état), skills, agents et commandes hors plugins,
-  connecteurs MCP, `CLAUDE.md`, mode par défaut, règles `allow`, `ask` et `deny` avec le
-  fichier qui les définit, hooks, dossiers en plus, noms des variables d'environnement. Il se
-  copie en texte ou s'exporte en JSON (scan complet avec un diagnostic : versions, système,
-  erreur éventuelle de `claude plugin list`), pour le joindre à une demande d'aide.
-- « Actuel / Après changements » montre sur le schéma ce qui apparaîtrait, disparaîtrait ou
-  changerait de droits. Le plan est découpé en lots par portée (ce dépôt, ce dossier pour
-  moi, tout le poste) : chaque lot s'applique seul, après affichage du vrai diff calculé par
-  le serveur sur les fichiers actuels. Copie `.bak` avant chaque écriture, puis nouveau scan.
-- Les corrections appliquées sont reprises du dernier scan côté serveur, jamais du navigateur.
-- Ne s'ouvre jamais toute seule : seulement avec `/thelio-socle:console` (`/thelio-socle:boutique` reste accepté).
-- Pas encore : dépôt distant, analyse par Claude (avec validation de ce qui est envoyé).
-- Limite : en portée dépôt ou dossier, la configuration d'un connecteur ne s'applique que si
-  le dossier a déjà été déclaré de confiance dans Claude Code.
+La console n'est plus dans le socle : elle est dans le plugin léger `thelio`
+(`/thelio:console`, voir [`plugins/thelio/README.md`](../thelio/README.md)). Le socle est
+désormais optionnel : il s'ajoute depuis la console, comme les autres plugins.
 
 ## Codex
 

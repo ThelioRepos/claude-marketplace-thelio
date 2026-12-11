@@ -1,5 +1,5 @@
 ---
-description: Ouvre la console Thélio dans le navigateur pour voir ce qui s'applique à Claude Code ici (garde-fous, autorisations, hooks, plugins, skills, agents, connecteurs), corriger les points à vérifier et compléter avec la marketplace thelio.
+description: Ouvre la console Thélio dans le navigateur pour voir ce qui est installé et autorisé pour Claude Code ici (plugins, skills, agents, connecteurs, autorisations, hooks), par couche et par portée (ce projet ou tout le PC), et ajouter des outils depuis la marketplace thelio.
 disable-model-invocation: true
 allowed-tools: Bash(python:*)
 ---
@@ -7,7 +7,7 @@ allowed-tools: Bash(python:*)
 Lance la console Thélio avec l'outil Bash, exactement cette commande :
 
 ```
-python "${CLAUDE_PLUGIN_ROOT}/boutique/serveur.py" --detache
+python "${CLAUDE_PLUGIN_ROOT}/console/serveur.py" --detache
 ```
 
 Elle rend la main tout de suite et affiche une ligne `Console Thélio : http://127.0.0.1:...`.
