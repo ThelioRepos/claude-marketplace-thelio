@@ -3,7 +3,7 @@
 Diffuser les bonnes inventions de développement de Thélio, avec des garde-fous intégrés.
 L'IA propose, l'automatisation vérifie, l'humain approuve.
 
-![Console Thélio : la configuration Claude Code d'un dossier, en couches](docs/captures/3-inspecteur.png)
+![Console Thélio : zoom sur les outils d'un dossier, et l'inspecteur d'un plugin](docs/captures/8-zoom.png)
 
 La marketplace `thelio` regroupe :
 
@@ -20,7 +20,8 @@ La marketplace `thelio` regroupe :
 
 ## Démarrer en 2 minutes
 
-Prérequis : Claude Code et Python 3.10 ou plus (`python` dans le PATH).
+Prérequis : Claude Code, Git, Python 3.10 ou plus (`python` dans le PATH) et un accès
+réseau à github.com. Le dépôt est public : ni compte GitHub ni invitation pour installer.
 
 ```
 claude plugin marketplace add ThelioRepos/claude-marketplace-thelio#main
@@ -72,21 +73,22 @@ L'inspecteur montre ses preuves (fichier, clé, origine). **La console ne propos
 d'office** : ni point à vérifier, ni correction. Tout changement part d'un choix explicite,
 dans la marketplace.
 
-![Inspecteur](docs/captures/3-inspecteur.png)
+![Vue d'ensemble](docs/captures/3-inspecteur.png)
 
 Un clic sur une couche du schéma zoome dessus : le plateau se met de face, **ce projet**
 à gauche et **tout le PC** à droite, avec le nom de chaque élément dans sa case. Le panneau
-de droite reprend les deux groupes ; un clic sur un élément ouvre l'inspecteur.
-La couleur dit la portée (pour moi, l'équipe via le dépôt, tout le PC), un encadré corail
-signale des droits puissants (commandes, écriture, envoi hors du PC). L'inspecteur d'un
-élément dit ce qu'il fait, son état à chaque niveau, et propose sur demande, pour chaque
-plugin, skill, agent, commande ou connecteur, les mêmes actions rangées en trois groupes :
-**pour moi** (mettre ou retirer dans ce projet, dans `.claude/settings.local.json`),
-**pour l'équipe** (mettre ou retirer dans les fichiers versionnés du dépôt) et **tout le PC**
-(retirer). Une skill, un agent ou une commande du PC se copie dans le dépôt pour l'équipe ;
-retiré du dépôt ou du PC, il va dans `~/.thelio/corbeille` (jamais effacé). Chaque action
-passe par le plan et son diff avant d'être appliquée. Un plugin installé pour un autre
-dossier n'apparaît pas ici.
+de droite reprend les deux groupes ; un clic sur un élément ouvre l'inspecteur, qui dit ce
+qu'il fait (d'après son en-tête ou son `plugin.json`).
+
+La couleur dit la portée, la légende est sous le schéma :
+
+| Couleur | Portée | Où c'est écrit |
+| --- | --- | --- |
+| Vert | Pour moi, dans ce projet | `.claude/settings.local.json`, non versionné |
+| Violet | L'équipe (dépôt) | `.claude/settings.json`, `.mcp.json`, `.claude/skills/`... à pousser en PR |
+| Bleu | Tout le PC | `~/.claude/`, `~/.claude.json` |
+| Pâle | Désactivé ou retiré pour moi | |
+| Encadré corail | Droits puissants | lance des commandes, modifie des fichiers, écrit ou envoie hors du PC |
 
 ![Zoom sur une couche](docs/captures/8-zoom.png)
 
@@ -97,14 +99,32 @@ s'exporte en JSON, par exemple pour la joindre à une demande d'aide.
 
 ![Inventaire](docs/captures/7-inventaire.png)
 
-### 4. Comparer « Actuel » et « Après changements »
+### 4. Agir sur un élément : pour moi, pour l'équipe, tout le PC
+
+Pour chaque plugin, skill, agent, commande ou connecteur, l'inspecteur range les mêmes
+actions en trois groupes, chacun avec l'état actuel et un seul choix, **Mettre** ou **Retirer** :
+
+| | Pour moi | Pour l'équipe | Tout le PC |
+| --- | --- | --- | --- |
+| Plugin | activé ou coupé pour moi (`enabledPlugins`) | déclaré ou retiré dans `.claude/settings.json` | désinstallé |
+| Skill, commande | masquée pour moi (`skillOverrides`) | copiée dans le dépôt, ou retirée du dépôt | retirée de `~/.claude` |
+| Agent | refusé pour moi (`Agent(nom)`) | copié dans le dépôt, ou retiré du dépôt | retiré de `~/.claude` |
+| Connecteur MCP | coupé ou retiré pour moi | ajouté à `.mcp.json` (variables sans valeur), ou retiré | retiré de `~/.claude.json` |
+
+Rien n'est effacé : ce qui est retiré du dépôt ou du PC va dans `~/.thelio/corbeille`.
+Chaque action passe par le plan et son diff avant d'être appliquée. Un plugin installé
+pour un autre dossier n'apparaît pas ici.
+
+![Actions pour moi, l'équipe, tout le PC](docs/captures/9-actions.png)
+
+### 5. Comparer « Actuel » et « Après changements »
 
 Un bouton bascule le schéma entre l'état actuel et l'état après les ajouts choisis,
 pour voir ce qui change avant d'écrire.
 
 ![Après changements](docs/captures/4-apres.png)
 
-### 5. Ajouter depuis la marketplace
+### 6. Ajouter depuis la marketplace
 
 Le bouton Marketplace ouvre le catalogue Thélio (skills par stack, connecteurs, outils de
 dev). Chaque fiche montre ce que l'élément permet à Claude, sa source et son commit figé.
@@ -112,7 +132,7 @@ Un élément qui peut écrire dans un système externe est signalé.
 
 ![Marketplace](docs/captures/5-marketplace.png)
 
-### 6. Vérifier le plan, lot par lot, puis appliquer
+### 7. Vérifier le plan, lot par lot, puis appliquer
 
 Le plan est découpé en lots par portée : **ce dépôt** (`.claude/settings.json`, à
 committer et faire relire en PR), **pour toi** (`.claude/settings.local.json`, non
