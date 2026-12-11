@@ -623,7 +623,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
  if(b.id==='marche'){ouvrirM();return}
  if(b.id==='inv'){ouvrirInv();return}
  if(b.id==='marche2'){ouvrirM(b.dataset.fam);return}
- if(b.id==='quitter'){await api('quitter').catch(()=>{});document.body.innerHTML='<p style="padding:40px;font:16px Poppins,sans-serif">Console fermée. Tu peux fermer cet onglet. Pour la rouvrir : /thelio-socle:console</p>';return}
+ if(b.id==='quitter'){await api('quitter').catch(()=>{});document.body.innerHTML='<p style="padding:40px;font:16px Poppins,sans-serif">Console fermée. Tu peux fermer cet onglet. Pour la rouvrir : /thelio:console</p>';return}
  if(b.id==='pause'){pause=!pause;b.setAttribute('aria-pressed',pause);b.textContent=pause?'Reprendre la rotation':'Arrêter la rotation';return}
  if(b.id==='vActuel'){S.apres=false;rendre();say('Vue actuelle.');return}
  if(b.id==='vApres'){S.apres=true;rendre();say('Vue après changements : les ajouts prévus sont en blanc.');return}
