@@ -262,13 +262,23 @@ def scanner(dossier: Optional[str], home: str, installes: list[dict], catalogue:
                 preuves=[["Cherché dans", cherche, "mono"], ["Interdits Thélio trouvés", f"{n} sur {len(refus)}",
                                                                    "ok" if n == len(refus) else "warn"]])
     if n < len(refus):
+        # Par défaut, le projet : le PC entier n'est touché que sur choix explicite (décision du 11/12).
+        cible = "depot" if dossier else "poste"
+        e["origine"] = cible
         e.update(av=[f"{n} interdits" if n else "Rien d'interdit d'office", "Les commandes dangereuses ne passent que par la garde"],
                  ap=[f"{len(refus)} interdits", "Refusés par Claude Code avant même la garde"],
-                 enc=["S'applique à tout ton poste.", "Ce lot sera séparé de ceux du dépôt."])
-        e["corrections"].append(correction("refus", f"Ajouter les {len(refus) - n} interdits manquants", "poste",
-                                           {"op": "fusion", "ajout": {"permissions": {"deny": list(refus)}}},
-                                           f"{len(refus)} commandes refusées dans tous tes dossiers",
+                 enc=(["S'applique à ce projet seulement.", "Pour tout le PC, choisis-le explicitement."] if dossier
+                      else ["S'applique à tout ton poste.", "Ce lot sera séparé de ceux du dépôt."]))
+        op_refus = {"op": "fusion", "ajout": {"permissions": {"deny": list(refus)}}}
+        e["corrections"].append(correction("refus", f"Ajouter les {len(refus) - n} interdits à ce projet" if dossier
+                                           else f"Ajouter les {len(refus) - n} interdits manquants", cible, op_refus,
+                                           f"{len(refus)} commandes refusées dans ce projet" if dossier
+                                           else f"{len(refus)} commandes refusées dans tous tes dossiers",
                                            [{"couche": "socle", "lab": f"+{len(refus) - n} interdits"}]))
+        if dossier:
+            e["alt"] = correction("refus-poste", "Les ajouter plutôt à tout le PC", "poste", op_refus,
+                                  f"{len(refus)} commandes refusées dans tous tes dossiers",
+                                  [{"couche": "socle", "lab": f"+{len(refus) - n} interdits (PC)"}])
 
     # ---------------- autorisations trop larges, mode par défaut
     for o, d in couches_lues:

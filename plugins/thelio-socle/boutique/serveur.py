@@ -11,8 +11,7 @@ référentiel (poste ou dossier), montre les points à vérifier avec leurs
 preuves, compare l'état actuel et l'état après changements, puis applique
 les changements par lot, une portée à la fois, avec le vrai diff montré avant.
 
-Lancée automatiquement une fois, au premier démarrage de Claude Code après
-l'installation du socle (hook SessionStart), puis avec /thelio-socle:boutique.
+Jamais lancée toute seule : seulement avec /thelio-socle:console.
 
 Serveur local sur 127.0.0.1 uniquement, protégé par un jeton à usage unique.
 Rien n'est écrit tant que l'utilisateur n'a pas cliqué sur « Installer » :

@@ -21,18 +21,6 @@
           }
         ]
       }
-    ],
-    "SessionStart": [
-      {
-        "matcher": "startup",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python \"${CLAUDE_PLUGIN_ROOT}/scripts/boutique_premier_lancement.py\"",
-            "timeout": 20
-          }
-        ]
-      }
     ]
   }
 }

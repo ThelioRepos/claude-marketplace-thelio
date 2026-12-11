@@ -100,6 +100,10 @@ un référentiel, puis aide à le corriger et à le compléter avec la marketpla
 - Points détectés : connecteur qui peut écrire sans mode lecture seule client, autorisation
   trop large (`Bash(*)`...), `bypassPermissions`, hook déclaré hors marketplace, liste de
   refus absente ou incomplète, socle ou plugin thelio pas à jour, réglage illisible.
+- Un clic sur une couche du schéma zoome dessus : ses éléments sont séparés entre « ce
+  projet » (dépôt, pour soi) et « tout le PC » (poste, IT) ; chaque élément ouvre l'inspecteur.
+- Par défaut, aucune correction ne vise le PC entier quand un dossier est analysé (liste de
+  refus écrite dans `.claude/settings.json` du projet) ; le PC reste un choix explicite.
 - Le bouton **Inventaire** liste en clair ce que Claude Code a et peut faire sur le
   référentiel : plugins (portée, état), skills, agents et commandes hors plugins,
   connecteurs MCP, `CLAUDE.md`, mode par défaut, règles `allow`, `ask` et `deny` avec le
@@ -111,9 +115,7 @@ un référentiel, puis aide à le corriger et à le compléter avec la marketpla
   moi, tout le poste) : chaque lot s'applique seul, après affichage du vrai diff calculé par
   le serveur sur les fichiers actuels. Copie `.bak` avant chaque écriture, puis nouveau scan.
 - Les corrections appliquées sont reprises du dernier scan côté serveur, jamais du navigateur.
-- S'ouvre une seule fois, au premier démarrage de Claude Code après l'installation du socle
-  (hook `SessionStart`, repère dans `CLAUDE_PLUGIN_DATA`). `THELIO_BOUTIQUE=non` la coupe.
-- Se rouvre avec `/thelio-socle:console` (`/thelio-socle:boutique` reste accepté).
+- Ne s'ouvre jamais toute seule : seulement avec `/thelio-socle:console` (`/thelio-socle:boutique` reste accepté).
 - Pas encore : dépôt distant, analyse par Claude (avec validation de ce qui est envoyé).
 - Limite : en portée dépôt ou dossier, la configuration d'un connecteur ne s'applique que si
   le dossier a déjà été déclaré de confiance dans Claude Code.
